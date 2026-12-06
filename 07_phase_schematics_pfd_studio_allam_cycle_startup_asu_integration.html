@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>07 · Phase Schematics &amp; PFD Studio — Allam Cycle Startup &amp; ASU Integration</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .takeaway-input { resize: none; overflow: hidden; line-height: 1.48; }
+
+    /* Interactive Equipment & Draggable Tag Feedback */
+    #schematicCanvas .eq-node { cursor: pointer; }
+    #schematicCanvas .eq-node:hover .eq-hover { opacity: 0.85; }
+    #schematicCanvas .pfd-tag { cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; }
+    #schematicCanvas .pfd-tag:active, #schematicCanvas .pfd-tag.is-dragging { cursor: grabbing; }
+    #schematicCanvas .pfd-tag:hover .tag-hover { opacity: 0.9; }
+
+    /* Screen-only subtle flow pulse (never exported) */
+    @keyframes flowDash { to { stroke-dashoffset: -28; } }
+    .flow-pulse { stroke-dasharray: 10 5; animation: flowDash 1.25s linear infinite; }
+
+    /* Viva Presentation Mode */
+    body.viva-mode { background-color: #ffffff; }
+    body.viva-mode .viva-hide { display: none !important; }
+    body.viva-mode #vivaExitPill { display: inline-flex !important; }
+    body.viva-mode #mainWorkspace { max-width: 100% !important; padding: 8px 16px !important; }
+    body.viva-mode #primaryCard { border: none !important; box-shadow: none !important; }
+    body.viva-mode #svgViewport { max-height: calc(100vh - 32px) !important; background: #ffffff !important; }
+
+    /* Slim Scrollbar */
+    .slim-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .slim-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .slim-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+    /* Spotless Print Stylesheet */
+    @media print {
+      @page { margin: 8mm; size: landscape; }
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      .no-print, .showhide-popover, #inspectorPanel { display: none !important; }
+      #mainWorkspace { max-width: 100% !important; padding: 0 !important; margin: 0 !important; display: block !important; }
+      #primaryCard { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+      #svgViewport { overflow: visible !important; max-height: none !important; padding: 0 !important; }
+      #schematicCanvas svg { width: 100% !important; height: auto !important; max-width: 100% !important; }
+      .flow-pulse { animation: none !important; stroke-dasharray: none !important; }
+      .eq-hover, .tag-hover, .sel-ring { display: none !important; }
+      .takeaway-input { border: none !important; padding-left: 0 !important; background: transparent !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+
+  <!-- ==================== SLIM STICKY TOP BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs viva-hide no-print">
+    <div class="max-w-[1780px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Studio Badge, 3 View Tabs & Inspector Toggle -->
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+          07 &middot; Phase Schematics &amp; PFD Studio
+        </span>
+
+        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+          <button type="button" data-view="single" class="view-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Single Phase PFD</button>
+          <button type="button" data-view="matrix" class="view-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">4-Panel Matrix (2&times;2)</button>
+          <button type="button" data-view="recup" class="view-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Recuperator CV Model</button>
+        </div>
+
+        <button id="btnToggleInspector" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 text-[11px] font-semibold transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+          <span id="lblToggleInspector">Hide Tag Studio</span>
+        </button>
+      </div>
+
+      <!-- Right: PNG, SVG, Print, Viva Mode & Settings -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnExportPNG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export 300-DPI PNG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>PNG</span>
+        </button>
+        <button id="btnExportSVG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export Pure Vector SVG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>SVG</span>
+        </button>
+        <button id="btnPrint" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer" title="Print spotless page (Ctrl+P)">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+          <span class="hidden sm:inline">Print</span>
+        </button>
+        <button id="btnVivaMode" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-semibold transition cursor-pointer" title="Full-screen Viva Mode (Esc to exit)">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+          <span class="hidden sm:inline">Viva Mode</span>
+        </button>
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FLOATING VIVA EXIT PILL ==================== -->
+  <button id="vivaExitPill" type="button" class="hidden fixed top-3 right-4 z-50 items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg border border-slate-700 cursor-pointer transition no-print">
+    <span>Exit Viva Mode (Esc)</span>
+  </button>
+
+  <!-- ==================== SLIDE-OVER SETTINGS DRAWER ==================== -->
+  <div id="drawerBackdrop" class="hidden fixed inset-0 bg-slate-900/35 z-40 transition-opacity no-print"></div>
+  <aside id="settingsDrawer" class="fixed top-0 right-0 h-full w-full max-w-[385px] bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col no-print" aria-label="Figure Settings">
+    <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Schematic &amp; Export Studio</h2>
+        <p class="text-[11px] text-slate-500">Applies live to SVG, Print &amp; 300-DPI PNG</p>
+      </div>
+      <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer transition" aria-label="Close Settings">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-4 space-y-4 overflow-y-auto flex-1 text-xs slim-scroll">
+      <!-- 4 Visual Themes -->
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Visual Theme</label>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-theme="web" class="theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Web Academic</button>
+          <button type="button" data-theme="viva" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Viva Slide</button>
+          <button type="button" data-theme="journal" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Journal Print (Okabe-Ito)</button>
+          <button type="button" data-theme="bw" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">B&amp;W Print (Monochrome)</button>
+        </div>
+      </div>
+
+      <!-- Inactive Hardware Mode -->
+      <div class="space-y-1.5 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Inactive Hardware Display</label>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-inact="dim" class="inact-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Dimmed Dashed Gray</button>
+          <button type="button" data-inact="hide" class="inact-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Hide Inactive Completely</button>
+        </div>
+      </div>
+
+      <!-- Export Controls -->
+      <div class="space-y-2.5 pt-3 border-t border-slate-100">
+        <label for="selectExportPreset" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">PNG Export Size Preset</label>
+        <select id="selectExportPreset" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
+          <option value="exact-3x" selected>Exact Fit &middot; 3&times; (300 DPI)</option>
+          <option value="journal-2col">Journal 2-Col 190mm &middot; 2244&times;1253</option>
+          <option value="thesis-4x3">Thesis 4:3 &middot; 2400&times;1800</option>
+          <option value="slide-16x9">Slide 16:9 &middot; 2560&times;1440</option>
+        </select>
+
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-sky-200 bg-sky-50/70 cursor-pointer select-none">
+          <input id="toggleJournalClean" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-sky-600 cursor-pointer" />
+          <div>
+            <div class="font-semibold text-sky-950 flex items-center gap-1.5">
+              <span>Journal-Clean Export</span>
+              <span id="journalBadge" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white">ON</span>
+            </div>
+            <div class="text-[10.5px] text-sky-800/80 mt-0.5">ON: Pure schematic only (ZERO outer title or caption). OFF: Publication title + phase takeaway footer.</div>
+          </div>
+        </label>
+      </div>
+
+      <!-- Persistence & JSON Config -->
+      <div class="space-y-2 pt-3 border-t border-slate-100">
+        <div class="flex items-center justify-between">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Configuration &amp; Persistence</label>
+          <span class="text-[10px] font-mono text-emerald-700 font-semibold">Auto-Saved</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btnExportJSON" type="button" class="py-1.5 px-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-[11px] cursor-pointer transition">Save JSON Config</button>
+          <button id="btnImportJSON" type="button" class="py-1.5 px-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-[11px] cursor-pointer transition">Load JSON Config</button>
+          <input id="fileImportJSON" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+        <button id="btnResetAll" type="button" class="w-full py-1.5 px-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 font-semibold text-[11px] cursor-pointer transition">
+          Reset All to Defaults
+        </button>
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center gap-2">
+      <button id="btnDrawerPNG" type="button" class="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">Export PNG</button>
+      <button id="btnDrawerSVG" type="button" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">Export SVG</button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="mainWorkspace" class="max-w-[1780px] w-full mx-auto px-3 sm:px-5 py-3 flex-1 flex flex-col lg:flex-row gap-3 items-start">
+
+    <!-- ==================== LEFT/CENTER: PRIMARY SCHEMATIC AREA ==================== -->
+    <div class="flex-1 min-w-0 w-full space-y-2.5">
+      <!-- Phase Selector, Detail Presets & Show/Hide Toolbar -->
+      <section class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex flex-col gap-2 viva-hide no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- 4-Schematic Phase Selector -->
+          <div id="phaseSelectorWrap" class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-phasegrp="P0" class="pgrp-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition">P0 &middot; Cold Pressurization</button>
+            <button type="button" data-phasegrp="P1-P8" class="pgrp-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition">P1–P8 &middot; Fired Ramp (ASU Decoupled)</button>
+            <button type="button" data-phasegrp="P9" class="pgrp-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition">P9 &middot; Base Load (ASU Decoupled)</button>
+            <button type="button" data-phasegrp="P10" class="pgrp-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition">P10 &middot; Design Point (ASU Integrated)</button>
+          </div>
+
+          <!-- Quick Detail Presets & Show/Hide Popover -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-[10.5px]" role="group" aria-label="Detail Presets">
+              <button type="button" data-qpre="concept" class="qpre-btn px-2 py-0.5 rounded-md font-semibold cursor-pointer transition">Conceptual</button>
+              <button type="button" data-qpre="key" class="qpre-btn px-2 py-0.5 rounded-md font-semibold cursor-pointer transition">Key States</button>
+              <button type="button" data-qpre="masspower" class="qpre-btn px-2 py-0.5 rounded-md font-semibold cursor-pointer transition">Mass &amp; Power</button>
+              <button type="button" data-qpre="full" class="qpre-btn px-2 py-0.5 rounded-md font-semibold cursor-pointer transition">Full PFD</button>
+            </div>
+            <div class="relative shrink-0" id="showHideHost"></div>
+          </div>
+        </div>
+
+        <!-- Inline P1..P8 Sub-Phase Scrubber -->
+        <div id="subPhaseBar" class="hidden pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="subPhaseLabel" class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">Ramp Point:</span>
+            <button type="button" data-subp="1" class="subp-btn px-2 py-0.5 rounded-md font-mono font-semibold border cursor-pointer transition">P1 (FSNL)</button>
+            <button type="button" data-subp="2" class="subp-btn px-2 py-0.5 rounded-md font-mono font-semibold border cursor-pointer transition">P2 (35%)</button>
+            <button type="button" data-subp="3" class="subp-btn px-2 py-0.5 rounded-md font-mono font-semibold border cursor-pointer transition">P3 (45%)</button>
+            <button type="button" data-subp="4" class="subp-btn px-2 py-0.5 rounded-md font-mono font-semibold border cursor-pointer transition">P4 (55%)</button>
+            <button type="button" data-subp="5" class="subp-btn px-2 py-0.5 rounded-md font-mono font-semibold border cursor-pointer transition">P5 (65%)</button>
+            <button type="button" data-subp="6" class="subp-btn px-2 py-0.5 rounded-md font-mono font-semibold border cursor-pointer transition">P6 (75%)</button>
+            <button type="button" data-subp="7" class="subp-btn px-2 py-0.5 rounded-md font-mono font-semibold border cursor-pointer transition">P7 (85%)</button>
+            <button type="button" data-subp="8" class="subp-btn px-2 py-0.5 rounded-md font-mono font-semibold border cursor-pointer transition">P8 (95%)</button>
+          </div>
+          <span class="hidden xl:inline text-[10.5px] font-mono text-slate-400">Drag any tag to move &middot; Click any unit or tag to edit</span>
+        </div>
+      </section>
+
+      <!-- Primary Schematic Card -->
+      <section id="primaryCard" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
+        <div id="svgViewport" class="w-full overflow-auto bg-white p-2 sm:p-3 flex justify-center items-start slim-scroll" style="min-height: 520px;">
+          <div id="schematicCanvas" class="w-full flex justify-center"></div>
+        </div>
+
+        <!-- Editable Figure Caption / Takeaway -->
+        <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 rounded-b-xl viva-hide">
+          <div class="flex items-center justify-between gap-2 mb-1 no-print">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              Editable Figure Caption <span class="font-normal normal-case text-slate-400">(included in PNG/SVG ONLY when Journal-Clean Export is OFF)</span>
+            </span>
+            <button id="btnResetTakeaway" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset</button>
+          </div>
+          <textarea id="takeawayInput" rows="2" class="takeaway-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 transition"></textarea>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== RIGHT: DOCKABLE TAG & EQUIPMENT INSPECTOR ==================== -->
+    <aside id="inspectorPanel" class="w-full lg:w-[348px] shrink-0 bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col overflow-hidden viva-hide no-print lg:sticky lg:top-[58px]" style="max-height: calc(100vh - 76px);">
+      <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold text-slate-900">Tag &amp; Equipment Inspector</h2>
+          <p class="text-[10.5px] text-slate-500">Edit tag content, fields, style &amp; position</p>
+        </div>
+        <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[10.5px]">
+          <button type="button" data-itab="selected" class="itab-btn px-2 py-0.5 rounded-md font-semibold bg-white text-slate-900 shadow-2xs cursor-pointer transition">Selected</button>
+          <button type="button" data-itab="all" class="itab-btn px-2 py-0.5 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">All Tags</button>
+        </div>
+      </div>
+
+      <div id="inspectorBody" class="p-3.5 space-y-3 overflow-y-auto flex-1 text-xs slim-scroll"></div>
+    </aside>
+
+  </main>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
+    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      <span id="toastText">Done</span>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'allam_studio07_optionA_v4';
+
+      // =========================================================================
+      // 1. EXACT VERIFIED COOLPROP CACHED WORKBOOK DATASET (P0–P10)
+      // =========================================================================
+      const PHASES = {
+        0:  { p: 0,  tag: 'P0',  title: 'P0 · Cold Pressurization & External Heating (0% Fuel)',  obj: 'Obj: W_shaft = 0 · Nearby Boiler ON · Pump IDLE',   fuel: 0.000,  o2: 0.000,  tin: 85.27,   pin: 75.00,  texh: 83.46,  pexh: 70.78, gross: -2.18,  eff: null, comp: 2.22,  pump: 0.00,  exhFlow: 313.43,  hpFlow: 313.43,  tDil: 85.27,  qIn: 0.00,   coolFlow: 25.36,  wfc: 0.00, pMax: 80.00,  bleed: 0.00,  asuAirFlow: 0.00 },
+        1:  { p: 1,  tag: 'P1',  title: 'P1 · Ignition & Synchronization — FSNL (25.6% Fuel)',    obj: 'Obj: min(T_in) · Stored LOX ON · V-CUS CLOSED',     fuel: 3.929,  o2: 15.714, tin: 133.04,  pin: 153.57, texh: 82.15,  pexh: 63.64, gross: -0.003, eff: 0.0,  comp: 15.65, pump: 11.63, exhFlow: 1187.88, hpFlow: 1187.88, tDil: 58.50,  qIn: 196.46, coolFlow: 94.51,  wfc: 0.57, pMax: 158.57, bleed: 0.00,  asuAirFlow: 0.00 },
+        2:  { p: 2,  tag: 'P2',  title: 'P2 · Part-Load Ramp (35% Fuel)',                         obj: 'Obj: max(W_gross) · Stored LOX ON · V-CUS CLOSED',  fuel: 5.373,  o2: 21.494, tin: 300.21,  pin: 178.74, texh: 212.59, pexh: 63.64, gross: 74.30,  eff: 27.6, comp: 15.74, pump: 15.28, exhFlow: 1195.10, hpFlow: 1195.10, tDil: 125.58, qIn: 268.72, coolFlow: 94.51,  wfc: 0.92, pMax: 183.74, bleed: 0.00,  asuAirFlow: 0.00 },
+        3:  { p: 3,  tag: 'P3',  title: 'P3 · Part-Load Ramp (45% Fuel)',                         obj: 'Obj: max(W_gross) · Stored LOX ON · V-CUS CLOSED',  fuel: 6.909,  o2: 27.635, tin: 478.67,  pin: 209.07, texh: 353.57, pexh: 63.64, gross: 148.05, eff: 42.9, comp: 16.36, pump: 20.32, exhFlow: 1241.54, hpFlow: 1241.54, tDil: 243.22, qIn: 345.50, coolFlow: 97.64,  wfc: 1.37, pMax: 214.07, bleed: 0.00,  asuAirFlow: 0.00 },
+        4:  { p: 4,  tag: 'P4',  title: 'P4 · Part-Load Ramp (55% Fuel)',                         obj: 'Obj: max(W_gross) · Stored LOX ON · V-CUS CLOSED',  fuel: 8.444,  o2: 33.776, tin: 689.54,  pin: 235.96, texh: 523.24, pexh: 63.64, gross: 230.91, eff: 54.7, comp: 16.46, pump: 24.38, exhFlow: 1249.22, hpFlow: 1249.22, tDil: 411.42, qIn: 422.28, coolFlow: 97.64,  wfc: 1.86, pMax: 240.96, bleed: 0.00,  asuAirFlow: 0.00 },
+        5:  { p: 5,  tag: 'P5',  title: 'P5 · Part-Load Ramp (65% Fuel · Min BWR 12.7%)',         obj: 'Obj: max(W_gross) · Stored LOX ON · V-CUS CLOSED',  fuel: 9.979,  o2: 39.917, tin: 963.35,  pin: 267.29, texh: 741.90, pexh: 63.64, gross: 342.21, eff: 68.6, comp: 16.56, pump: 29.00, exhFlow: 1256.90, hpFlow: 1256.90, tDil: 657.78, qIn: 499.06, coolFlow: 97.64,  wfc: 2.41, pMax: 272.29, bleed: 0.00,  asuAirFlow: 0.00 },
+        6:  { p: 6,  tag: 'P6',  title: 'P6 · Part-Load Ramp (75% Fuel · P_exh Step-Down)',       obj: 'Obj: max(W_gross) · Stored LOX ON · V-CUS CLOSED',  fuel: 11.515, o2: 46.059, tin: 1022.36, pin: 277.06, texh: 768.34, pexh: 56.03, gross: 395.35, eff: 68.7, comp: 26.06, pump: 30.97, exhFlow: 1281.60, hpFlow: 1281.60, tDil: 679.54, qIn: 575.84, coolFlow: 99.02,  wfc: 2.85, pMax: 282.06, bleed: 0.00,  asuAirFlow: 0.00 },
+        7:  { p: 7,  tag: 'P7',  title: 'P7 · Part-Load Ramp (85% Fuel · Comp > 50% Share)',      obj: 'Obj: max(W_gross) · Stored LOX ON · V-CUS CLOSED',  fuel: 13.050, o2: 52.200, tin: 1064.61, pin: 281.67, texh: 775.97, pexh: 47.13, gross: 443.18, eff: 67.9, comp: 38.52, pump: 31.82, exhFlow: 1289.27, hpFlow: 1289.27, tDil: 679.54, qIn: 652.61, coolFlow: 99.02,  wfc: 3.27, pMax: 286.67, bleed: 0.00,  asuAirFlow: 0.00 },
+        8:  { p: 8,  tag: 'P8',  title: 'P8 · Part-Load Ramp (95% Fuel · Pre-Ceiling)',           obj: 'Obj: max(W_gross) · Stored LOX ON · V-CUS CLOSED',  fuel: 14.585, o2: 58.341, tin: 1106.15, pin: 286.71, texh: 783.40, pexh: 40.03, gross: 491.83, eff: 67.4, comp: 50.45, pump: 32.75, exhFlow: 1296.95, hpFlow: 1296.95, tDil: 679.54, qIn: 729.39, coolFlow: 99.02,  wfc: 3.70, pMax: 291.71, bleed: 0.00,  asuAirFlow: 0.00 },
+        9:  { p: 9,  tag: 'P9',  title: 'P9 · Base Load — ASU Decoupled (105.7% Fuel)',           obj: 'Steady-State · TIT 1,150 °C · V-CUS OPEN (81.18)',  fuel: 16.236, o2: 64.942, tin: 1150.00, pin: 293.07, texh: 808.69, pexh: 38.26, gross: 530.36, eff: 65.3, comp: 50.77, pump: 31.87, exhFlow: 1308.91, hpFlow: 1227.73, tDil: 679.54, qIn: 811.92, coolFlow: 102.72, wfc: 4.18, pMax: 298.07, bleed: 81.18, asuAirFlow: 0.00 },
+        10: { p: 10, tag: 'P10', title: 'P10 · Base Load — Design Point (100% Fuel · ASU ON)',    obj: 'Steady-State · IEAGHG HBD · ASU Integrated',        fuel: 15.353, o2: 61.411, tin: 1149.52, pin: 300.00, texh: 775.00, pexh: 31.21, gross: 583.21, eff: 76.0, comp: 66.47, pump: 33.81, exhFlow: 1341.49, hpFlow: 1264.73, tDil: 720.00, qIn: 767.78, coolFlow: 102.31, wfc: 4.02, pMax: 305.00, bleed: 76.77, asuAirFlow: 267.01 }
+      };
+
+      // =========================================================================
+      // 2. EQUIPMENT REGISTRY & 15 BUILT-IN DRAGGABLE TAGS (1540 × 860 CANVAS)
+      // =========================================================================
+      const DEFAULT_EQUIPMENT = {
+        fuelComp:  { title: 'Fuel Compressor',              sub: 'NG → Pmax' },
+        combustor: { title: 'Dual-Zone Oxy-Combustor',      sub: 'Combustion + Cooling / Dilution' },
+        generator: { title: 'Generator',                    sub: 'Single Shaft' },
+        turbine:   { title: '6-Stage sCO₂ Turbine',         sub: 'η_is = 0.92' },
+        mainComp:  { title: 'Multi-Stage CO₂ Comp.',        sub: 'P_exh → 80 bar' },
+        recup:     { title: 'Multi-Stream Recuperator',     sub: 'Single Control Volume (CV)' },
+        separator: { title: 'Water Separator & Extraction', sub: 'H₂O Knockout + CUS Tap' },
+        cooler1:   { title: 'Cooler 1 (Gas Cooler)',        sub: 'CO₂ to Gas State' },
+        aftercool: { title: 'Aftercooler',                  sub: '80 bar / 15 °C' },
+        sco2Pump:  { title: 'Multi-Stage CO₂ Pump',         sub: 'Dense-Phase → Pmax' },
+        boiler:    { title: 'Nearby Boiler',                sub: 'Ext. Hot Water (P0)' },
+        loxTank:   { title: 'Stored O₂ Tank (LOX)',         sub: 'Backup O₂ (P1–P9)' },
+        o2Pump:    { title: 'O₂ Pump',                      sub: 'Cryo Boost' },
+        asu:       { title: 'ASU',                          sub: 'Online O₂ (P10)' },
+        asuComp:   { title: 'Air Compressor',               sub: 'Thermal Int. (P10)' }
+      };
+
+      const ACCENT_PRESETS = ['#0f172a', '#dc2626', '#d97706', '#059669', '#0f766e', '#0284c7', '#2563eb', '#9333ea', '#e11d48'];
+
+      function buildDefaultTags() {
+        return [
+          { id: 't_fuel',   name: 'NG Fuel',                      ax: 160,  ay: 58,  x: 160,  y: 152, visible: true,  mode: 'auto', fontSize: 'SM', accent: '#d97706', fields: { title: true, p: false, t: false, m: true,  w: false, extra: false }, customHeader: 'NG Fuel',          customBody: '' },
+          { id: 't_comb',   name: 'Combustor TIT',                ax: 560,  ay: 42,  x: 560,  y: 160, visible: true,  mode: 'auto', fontSize: 'SM', accent: '#dc2626', fields: { title: true, p: true,  t: true,  m: false, w: false, extra: false }, customHeader: 'Combustor TIT',    customBody: '' },
+          { id: 't_hotgas', name: 'Hot Gas (Comb → Turb)',        ax: 940,  ay: 85,  x: 940,  y: 128, visible: true,  mode: 'auto', fontSize: 'SM', accent: '#dc2626', fields: { title: true, p: true,  t: true,  m: false, w: false, extra: false }, customHeader: 'Hot Gas',          customBody: '' },
+          { id: 't_gen',    name: 'Turbine Shaft & Gross Output', ax: 875,  ay: 238, x: 875,  y: 192, visible: true,  mode: 'auto', fontSize: 'SM', accent: '#059669', fields: { title: true, p: false, t: false, m: false, w: true,  extra: true  }, customHeader: 'Gross Output',     customBody: '' },
+          { id: 't_cool',   name: '400 °C Blade Cooling',         ax: 875,  ay: 350, x: 875,  y: 382, visible: true,  mode: 'auto', fontSize: 'XS', accent: '#d97706', fields: { title: true, p: false, t: true,  m: true,  w: false, extra: false }, customHeader: '400 °C Cooling',   customBody: '' },
+          { id: 't_texh',   name: 'Turbine Exhaust',              ax: 1080, ay: 415, x: 1080, y: 444, visible: true,  mode: 'auto', fontSize: 'SM', accent: '#dc2626', fields: { title: true, p: true,  t: true,  m: true,  w: false, extra: false }, customHeader: 'Turbine Exhaust',  customBody: '' },
+          { id: 't_mcomp',  name: 'Main Comp Duty & PRc',         ax: 1330, ay: 226, x: 1330, y: 162, visible: true,  mode: 'auto', fontSize: 'SM', accent: '#0f766e', fields: { title: true, p: false, t: false, m: false, w: true,  extra: true  }, customHeader: 'Multi-Stage Comp', customBody: '' },
+          { id: 't_qcomp',  name: 'Q_comp,int Thermal Int.',      ax: 1120, ay: 475, x: 1120, y: 500, visible: true,  mode: 'auto', fontSize: 'XS', accent: '#d97706', fields: { title: true, p: false, t: false, m: false, w: false, extra: true  }, customHeader: 'Q_comp,int',       customBody: '' },
+          { id: 't_after',  name: '80 bar / 15 °C Suction',       ax: 1160, ay: 582, x: 1215, y: 626, visible: true,  mode: 'auto', fontSize: 'XS', accent: '#0f766e', fields: { title: true, p: true,  t: true,  m: false, w: false, extra: false }, customHeader: '80 bar / 15 °C',   customBody: '' },
+          { id: 't_pump',   name: 'Multi-Stage Pump Duty',        ax: 955,  ay: 525, x: 845,  y: 514, visible: true,  mode: 'auto', fontSize: 'SM', accent: '#0f766e', fields: { title: true, p: true,  t: false, m: true,  w: true,  extra: true  }, customHeader: 'Multi-Stage Pump', customBody: '' },
+          { id: 't_sep',    name: 'Separator / H₂O & V-CUS',      ax: 658,  ay: 812, x: 785,  y: 786, visible: true,  mode: 'auto', fontSize: 'SM', accent: '#0284c7', fields: { title: true, p: false, t: false, m: true,  w: false, extra: true  }, customHeader: 'V-CUS Export',     customBody: '' },
+          { id: 't_cool1',  name: 'Cooler 1 Gas State',           ax: 1060, ay: 732, x: 1060, y: 782, visible: true,  mode: 'auto', fontSize: 'XS', accent: '#ea580c', fields: { title: true, p: true,  t: false, m: false, w: false, extra: true  }, customHeader: 'Cooler 1 Gas',     customBody: '' },
+          { id: 't_tdil',   name: 'Diluent CO₂ (T_dil)',          ax: 665,  ay: 195, x: 748,  y: 195, visible: true,  mode: 'auto', fontSize: 'SM', accent: '#d97706', fields: { title: true, p: false, t: true,  m: false, w: false, extra: false }, customHeader: 'Diluent CO₂',      customBody: '' },
+          { id: 't_o2',     name: 'O₂ Supply (LOX / ASU)',        ax: 395,  ay: 291, x: 395,  y: 222, visible: true,  mode: 'auto', fontSize: 'XS', accent: '#059669', fields: { title: true, p: false, t: false, m: true,  w: false, extra: true  }, customHeader: 'O₂ Supply',        customBody: '' },
+          { id: 't_boiler', name: 'External Boiler (P0)',         ax: 202,  ay: 582, x: 202,  y: 636, visible: true,  mode: 'auto', fontSize: 'XS', accent: '#e11d48', fields: { title: true, p: false, t: false, m: false, w: false, extra: true  }, customHeader: 'Ext. Boiler',      customBody: '' }
+        ];
+      }
+
+      const SHOW_HIDE_ITEMS = [
+        { key: 'extBoiler',   label: 'External Boiler (Hot Water)',  def: true },
+        { key: 'loxTank',     label: 'Stored LOX Tank',              def: true },
+        { key: 'asuTrain',    label: 'ASU Train & Air Comp.',        def: true },
+        { key: 'compQInt',    label: 'Comp. Thermal Integration',    def: true },
+        { key: 'cusExt',      label: 'CUS Extraction Line',          def: true },
+        { key: 'bladeCool',   label: '400 °C Blade Cooling',         def: true },
+        { key: 'pumpBypass',  label: 'Pump Idle Bypass (P0)',        def: true },
+        { key: 'shaftLine',   label: 'Mechanical Shaft',             def: true },
+        { key: 'valves',      label: 'Valve Status Badges',          def: true },
+        { key: 'phaseHeader', label: 'Phase Objective Banner',       def: true },
+        { key: 'legend',      label: 'Legend Strip',                 def: true }
+      ];
+
+      const THEMES = {
+        web: {
+          name: 'Web Academic', bg: '#ffffff', eqFill: '#f8fafc', eqStroke: '#334155', eqText: '#0f172a', eqSub: '#64748b',
+          recupFill: '#eff6ff', recupStroke: '#1d4ed8', recupPlate: '#bfdbfe',
+          combWrap: '#0f172a', asuFill: '#f0f9ff', asuStroke: '#0284c7', shaft: '#1e293b',
+          hotGas: '#dc2626', coolExh: '#ea580c', hpCo2: '#0f766e', dilCool: '#d97706', fuel: '#ca8a04',
+          o2: '#059669', air: '#0284c7', boiler: '#be123c', qInt: '#c026d3', cus: '#0284c7', h2o: '#64748b',
+          inactive: '#cbd5e1', inactiveText: '#94a3b8', inactiveFill: '#f8fafc',
+          tagBg: '#ffffff', tagText: '#0f172a', vOpen: '#059669', vClosed: '#dc2626',
+          sw: 2.3, eqW: 1.7
+        },
+        viva: {
+          name: 'Viva Slide', bg: '#ffffff', eqFill: '#f1f5f9', eqStroke: '#0f172a', eqText: '#0f172a', eqSub: '#475569',
+          recupFill: '#dbeafe', recupStroke: '#1e40af', recupPlate: '#93c5fd',
+          combWrap: '#0f172a', asuFill: '#e0f2fe', asuStroke: '#0369a1', shaft: '#0f172a',
+          hotGas: '#b91c1c', coolExh: '#c2410c', hpCo2: '#0f766e', dilCool: '#b45309', fuel: '#a16207',
+          o2: '#047857', air: '#0369a1', boiler: '#9f1239', qInt: '#a21caf', cus: '#0369a1', h2o: '#475569',
+          inactive: '#cbd5e1', inactiveText: '#94a3b8', inactiveFill: '#f8fafc',
+          tagBg: '#ffffff', tagText: '#0f172a', vOpen: '#047857', vClosed: '#b91c1c',
+          sw: 2.8, eqW: 2.1
+        },
+        journal: {
+          name: 'Journal Print (Okabe-Ito)', bg: '#ffffff', eqFill: '#fafafa', eqStroke: '#000000', eqText: '#000000', eqSub: '#404040',
+          recupFill: '#f0f7fc', recupStroke: '#0072B2', recupPlate: '#bae6fd',
+          combWrap: '#000000', asuFill: '#f8fafc', asuStroke: '#0072B2', shaft: '#000000',
+          hotGas: '#D55E00', coolExh: '#E69F00', hpCo2: '#0072B2', dilCool: '#E69F00', fuel: '#E69F00',
+          o2: '#009E73', air: '#56B4E9', boiler: '#CC79A7', qInt: '#CC79A7', cus: '#0072B2', h2o: '#595959',
+          inactive: '#d4d4d8', inactiveText: '#737373', inactiveFill: '#fafafa',
+          tagBg: '#ffffff', tagText: '#000000', vOpen: '#009E73', vClosed: '#D55E00',
+          sw: 2.1, eqW: 1.5
+        },
+        bw: {
+          name: 'B&W Print (Monochrome)', bg: '#ffffff', eqFill: '#ffffff', eqStroke: '#000000', eqText: '#000000', eqSub: '#404040',
+          recupFill: '#f5f5f5', recupStroke: '#000000', recupPlate: '#d4d4d8',
+          combWrap: '#000000', asuFill: '#fafafa', asuStroke: '#000000', shaft: '#000000',
+          hotGas: '#000000', coolExh: '#262626', hpCo2: '#000000', dilCool: '#262626', fuel: '#404040',
+          o2: '#171717', air: '#404040', boiler: '#000000', qInt: '#525252', cus: '#000000', h2o: '#525252',
+          inactive: '#d4d4d8', inactiveText: '#737373', inactiveFill: '#ffffff',
+          tagBg: '#ffffff', tagText: '#000000', vOpen: '#000000', vClosed: '#000000',
+          sw: 2.0, eqW: 1.5
+        }
+      };
+
+      const EXPORT_PRESETS = {
+        'exact-3x':     { mode: 'scale', scale: 3, tag: 'ExactFit_300DPI' },
+        'journal-2col': { mode: 'fixed', width: 2244, height: 1253, tag: 'Journal_2Col_190mm' },
+        'thesis-4x3':   { mode: 'fixed', width: 2400, height: 1800, tag: 'Thesis_4x3_2400x1800' },
+        'slide-16x9':   { mode: 'fixed', width: 2560, height: 1440, tag: 'Slide_16x9_2560x1440' }
+      };
+
+      const DEFAULT_TAKEAWAYS = {
+        single: 'Option-A zero-crossing planar PFD of the Allam cycle startup architecture: single mechanical shaft oriented Generator ══ 6-Stage sCO₂ Turbine ══ Multi-Stage CO₂ Compressor; single-CV multi-stream recuperator with 400 °C blade cooling; post-recuperator Water Separator & H₂O/CUS extraction feeding Cooler 1 (gas cooler) ahead of compression; dense-phase Aftercooler (80 bar / 15 °C) feeding the Multi-Stage CO₂ Pump (with P0 idle bypass); nearby external hot-water boiler (P0); stored LOX + O₂ pump (P1–P9); and online ASU integration (P10).',
+        matrix: 'Four-regime Allam cycle startup progression: (a) P0 cold pressurization via external boiler hot water with idle pump bypass; (b) P1–P8 fired ramp on stored LOX with V-CUS closed; (c) P9 base load opening V-CUS extraction at 1,150 °C TIT; and (d) P10 design point with online ASU thermal integration (583.2 MW, 76.0% efficiency).',
+        recup:  'Single Control Volume (CV) multi-stream recuperator model: 5 inlet streams (Turbine Exhaust, Multi-Stage Pump HP CO₂, ASU Compressed Air, O₂ Pump Feed, and Thermal Integration Q_int) balanced against 5 outlet streams (Cooled Exhaust to Separator, 400 °C Turbine Coolant, Integrated Air to ASU, Hot O₂ to Combustor, and Diluent CO₂ T_dil).'
+      };
+
+      // =========================================================================
+      // 3. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+      // =========================================================================
+      function buildDefaultState() {
+        const subVis = {};
+        SHOW_HIDE_ITEMS.forEach(it => { subVis[it.key] = it.def; });
+        return {
+          activeView: 'single',      // 'single' | 'matrix' | 'recup'
+          phaseGroup: 'P10',         // 'P0' | 'P1-P8' | 'P9' | 'P10'
+          rampSubP: 5,
+          theme: 'web',
+          inactiveMode: 'dim',       // 'dim' | 'hide'
+          inspectorOpen: true,
+          inspectorTab: 'selected',  // 'selected' | 'all'
+          selectedType: 'tag',       // 'tag' | 'eq' | null
+          selectedId: 't_comb',
+          journalClean: true,
+          exportPreset: 'exact-3x',
+          vivaMode: false,
+          showHideOpen: false,
+          detailPreset: 'key',       // 'concept' | 'key' | 'masspower' | 'full'
+          subVis,
+          equipment: JSON.parse(JSON.stringify(DEFAULT_EQUIPMENT)),
+          tags: buildDefaultTags(),
+          nextCustomId: 1,
+          takeaways: { ...DEFAULT_TAKEAWAYS }
+        };
+      }
+
+      let state = loadState();
+
+      function loadState() {
+        const def = buildDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return def;
+          const saved = JSON.parse(raw);
+          return {
+            ...def,
+            ...saved,
+            subVis: { ...def.subVis, ...(saved.subVis || {}) },
+            equipment: { ...def.equipment, ...(saved.equipment || {}) },
+            tags: Array.isArray(saved.tags) && saved.tags.length ? saved.tags : def.tags,
+            takeaways: { ...def.takeaways, ...(saved.takeaways || {}) },
+            vivaMode: false,
+            showHideOpen: false
+          };
+        } catch (_) { return def; }
+      }
+
+      function saveState() {
+        try {
+          const { vivaMode, showHideOpen, ...persist } = state;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(persist));
+        } catch (_) {}
+      }
+
+      const escXml = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const f1 = n => Number(n.toFixed(1));
+
+      // =========================================================================
+      // 4. PHASE CONTEXT & LIVE AUTO-DATA TAG FORMATTER
+      // =========================================================================
+      function getPhaseData(phaseGroup, rampSubP) {
+        if (phaseGroup === 'P0') return PHASES[0];
+        if (phaseGroup === 'P9') return PHASES[9];
+        if (phaseGroup === 'P10') return PHASES[10];
+        return PHASES[Number(rampSubP) || 5];
+      }
+
+      function resolvePhaseContext(phaseGroup, rampSubP = 5) {
+        const d = getPhaseData(phaseGroup, rampSubP);
+        const active = {
+          fuel:      phaseGroup !== 'P0',
+          comb:      phaseGroup !== 'P0',
+          boiler:    phaseGroup === 'P0',
+          lox:       phaseGroup === 'P1-P8' || phaseGroup === 'P9',
+          asu:       phaseGroup === 'P10',
+          o2Pump:    phaseGroup !== 'P0',
+          sco2Pump:  phaseGroup !== 'P0',
+          mainComp:  true,
+          turbine:   true,
+          gen:       phaseGroup !== 'P0',
+          recup:     true,
+          sep:       phaseGroup !== 'P0',
+          cooler1:   true,
+          aftercool: true,
+          bladeCool: true,
+          compQInt:  true,
+          cus:       phaseGroup === 'P9' || phaseGroup === 'P10'
+        };
+        return { phaseGroup, d, active };
+      }
+
+      function computeTagLines(tag, ctx) {
+        if (tag.mode === 'custom') {
+          const out = [];
+          if (String(tag.customHeader || '').trim()) out.push(String(tag.customHeader).trim());
+          String(tag.customBody || '').split(/\r?\n/).forEach(line => {
+            if (line.trim()) out.push(line.trim());
+          });
+          return out;
+        }
+        const d = ctx.d, act = ctx.active, fl = tag.fields || {};
+        const lines = [];
+        const prc = (80.0 / d.pexh).toFixed(2);
+        const addPT = (p, t) => {
+          const pts = [];
+          if (fl.p && p) pts.push(p);
+          if (fl.t && t) pts.push(t);
+          if (pts.length) lines.push(pts.join(' · '));
+        };
+
+        switch (tag.id) {
+          case 't_fuel':
+            if (fl.title) lines.push('NG Fuel (CH₄)');
+            if (fl.p) lines.push(`Pmax ${d.pMax.toFixed(1)} bar`);
+            if (fl.m) lines.push(`${d.fuel.toFixed(3)} kg/s`);
+            if (fl.w) lines.push(`Qin ${d.qIn.toFixed(1)} MW (Wfc ${d.wfc.toFixed(2)})`);
+            if (fl.extra) lines.push(act.fuel ? 'O₂/CH₄ = 4.00' : 'Zero Fuel (P0)');
+            break;
+          case 't_comb':
+            if (fl.title) lines.push('Combustor TIT');
+            addPT(`${d.pin.toFixed(1)} bar`, `${d.tin.toFixed(1)} °C`);
+            if (fl.w) lines.push(`Qin ${d.qIn.toFixed(1)} MW`);
+            if (fl.extra) lines.push(d.p >= 9 ? '1,150 °C Ceiling' : (act.comb ? 'Oxy-Fired' : 'Cold Loop'));
+            break;
+          case 't_hotgas':
+            if (fl.title) lines.push('Hot Gas');
+            addPT(`${d.pin.toFixed(1)} bar`, `${d.tin.toFixed(1)} °C`);
+            if (fl.m) lines.push(`${(d.exhFlow - d.coolFlow).toFixed(1)} kg/s`);
+            break;
+          case 't_gen':
+            if (fl.title) lines.push('Gross Output');
+            if (fl.w) lines.push(`${d.gross.toFixed(1)} MW`);
+            if (fl.extra) lines.push(d.eff === null ? 'Motoring (P0)' : `Eff. ${d.eff.toFixed(1)}%`);
+            break;
+          case 't_cool':
+            if (fl.title) lines.push('Blade Cooling');
+            addPT('', '400.0 °C');
+            if (fl.m) lines.push(`${d.coolFlow.toFixed(1)} kg/s`);
+            if (fl.extra) lines.push('6-Stage Manifold');
+            break;
+          case 't_texh':
+            if (fl.title) lines.push('Turbine Exhaust');
+            addPT(`${d.pexh.toFixed(1)} bar`, `${d.texh.toFixed(1)} °C`);
+            if (fl.m) lines.push(`${d.exhFlow.toFixed(1)} kg/s`);
+            break;
+          case 't_mcomp':
+            if (fl.title) lines.push('Multi-Stage Comp.');
+            if (fl.p) lines.push(`${d.pexh.toFixed(1)} → 80.0 bar`);
+            if (fl.m) lines.push(`${d.hpFlow.toFixed(1)} kg/s`);
+            if (fl.w) lines.push(`${d.comp.toFixed(1)} MW`);
+            if (fl.extra) lines.push(`PRc = ${prc}`);
+            break;
+          case 't_qcomp':
+            if (fl.title) lines.push('Q_comp,int');
+            if (fl.w) lines.push(`Comp ${d.comp.toFixed(1)} MW`);
+            if (fl.extra) lines.push('Thermal Int. → Recup');
+            break;
+          case 't_after':
+            if (fl.title) lines.push('Pump Suction');
+            addPT('80.0 bar', '15.0 °C');
+            if (fl.m) lines.push(`${d.hpFlow.toFixed(1)} kg/s`);
+            if (fl.extra) lines.push('Dense-Phase CO₂');
+            break;
+          case 't_pump':
+            if (fl.title) lines.push('Multi-Stage Pump');
+            if (fl.p) lines.push(`Pmax ${d.pMax.toFixed(1)} bar`);
+            if (fl.m) lines.push(`${d.hpFlow.toFixed(1)} kg/s`);
+            if (fl.w) lines.push(`${d.pump.toFixed(1)} MW`);
+            if (fl.extra) lines.push(act.sco2Pump ? 'Active' : 'IDLE (Bypassed)');
+            break;
+          case 't_sep':
+            if (fl.title) lines.push('V-CUS Extraction');
+            if (fl.m) lines.push(`CUS: ${d.bleed.toFixed(2)} kg/s`);
+            if (fl.extra) lines.push(act.cus ? 'V-CUS OPEN' : 'V-CUS CLOSED');
+            break;
+          case 't_cool1':
+            if (fl.title) lines.push('Cooler 1 Gas');
+            addPT(`${d.pexh.toFixed(1)} bar`, 'Gas State');
+            if (fl.m) lines.push(`${d.hpFlow.toFixed(1)} kg/s`);
+            if (fl.extra) lines.push('To Comp. Suction');
+            break;
+          case 't_tdil':
+            if (fl.title) lines.push('Diluent CO₂');
+            addPT(`${d.pin.toFixed(1)} bar`, `T_dil ${d.tDil.toFixed(1)} °C`);
+            if (fl.m) lines.push(`${(d.hpFlow - d.coolFlow).toFixed(1)} kg/s`);
+            break;
+          case 't_o2':
+            if (fl.title) lines.push('O₂ Supply');
+            if (fl.p) lines.push(`${d.pin.toFixed(1)} bar`);
+            if (fl.m) lines.push(`${d.o2.toFixed(2)} kg/s`);
+            if (fl.extra) lines.push(act.asu ? 'ASU Online' : (act.lox ? 'Stored LOX' : 'OFF (P0)'));
+            break;
+          case 't_boiler':
+            if (fl.title) lines.push('Ext. Boiler');
+            if (fl.t && act.boiler) lines.push(`T_in ${d.tin.toFixed(1)} °C`);
+            if (fl.extra) lines.push(act.boiler ? 'Hot Water ON (P0)' : 'Isolated');
+            break;
+          default:
+            lines.push(tag.customHeader || tag.name);
+        }
+        return lines;
+      }
+
+      // =========================================================================
+      // 5. OPTION-A ZERO-CROSSING PLANAR PFD SVG ENGINE (1540 × 860 EXACT COORDS)
+      // =========================================================================
+      function buildArrowDefs(idPrefix, th) {
+        const mk = (name, col) =>
+          `<marker id="${idPrefix}_arr_${name}" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="${col}"/></marker>`;
+        return `<defs>
+          ${mk('hotGas', th.hotGas)}${mk('coolExh', th.coolExh)}${mk('hpCo2', th.hpCo2)}
+          ${mk('dilCool', th.dilCool)}${mk('fuel', th.fuel)}${mk('o2', th.o2)}
+          ${mk('air', th.air)}${mk('boiler', th.boiler)}${mk('qInt', th.qInt)}
+          ${mk('cus', th.cus)}${mk('h2o', th.h2o)}${mk('inact', th.inactive)}
+        </defs>`;
+      }
+
+      function buildPlanarPFDInner(ctx, { exportMode = false, idPrefix = 's0', panelTag = '', compactTags = false } = {}) {
+        const th = THEMES[state.theme] || THEMES.web;
+        const sv = state.subVis;
+        const eq = state.equipment;
+        const act = ctx.active;
+        const d = ctx.d;
+        const hideInact = state.inactiveMode === 'hide';
+        const sans = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
+        const mono = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
+        const sw = th.sw, eqW = th.eqW;
+        const out = [];
+
+        const showSub = (subKey, isAct) => {
+          if (subKey && !sv[subKey]) return false;
+          if (!isAct && hideInact) return false;
+          return true;
+        };
+
+        const pStyle = (col, isAct, { dashed = false, pulse = true } = {}) => {
+          if (!isAct) return `stroke="${th.inactive}" stroke-width="${f1(sw * 0.78)}" stroke-dasharray="5 4"`;
+          const cls = (!exportMode && pulse && !dashed) ? ' class="flow-pulse"' : '';
+          const dsh = dashed ? ' stroke-dasharray="7 4"' : '';
+          return `stroke="${col}" stroke-width="${f1(sw)}"${dsh}${cls}`;
+        };
+
+        const arr = (name, isAct) => ` marker-end="url(#${idPrefix}_arr_${isAct ? name : 'inact'})"`;
+
+        const eqWrap = (eqKey, bx, by, bw, bh, inner) => {
+          if (exportMode || compactTags) return inner;
+          const isSel = state.selectedType === 'eq' && state.selectedId === eqKey;
+          const sel = isSel ? `<rect class="sel-ring" x="${f1(bx - 4)}" y="${f1(by - 4)}" width="${f1(bw + 8)}" height="${f1(bh + 8)}" rx="9" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>` : '';
+          return `<g class="eq-node" data-eq="${eqKey}">${inner}<rect class="eq-hover" x="${f1(bx - 4)}" y="${f1(by - 4)}" width="${f1(bw + 8)}" height="${f1(bh + 8)}" rx="9" fill="none" stroke="#60a5fa" stroke-width="1.6" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>${sel}</g>`;
+        };
+
+        const drawValve = (cx, cy, vertical, isOpen, name, labelPos = 'top') => {
+          const col = isOpen ? th.vOpen : th.vClosed;
+          const fill = isOpen ? '#ffffff' : col;
+          out.push(`<g>`);
+          if (vertical) {
+            out.push(`<polygon points="${cx - 6.5},${cy - 8.5} ${cx + 6.5},${cy - 8.5} ${cx},${cy} ${cx - 6.5},${cy + 8.5} ${cx + 6.5},${cy + 8.5} ${cx},${cy}" fill="${fill}" stroke="${col}" stroke-width="1.5"/>`);
+            out.push(`<line x1="${cx}" y1="${cy}" x2="${cx + 9}" y2="${cy}" stroke="${col}" stroke-width="1.3"/>`);
+            out.push(`<path d="M ${cx + 9} ${cy - 5.5} A 5.5 5.5 0 0 1 ${cx + 9} ${cy + 5.5} Z" fill="${th.bg}" stroke="${col}" stroke-width="1.2"/>`);
+          } else {
+            out.push(`<polygon points="${cx - 8.5},${cy - 6.5} ${cx - 8.5},${cy + 6.5} ${cx},${cy} ${cx + 8.5},${cy - 6.5} ${cx + 8.5},${cy + 6.5} ${cx},${cy}" fill="${fill}" stroke="${col}" stroke-width="1.5"/>`);
+            out.push(`<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - 9}" stroke="${col}" stroke-width="1.3"/>`);
+            out.push(`<path d="M ${cx - 5.5} ${cy - 9} A 5.5 5.5 0 0 1 ${cx + 5.5} ${cy - 9} Z" fill="${th.bg}" stroke="${col}" stroke-width="1.2"/>`);
+          }
+          if (sv.valves) {
+            const lbl = `${name}: ${isOpen ? 'OPEN' : 'CLOSED'}`;
+            const bw = lbl.length * 4.8 + 10;
+            let bx = cx - bw / 2, by = cy - 28;
+            if (labelPos === 'bottom') by = cy + 12;
+            else if (labelPos === 'right') { bx = cx + 16; by = cy - 7; }
+            else if (labelPos === 'left') { bx = cx - bw - 12; by = cy - 7; }
+            out.push(`<rect x="${f1(bx)}" y="${f1(by)}" width="${f1(bw)}" height="13.5" rx="3" fill="${isOpen ? '#ecfdf5' : '#fef2f2'}" stroke="${col}" stroke-width="0.9"/>`);
+            out.push(`<text x="${f1(bx + bw / 2)}" y="${f1(by + 9.5)}" text-anchor="middle" font-family="${mono}" font-size="7.8" font-weight="700" fill="${col}">${escXml(lbl)}</text>`);
+          }
+          out.push(`</g>`);
+        };
+
+        // 0. PHASE OBJECTIVE BANNER (Top Strip y=6..36)
+        if (sv.phaseHeader) {
+          const bCol = ctx.phaseGroup === 'P10' ? th.asuStroke : (ctx.phaseGroup === 'P9' ? th.dilCool : (ctx.phaseGroup === 'P0' ? th.boiler : th.recupStroke));
+          out.push(`<rect x="16" y="6" width="1508" height="30" rx="6" fill="${th.eqFill}" stroke="#cbd5e1" stroke-width="1"/>`);
+          out.push(`<rect x="16" y="6" width="6" height="30" rx="3" fill="${bCol}"/>`);
+          out.push(`<text x="32" y="25" font-family="${sans}" font-size="12.5" font-weight="800" fill="${th.eqText}">${escXml((panelTag ? panelTag + ' ' : '') + d.title)}</text>`);
+          out.push(`<text x="1510" y="25" text-anchor="end" font-family="${mono}" font-size="10.2" font-weight="600" fill="${th.eqSub}">${escXml(d.obj)}</text>`);
+        }
+
+        // =====================================================================
+        // A. OPTION-A ZERO-CROSSING ORTHOGONAL PROCESS LINES (1540 × 860)
+        // =====================================================================
+        const pipes = [];
+
+        // 1. TOP-LEFT & UPPER-CENTER: NG -> Fuel Comp -> Combustor -> Turbine
+        if (!hideInact || act.fuel) {
+          pipes.push(`<path d="M 28 85 L 108 85" fill="none" ${pStyle(th.fuel, act.fuel)}${arr('fuel', act.fuel)}/>`);
+          pipes.push(`<path d="M 210 85 L 354 85" fill="none" ${pStyle(th.fuel, act.fuel)}${arr('fuel', act.fuel)}/>`);
+        }
+        // Hot Gas (Combustor -> Turbine top-left inlet at x=1030, y=235)
+        pipes.push(`<path d="M 764 85 L 1030 85 L 1030 233" fill="none" ${pStyle(th.hotGas, true)}${arr('hotGas', true)}/>`);
+
+        // 2. RECUPERATOR TOP FACE (y=265) -> COMBUSTOR BOTTOM (y=108)
+        if (!hideInact || act.o2Pump) {
+          pipes.push(`<path d="M 545 265 L 545 180 L 435 180 L 435 110" fill="none" ${pStyle(th.o2, act.o2Pump)}${arr('o2', act.o2Pump)}/>`);
+        }
+        pipes.push(`<path d="M 665 265 L 665 110" fill="none" ${pStyle(th.dilCool, true)}${arr('dilCool', true)}/>`);
+
+        // 3. LEFT FACE OF RECUPERATOR (x=510): LOX, O2 Pump, ASU, Air Comp, External Boiler
+        if (showSub('loxTank', act.lox)) {
+          pipes.push(`<path d="M 275 250 L 345 250 L 345 315" fill="none" ${pStyle(th.o2, act.lox)}/>`);
+        }
+        if (showSub('asuTrain', act.asu)) {
+          // Dashed ASU Boundary Frame enclosing Air Comp + ASU
+          pipes.push(`<rect x="52" y="338" width="256" height="156" rx="12" fill="${act.asu ? th.asuFill : th.inactiveFill}" fill-opacity="0.45" stroke="${act.asu ? th.asuStroke : th.inactive}" stroke-width="1.3" stroke-dasharray="6 4"/>`);
+          pipes.push(`<text x="64" y="354" font-family="${mono}" font-size="8.6" font-weight="700" fill="${act.asu ? th.asuStroke : th.inactiveText}">ASU UNIT (P10)</text>`);
+          // ASU O2 -> V-ASU -> tee (345,315)
+          pipes.push(`<path d="M 295 368 L 345 368 L 345 315" fill="none" ${pStyle(th.o2, act.asu)}/>`);
+          // N2 Vent
+          pipes.push(`<path d="M 195 372 L 115 372 L 115 337" fill="none" ${pStyle(th.air, act.asu)}${arr('air', act.asu)}/>`);
+          // Air (Recuperator -> ASU)
+          pipes.push(`<path d="M 510 395 L 297 395" fill="none" ${pStyle(th.air, act.asu)}${arr('air', act.asu)}/>`);
+          // Ambient Air -> Air Comp -> Recuperator (Thermal Integration)
+          pipes.push(`<path d="M 22 455 L 63 455" fill="none" ${pStyle(th.air, act.asu)}${arr('air', act.asu)}/>`);
+          pipes.push(`<path d="M 150 455 L 508 455" fill="none" ${pStyle(th.air, act.asu)}${arr('air', act.asu)}/>`);
+        }
+        // O2 Header (345,315) -> O2 Pump (cx=395,r=24) -> Recuperator (510,315)
+        if (!hideInact || act.o2Pump) {
+          pipes.push(`<circle cx="345" cy="315" r="3.6" fill="${act.o2Pump ? th.o2 : th.inactive}"/>`);
+          pipes.push(`<path d="M 345 315 L 369 315" fill="none" ${pStyle(th.o2, act.o2Pump)}${arr('o2', act.o2Pump)}/>`);
+          pipes.push(`<path d="M 419 315 L 508 315" fill="none" ${pStyle(th.o2, act.o2Pump)}${arr('o2', act.o2Pump)}/>`);
+        }
+        // Nearby Boiler (Ext. Hot Water) — Active ONLY in P0
+        if (showSub('extBoiler', act.boiler)) {
+          pipes.push(`<path d="M 285 532 L 508 532" fill="none" ${pStyle(th.boiler, act.boiler)}${arr('boiler', act.boiler)}/>`);
+          pipes.push(`<circle cx="365" cy="532" r="5" fill="${act.boiler ? th.boiler : th.inactive}" stroke="#ffffff" stroke-width="1.2"/>`);
+          pipes.push(`<path d="M 510 566 L 287 566" fill="none" ${pStyle(th.boiler, act.boiler, { dashed: true, pulse: false })}${arr('boiler', act.boiler)}/>`);
+        }
+
+        // 4. NESTED CONCENTRIC RIGHT & BOTTOM RETURN TRACKS (100% ZERO CROSSINGS!)
+        // Lane 1 (y=350): 400 °C Blade Cooling underneath Generator -> 6 upward manifold ticks into Turbine bottom
+        if (showSub('bladeCool', act.bladeCool)) {
+          pipes.push(`<path d="M 730 350 L 1145 350" fill="none" ${pStyle(th.dilCool, true, { pulse: false })}/>`);
+          [1015, 1041, 1067, 1093, 1119, 1145].forEach(nx => {
+            const yBot = 302 + ((nx - 990) / 220) * 18;
+            pipes.push(`<line x1="${nx}" y1="350" x2="${nx}" y2="${f1(yBot + 2)}" stroke="${th.dilCool}" stroke-width="1.6"${arr('dilCool', true)}/>`);
+          });
+        }
+
+        // Lane 2 (y=415): Turbine Exhaust (1192,319) -> (1192,415) -> (730,415)
+        pipes.push(`<path d="M 1192 319 L 1192 415 L 732 415" fill="none" ${pStyle(th.hotGas, true)}${arr('hotGas', true)}/>`);
+
+        // Lane 3 (y=475): Main Comp Thermal Integration Q_comp,int (1295,301) -> (1295,475) -> (730,475)
+        if (showSub('compQInt', act.compQInt)) {
+          pipes.push(`<path d="M 1295 301 L 1295 475 L 732 475" fill="none" stroke="${th.qInt}" stroke-width="${f1(sw * 2.0)}" opacity="0.14"/>`);
+          pipes.push(`<path d="M 1295 301 L 1295 475 L 732 475" fill="none" stroke="${th.qInt}" stroke-width="${f1(sw)}" stroke-dasharray="7 4"${arr('qInt', true)}/>`);
+          // Thermal integration chevron emblem on vertical drop
+          pipes.push(`<rect x="1284" y="372" width="22" height="30" rx="5" fill="${th.bg}" stroke="${th.qInt}" stroke-width="1.4"/>`);
+          pipes.push(`<path d="M 1289 378 L 1301 383 L 1289 388 L 1301 393 L 1289 398" fill="none" stroke="${th.qInt}" stroke-width="1.5"/>`);
+        }
+
+        // Lane 4 (y=555): Comp Discharge (1345,307) -> (1345,555) -> Aftercooler (1110..1210) -> Multi-Stage Pump (cx=955,r=30) -> Recup (730,555)
+        pipes.push(`<path d="M 1345 307 L 1345 555 L 1212 555" fill="none" ${pStyle(th.hpCo2, true)}${arr('hpCo2', true)}/>`);
+        pipes.push(`<path d="M 1110 555 L 987 555" fill="none" ${pStyle(th.hpCo2, act.sco2Pump)}${arr('hpCo2', act.sco2Pump)}/>`);
+        pipes.push(`<path d="M 925 555 L 732 555" fill="none" ${pStyle(th.hpCo2, act.sco2Pump)}${arr('hpCo2', act.sco2Pump)}/>`);
+
+        // P0 Idle Pump Bypass: (1035,555) -> (1035,612) -> V-BYP (955,612) -> (875,612) -> (875,555)
+        if (showSub('pumpBypass', !act.sco2Pump)) {
+          const bypAct = !act.sco2Pump;
+          pipes.push(`<path d="M 1035 555 L 1035 612 L 875 612 L 875 555" fill="none" ${pStyle(th.hpCo2, bypAct, { dashed: !bypAct })}/>`);
+          if (bypAct) {
+            pipes.push(`<path d="M 1110 555 L 1035 555" fill="none" ${pStyle(th.hpCo2, true)}/>`);
+            pipes.push(`<path d="M 875 555 L 732 555" fill="none" ${pStyle(th.hpCo2, true)}${arr('hpCo2', true)}/>`);
+            pipes.push(`<circle cx="1035" cy="555" r="3.4" fill="${th.hpCo2}"/>`);
+            pipes.push(`<circle cx="875" cy="555" r="3.4" fill="${th.hpCo2}"/>`);
+          }
+        }
+
+        // Lane 5 (y=700 & outermost right riser x=1445): Recup Bottom (620,585) -> Separator (655..745) -> Cooler 1 (cx=1060,r=32) -> (1445,700) -> (1445,270) -> Comp Suction (1390,270)
+        pipes.push(`<path d="M 620 585 L 620 653" fill="none" ${pStyle(th.coolExh, true)}${arr('coolExh', true)}/>`);
+        pipes.push(`<path d="M 582 745 L 582 810" fill="none" ${pStyle(th.h2o, act.sep)}${arr('h2o', act.sep)}/>`);
+        if (showSub('cusExt', act.cus)) {
+          pipes.push(`<path d="M 658 745 L 658 810" fill="none" ${pStyle(th.cus, act.cus)}${arr('cus', act.cus)}/>`);
+        }
+        pipes.push(`<path d="M 695 700 L 1026 700" fill="none" ${pStyle(th.coolExh, true)}${arr('coolExh', true)}/>`);
+        pipes.push(`<path d="M 1092 700 L 1445 700 L 1445 270 L 1392 270" fill="none" ${pStyle(th.coolExh, true)}${arr('coolExh', true)}/>`);
+
+        out.push(`<g class="pfd-pipes">${pipes.join('')}</g>`);
+
+        // =====================================================================
+        // B. SINGLE MECHANICAL SHAFT (Generator === Turbine === Compressor)
+        // =====================================================================
+        if (sv.shaftLine) {
+          // Double-line mechanical shaft y=266 & y=274
+          out.push(`<line x1="907" y1="266" x2="990" y2="266" stroke="${th.shaft}" stroke-width="2.4"/>`);
+          out.push(`<line x1="907" y1="274" x2="990" y2="274" stroke="${th.shaft}" stroke-width="2.4"/>`);
+          out.push(`<line x1="1210" y1="266" x2="1270" y2="266" stroke="${th.shaft}" stroke-width="2.4"/>`);
+          out.push(`<line x1="1210" y1="274" x2="1270" y2="274" stroke="${th.shaft}" stroke-width="2.4"/>`);
+          // Coupling flanges
+          [945, 952, 1236, 1243].forEach(cx => {
+            out.push(`<line x1="${cx}" y1="259" x2="${cx}" y2="281" stroke="${th.shaft}" stroke-width="2.6"/>`);
+          });
+        }
+
+        // =====================================================================
+        // C. ISO-10628 / ASME EQUIPMENT SYMBOLS
+        // =====================================================================
+        // 1. Fuel Compressor (x=110..210, y=58..112)
+        if (!hideInact || act.fuel) {
+          const st = act.fuel ? th.fuel : th.inactive;
+          out.push(eqWrap('fuelComp', 110, 58, 100, 54, `
+            <polygon points="110,58 210,67 210,103 110,112" fill="${act.fuel ? th.eqFill : th.inactiveFill}" stroke="${st}" stroke-width="${eqW}"/>
+            <text x="158" y="83" text-anchor="middle" font-family="${sans}" font-size="9.6" font-weight="700" fill="${act.fuel ? th.eqText : th.inactiveText}">${escXml(eq.fuelComp.title)}</text>
+            <text x="158" y="96" text-anchor="middle" font-family="${mono}" font-size="8.0" fill="${act.fuel ? th.fuel : th.inactiveText}">${escXml(eq.fuelComp.sub)}</text>
+          `));
+          out.push(`<text x="58" y="77" text-anchor="middle" font-family="${mono}" font-size="8.8" font-weight="700" fill="${act.fuel ? th.fuel : th.inactiveText}">NG (CH₄)</text>`);
+        }
+
+        // 2. Dual-Zone Oxy-Combustor (x=340..780, y=42..126)
+        {
+          const st = act.comb ? th.combWrap : th.inactive;
+          out.push(eqWrap('combustor', 340, 42, 440, 84, `
+            <rect x="340" y="42" width="440" height="84" rx="14" fill="${th.bg}" stroke="${st}" stroke-width="${f1(eqW * 1.15)}"${act.comb ? '' : ' stroke-dasharray="5 4"'}/>
+            <rect x="356" y="62" width="159" height="46" rx="7" fill="${act.comb ? '#fef2f2' : th.inactiveFill}" stroke="${act.comb ? th.hotGas : th.inactive}" stroke-width="1.4"/>
+            <text x="435" y="83" text-anchor="middle" font-family="${sans}" font-size="10.4" font-weight="700" fill="${act.comb ? th.eqText : th.inactiveText}">Combustion</text>
+            <text x="435" y="97" text-anchor="middle" font-family="${mono}" font-size="8.2" fill="${act.comb ? th.hotGas : th.inactiveText}">${act.comb ? 'Oxy-Fuel Zone' : 'Zero Fuel'}</text>
+            <line x1="515" y1="85" x2="563" y2="85" stroke="${act.comb ? th.hotGas : th.inactive}" stroke-width="2"${arr('hotGas', act.comb)}/>
+            <text x="540" y="77" text-anchor="middle" font-family="${mono}" font-size="7.8" font-weight="700" fill="${act.comb ? th.hotGas : th.inactiveText}">CO₂+H₂O</text>
+            <rect x="565" y="62" width="199" height="46" rx="7" fill="${th.eqFill}" stroke="${th.eqStroke}" stroke-width="1.4"/>
+            <text x="665" y="83" text-anchor="middle" font-family="${sans}" font-size="10.4" font-weight="700" fill="${th.eqText}">Cooling / Dilution</text>
+            <text x="665" y="97" text-anchor="middle" font-family="${mono}" font-size="8.2" fill="${th.eqSub}">CO₂ Temper Zone</text>
+            <text x="560" y="55" text-anchor="middle" font-family="${sans}" font-size="9.2" font-weight="800" fill="${th.eqSub}">${escXml(eq.combustor.title)}</text>
+          `));
+        }
+
+        // 3. Generator (cx=875, cy=270, r=32)
+        {
+          const st = act.gen ? th.vOpen : th.inactive;
+          out.push(eqWrap('generator', 843, 238, 64, 64, `
+            <circle cx="875" cy="270" r="32" fill="${act.gen ? '#ecfdf5' : th.inactiveFill}" stroke="${st}" stroke-width="${eqW}"/>
+            <text x="875" y="269" text-anchor="middle" font-family="${sans}" font-size="20" font-weight="800" fill="${st}">G</text>
+            <path d="M 860 282 Q 867 275 875 282 T 890 282" fill="none" stroke="${st}" stroke-width="1.6"/>
+            <text x="875" y="316" text-anchor="middle" font-family="${sans}" font-size="9.4" font-weight="700" fill="${act.gen ? th.eqText : th.inactiveText}">${escXml(eq.generator.title)}</text>
+          `));
+        }
+
+        // 4. 6-Stage sCO2 Turbine (x=990..1210; left y=238..302, right y=220..320)
+        out.push(eqWrap('turbine', 990, 220, 220, 100, `
+          <polygon points="990,238 1210,220 1210,320 990,302" fill="${th.eqFill}" stroke="${th.eqStroke}" stroke-width="${eqW}"/>
+          ${[1027, 1063, 1100, 1137, 1173].map(sx => `<line x1="${sx}" y1="232" x2="${sx}" y2="308" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2 2"/>`).join('')}
+          <text x="1100" y="266" text-anchor="middle" font-family="${sans}" font-size="11.5" font-weight="800" fill="${th.eqText}">${escXml(eq.turbine.title)}</text>
+          <text x="1100" y="282" text-anchor="middle" font-family="${mono}" font-size="8.8" font-weight="600" fill="${th.hotGas}">${escXml(eq.turbine.sub)}</text>
+        `));
+
+        // 5. UNIFIED Multi-Stage CO2 Compressor (x=1270..1390; compressing right-to-left: right y=226..314, left y=242..298)
+        out.push(eqWrap('mainComp', 1270, 226, 120, 88, `
+          <polygon points="1270,242 1390,226 1390,314 1270,298" fill="${th.eqFill}" stroke="${th.eqStroke}" stroke-width="${eqW}"/>
+          ${[1296, 1320, 1344, 1368].map(cx => `<path d="M ${cx} 238 L ${cx - 5} 270 L ${cx} 302" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>`).join('')}
+          <text x="1330" y="266" text-anchor="middle" font-family="${sans}" font-size="9.6" font-weight="800" fill="${th.eqText}">${escXml(eq.mainComp.title)}</text>
+          <text x="1330" y="280" text-anchor="middle" font-family="${mono}" font-size="8.0" font-weight="600" fill="${th.hpCo2}">${escXml(eq.mainComp.sub)}</text>
+        `));
+
+        // 6. Multi-Stream Recuperator — Single Control Volume (x=510..730, y=265..585)
+        out.push(eqWrap('recup', 510, 265, 220, 320, `
+          <rect x="510" y="265" width="220" height="320" rx="10" fill="${th.recupFill}" stroke="${th.recupStroke}" stroke-width="${f1(eqW * 1.3)}"/>
+          <path d="M 528 286 L 568 355 L 528 425 L 568 495 L 528 564 M 598 286 L 638 355 L 598 425 L 638 495 L 598 564 M 668 286 L 708 355 L 668 425 L 708 495 L 668 564" fill="none" stroke="${th.recupPlate}" stroke-width="2" opacity="0.72"/>
+          <rect x="526" y="392" width="188" height="68" rx="8" fill="${th.bg}" fill-opacity="0.95" stroke="${th.recupStroke}" stroke-width="1.1"/>
+          <text x="620" y="420" text-anchor="middle" font-family="${sans}" font-size="12.2" font-weight="800" fill="${th.eqText}">${escXml(eq.recup.title)}</text>
+          <text x="620" y="439" text-anchor="middle" font-family="${mono}" font-size="9.0" font-weight="600" fill="${th.recupStroke}">${escXml(eq.recup.sub)}</text>
+        `));
+
+        // 7. Water Separator & Extraction (x=545..695, y=655..745)
+        out.push(eqWrap('separator', 545, 655, 150, 90, `
+          <rect x="545" y="655" width="150" height="90" rx="16" fill="${th.eqFill}" stroke="${th.eqStroke}" stroke-width="${eqW}"/>
+          <line x1="558" y1="676" x2="682" y2="676" stroke="${th.eqSub}" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <text x="620" y="702" text-anchor="middle" font-family="${sans}" font-size="10.0" font-weight="800" fill="${th.eqText}">${escXml(eq.separator.title)}</text>
+          <text x="620" y="718" text-anchor="middle" font-family="${mono}" font-size="8.2" fill="${th.eqSub}">${escXml(eq.separator.sub)}</text>
+        `));
+        out.push(`<text x="582" y="828" text-anchor="middle" font-family="${mono}" font-size="8.8" font-weight="700" fill="${act.sep ? th.h2o : th.inactiveText}">H₂O Drain</text>`);
+        if (showSub('cusExt', act.cus)) {
+          out.push(`<text x="658" y="828" text-anchor="middle" font-family="${mono}" font-size="8.8" font-weight="700" fill="${act.cus ? th.cus : th.inactiveText}">CO₂ to CUS</text>`);
+        }
+
+        // 8. Cooler 1 (Gas Cooler, cx=1060, cy=700, r=32)
+        out.push(eqWrap('cooler1', 1028, 668, 64, 64, `
+          <circle cx="1060" cy="700" r="32" fill="${th.recupFill}" stroke="${th.recupStroke}" stroke-width="${eqW}"/>
+          <path d="M 1036 700 L 1046 688 L 1056 712 L 1066 688 L 1076 712 L 1084 700" fill="none" stroke="${th.recupStroke}" stroke-width="2"/>
+          <text x="1060" y="658" text-anchor="middle" font-family="${sans}" font-size="9.6" font-weight="800" fill="${th.eqText}">${escXml(eq.cooler1.title)}</text>
+        `));
+
+        // 9. Aftercooler (80 bar / 15 °C, x=1110..1210, y=528..582)
+        out.push(eqWrap('aftercool', 1110, 528, 100, 54, `
+          <rect x="1110" y="528" width="100" height="54" rx="9" fill="${th.recupFill}" stroke="${th.hpCo2}" stroke-width="${eqW}"/>
+          <path d="M 1126 556 L 1140 545 L 1154 567 L 1168 545 L 1182 567 L 1194 556" fill="none" stroke="${th.hpCo2}" stroke-width="1.8"/>
+          <text x="1160" y="542" text-anchor="middle" font-family="${sans}" font-size="9.2" font-weight="700" fill="${th.eqText}">${escXml(eq.aftercool.title)}</text>
+          <text x="1160" y="576" text-anchor="middle" font-family="${mono}" font-size="7.8" font-weight="700" fill="${th.hpCo2}">${escXml(eq.aftercool.sub)}</text>
+        `));
+
+        // 10. UNIFIED Multi-Stage CO2 Pump (cx=955, cy=555, r=30 — SINGLE VOLUTE SYMBOL!)
+        {
+          const st = act.sco2Pump ? th.hpCo2 : th.inactive;
+          out.push(eqWrap('sco2Pump', 925, 525, 60, 60, `
+            <rect x="926" y="527" width="30" height="14" rx="3" fill="${act.sco2Pump ? '#f0fdfa' : th.inactiveFill}" stroke="${st}" stroke-width="${eqW}"/>
+            <circle cx="955" cy="555" r="28" fill="${act.sco2Pump ? '#f0fdfa' : th.inactiveFill}" stroke="${st}" stroke-width="${eqW}"${act.sco2Pump ? '' : ' stroke-dasharray="4 3"'}/>
+            <circle cx="955" cy="555" r="18" fill="none" stroke="${st}" stroke-width="1.2" stroke-dasharray="3 2"/>
+            <polygon points="964,545 940,555 964,565" fill="${st}"/>
+            <text x="955" y="518" text-anchor="middle" font-family="${sans}" font-size="9.6" font-weight="800" fill="${act.sco2Pump ? th.eqText : th.inactiveText}">${escXml(eq.sco2Pump.title)}</text>
+          `));
+        }
+
+        // 11. Stored O2 Tank (LOX, x=180..275, y=210..290)
+        if (showSub('loxTank', act.lox)) {
+          const st = act.lox ? th.o2 : th.inactive;
+          out.push(eqWrap('loxTank', 180, 210, 95, 80, `
+            <rect x="180" y="210" width="95" height="80" rx="26" fill="${act.lox ? '#ecfdf5' : th.inactiveFill}" stroke="${st}" stroke-width="${eqW}"/>
+            <text x="227" y="242" text-anchor="middle" font-family="${sans}" font-size="9.6" font-weight="800" fill="${act.lox ? th.eqText : th.inactiveText}">${escXml(eq.loxTank.title)}</text>
+            <text x="227" y="257" text-anchor="middle" font-family="${mono}" font-size="7.8" fill="${act.lox ? th.o2 : th.inactiveText}">${escXml(eq.loxTank.sub)}</text>
+            <text x="227" y="272" text-anchor="middle" font-family="${mono}" font-size="7.6" font-weight="700" fill="${act.lox ? th.vOpen : th.inactiveText}">${act.lox ? 'ACTIVE' : 'STANDBY'}</text>
+          `));
+        }
+
+        // 12. O2 Pump (cx=395, cy=315, r=24)
+        if (!hideInact || act.o2Pump) {
+          const st = act.o2Pump ? th.o2 : th.inactive;
+          out.push(eqWrap('o2Pump', 371, 291, 48, 48, `
+            <circle cx="395" cy="315" r="22" fill="${act.o2Pump ? '#ecfdf5' : th.inactiveFill}" stroke="${st}" stroke-width="${eqW}"/>
+            <polygon points="388,306 406,315 388,324" fill="${st}"/>
+            <text x="395" y="350" text-anchor="middle" font-family="${sans}" font-size="9.0" font-weight="700" fill="${act.o2Pump ? th.eqText : th.inactiveText}">${escXml(eq.o2Pump.title)}</text>
+          `));
+        }
+
+        // 13. ASU (x=195..295, y=350..412) & Air Compressor (x=65..150, y=430..480)
+        if (showSub('asuTrain', act.asu)) {
+          const st = act.asu ? th.air : th.inactive;
+          out.push(eqWrap('asu', 195, 350, 100, 62, `
+            <rect x="195" y="350" width="100" height="62" rx="9" fill="${act.asu ? th.asuFill : th.inactiveFill}" stroke="${st}" stroke-width="${eqW}"/>
+            <text x="245" y="378" text-anchor="middle" font-family="${sans}" font-size="12.0" font-weight="800" fill="${act.asu ? th.eqText : th.inactiveText}">${escXml(eq.asu.title)}</text>
+            <text x="245" y="394" text-anchor="middle" font-family="${mono}" font-size="7.8" font-weight="600" fill="${act.asu ? th.air : th.inactiveText}">${act.asu ? 'ONLINE (P10)' : 'DECOUPLED'}</text>
+          `));
+          out.push(`<text x="115" y="328" text-anchor="middle" font-family="${mono}" font-size="8.4" font-weight="700" fill="${act.asu ? th.air : th.inactiveText}">N₂ Vent</text>`);
+
+          out.push(eqWrap('asuComp', 65, 430, 85, 50, `
+            <polygon points="65,430 150,438 150,472 65,480" fill="${act.asu ? th.bg : th.inactiveFill}" stroke="${st}" stroke-width="${eqW}"/>
+            <text x="106" y="454" text-anchor="middle" font-family="${sans}" font-size="8.6" font-weight="700" fill="${act.asu ? th.eqText : th.inactiveText}">${escXml(eq.asuComp.title)}</text>
+            <text x="106" y="466" text-anchor="middle" font-family="${mono}" font-size="7.4" fill="${act.asu ? th.air : th.inactiveText}">Air Int.</text>
+          `));
+          out.push(`<text x="36" y="448" text-anchor="middle" font-family="${mono}" font-size="8.2" font-weight="700" fill="${act.asu ? th.air : th.inactiveText}">Air</text>`);
+        }
+
+        // 14. Nearby Boiler (Ext. Hot Water, x=120..285, y=515..582) — Active ONLY in P0
+        if (showSub('extBoiler', act.boiler)) {
+          const st = act.boiler ? th.boiler : th.inactive;
+          out.push(eqWrap('boiler', 120, 515, 165, 67, `
+            <rect x="120" y="515" width="165" height="67" rx="10" fill="${act.boiler ? '#fff1f2' : th.inactiveFill}" stroke="${st}" stroke-width="${eqW}"${act.boiler ? '' : ' stroke-dasharray="5 4"'}/>
+            <text x="202" y="541" text-anchor="middle" font-family="${sans}" font-size="10.4" font-weight="800" fill="${act.boiler ? th.eqText : th.inactiveText}">${escXml(eq.boiler.title)}</text>
+            <text x="202" y="556" text-anchor="middle" font-family="${mono}" font-size="8.2" fill="${act.boiler ? th.boiler : th.inactiveText}">${escXml(eq.boiler.sub)}</text>
+            <text x="202" y="571" text-anchor="middle" font-family="${mono}" font-size="7.8" font-weight="700" fill="${act.boiler ? th.vOpen : th.inactiveText}">${act.boiler ? 'ACTIVE (P0)' : 'ISOLATED'}</text>
+          `));
+        }
+
+        // =====================================================================
+        // D. ISOLATION & CONTROL VALVES (V-LOX, V-ASU, V-BYP, V-CUS)
+        // =====================================================================
+        if (showSub('loxTank', act.lox))       drawValve(312, 250, false, act.lox,       'V-LOX', 'top');
+        if (showSub('asuTrain', act.asu))      drawValve(320, 368, false, act.asu,       'V-ASU', 'bottom');
+        if (showSub('pumpBypass', !act.sco2Pump)) drawValve(955, 612, false, !act.sco2Pump, 'V-BYP', 'bottom');
+        if (showSub('cusExt', act.cus))        drawValve(658, 778, true,  act.cus,       'V-CUS', 'right');
+
+        // =====================================================================
+        // E. 15 DRAGGABLE, USER-CONTROLLED STREAM & EQUIPMENT TAGS
+        // =====================================================================
+        const fsMap = { XS: 8.2, SM: 9.4, MD: 10.6 };
+        state.tags.forEach(tag => {
+          if (!tag.visible) return;
+          const lines = computeTagLines(tag, ctx);
+          if (!lines.length) return;
+          const fs = fsMap[tag.fontSize] || 9.4;
+          const lh = fs * 1.28;
+          const maxCh = Math.max(...lines.map(s => s.length));
+          const w = Math.max(58, maxCh * (fs * 0.61) + 14);
+          const h = lines.length * lh + 8;
+          const bx = tag.x - w / 2, by = tag.y - h / 2;
+          const isSel = !exportMode && !compactTags && state.selectedType === 'tag' && state.selectedId === tag.id;
+
+          if (Math.hypot(tag.x - tag.ax, tag.y - tag.ay) > 16) {
+            out.push(`<line x1="${f1(tag.x)}" y1="${f1(tag.y)}" x2="${f1(tag.ax)}" y2="${f1(tag.ay)}" stroke="${tag.accent}" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.8"/>`);
+            out.push(`<circle cx="${f1(tag.ax)}" cy="${f1(tag.ay)}" r="2.8" fill="${tag.accent}"/>`);
+          }
+
+          const gOpen = (exportMode || compactTags) ? `<g>` : `<g class="pfd-tag" data-tag="${tag.id}">`;
+          out.push(gOpen);
+          out.push(`<rect x="${f1(bx)}" y="${f1(by)}" width="${f1(w)}" height="${f1(h)}" rx="5" fill="${th.tagBg}" stroke="${tag.accent}" stroke-width="${isSel ? 2.1 : 1.1}"/>`);
+          out.push(`<rect x="${f1(bx)}" y="${f1(by)}" width="3.5" height="${f1(h)}" rx="2" fill="${tag.accent}"/>`);
+          lines.forEach((ln, i) => {
+            const ty = by + 4 + (i + 0.78) * lh;
+            out.push(`<text x="${f1(bx + w / 2 + 1.5)}" y="${f1(ty)}" text-anchor="middle" font-family="${mono}" font-size="${fs}" font-weight="${i === 0 ? 700 : 600}" fill="${th.tagText}">${escXml(ln)}</text>`);
+          });
+          if (!exportMode && !compactTags) {
+            out.push(`<rect class="tag-hover" x="${f1(bx - 3)}" y="${f1(by - 3)}" width="${f1(w + 6)}" height="${f1(h + 6)}" rx="7" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="3 2" opacity="${isSel ? 1 : 0}" pointer-events="none"/>`);
+          }
+          out.push(`</g>`);
+        });
+
+        // =====================================================================
+        // F. COMPACT LEGEND STRIP (Bottom-Left Open Margin)
+        // =====================================================================
+        if (sv.legend) {
+          const leg = [
+            { c: th.hotGas, l: 'Hot Gas / Exh' }, { c: th.dilCool, l: 'Diluent / 400°C' },
+            { c: th.hpCo2,  l: 'HP / Dense CO₂' },{ c: th.fuel,   l: 'NG Fuel' },
+            { c: th.o2,     l: '100% O₂' },       { c: th.air,     l: 'ASU Air / N₂' },
+            { c: th.qInt,   l: 'Q_comp,int' },    { c: th.boiler,  l: 'Ext. Hot Water' }
+          ];
+          out.push(`<rect x="18" y="796" width="510" height="44" rx="7" fill="${th.eqFill}" stroke="#cbd5e1" stroke-width="0.9"/>`);
+          leg.forEach((it, i) => {
+            const colX = 30 + (i % 4) * 124, rowY = i < 4 ? 813 : 831;
+            out.push(`<line x1="${colX}" y1="${rowY - 3}" x2="${colX + 14}" y2="${rowY - 3}" stroke="${it.c}" stroke-width="2.5"${it.l === 'Q_comp,int' ? ' stroke-dasharray="4 2"' : ''}/>`);
+            out.push(`<text x="${colX + 18}" y="${rowY}" font-family="${sans}" font-size="8.6" font-weight="600" fill="${th.eqText}">${it.l}</text>`);
+          });
+        }
+
+        return out.join('\n');
+      }
+
+      // =========================================================================
+      // 6. RECUPERATOR SINGLE CONTROL VOLUME VIEW (1180 × 560)
+      // =========================================================================
+      function buildRecuperatorCV(ctx) {
+        const th = THEMES[state.theme] || THEMES.web;
+        const d = ctx.d, act = ctx.active;
+        const sans = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
+        const mono = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
+        const W = 1180, H = 560;
+        const out = [
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
+          buildArrowDefs('cv', th),
+          `<rect x="0" y="0" width="${W}" height="${H}" fill="${th.bg}"/>`,
+          `<rect x="24" y="14" width="${W - 48}" height="36" rx="7" fill="${th.eqFill}" stroke="#cbd5e1" stroke-width="1"/>`,
+          `<text x="40" y="37" font-family="${sans}" font-size="13.5" font-weight="800" fill="${th.eqText}">Multi-Stream Recuperator — Single Control Volume (${d.tag})</text>`,
+          `<text x="${W - 40}" y="37" text-anchor="end" font-family="${mono}" font-size="10.5" font-weight="600" fill="${th.eqSub}">${escXml(d.obj)}</text>`,
+          `<rect x="110" y="210" width="960" height="145" rx="12" fill="${th.recupFill}" stroke="${th.recupStroke}" stroke-width="2.4"/>`,
+          `<text x="590" y="274" text-anchor="middle" font-family="${sans}" font-size="18" font-weight="800" fill="${th.eqText}">${escXml(state.equipment.recup.title)}</text>`,
+          `<text x="590" y="298" text-anchor="middle" font-family="${mono}" font-size="12" font-weight="600" fill="${th.recupStroke}">Single Control Volume · Σ(ṁ·h)_in + Q_int = Σ(ṁ·h)_out</text>`
+        ];
+
+        const xs = [206, 398, 590, 782, 974];
+        const inlets = [
+          { n: 'Turbine Exhaust',        s: `${d.texh.toFixed(1)} °C · ${d.pexh.toFixed(1)} bar`, m: `${d.exhFlow.toFixed(1)} kg/s`,   c: th.hotGas, k: 'hotGas', a: true },
+          { n: 'Multi-Stage Pump HP CO₂',s: `15.0 °C · ${d.pMax.toFixed(1)} bar`,                 m: `${d.hpFlow.toFixed(1)} kg/s`,    c: th.hpCo2,  k: 'hpCo2',  a: true },
+          { n: 'ASU Compressed Air',     s: act.asu ? 'From Air Compressor' : 'ASU Standby',      m: `${d.asuAirFlow.toFixed(1)} kg/s`,c: th.air,    k: 'air',    a: act.asu },
+          { n: 'O₂ Pump Feed',           s: act.o2Pump ? (act.asu ? 'ASU Online' : 'Stored LOX') : 'Zero Flow', m: `${d.o2.toFixed(2)} kg/s`, c: th.o2, k: 'o2', a: act.o2Pump },
+          { n: 'Thermal Int. Q_int',     s: act.boiler ? 'Ext. Boiler + Comp' : (act.asu ? 'Comp + ASU Air' : 'Q_comp,int Active'), m: `Comp ${d.comp.toFixed(1)} MW`, c: act.boiler ? th.boiler : th.qInt, k: act.boiler ? 'boiler' : 'qInt', a: true }
+        ];
+        const outlets = [
+          { n: 'Cooled Exhaust to Sep.', s: 'To Water Separator & CUS',                           m: `${d.exhFlow.toFixed(1)} kg/s`,   c: th.coolExh, k: 'coolExh', a: true },
+          { n: '400 °C Turbine Coolant', s: '400.0 °C → 6-Stage Manifold',                        m: `${d.coolFlow.toFixed(1)} kg/s`,  c: th.dilCool, k: 'dilCool', a: true },
+          { n: 'Integrated Air to ASU',  s: act.asu ? 'To ASU Cold Box' : 'ASU Standby',          m: `${d.asuAirFlow.toFixed(1)} kg/s`,c: th.air,     k: 'air',     a: act.asu },
+          { n: 'Hot O₂ to Combustor',    s: act.o2Pump ? 'To Oxy-Combustion' : 'Zero Flow',       m: `${d.o2.toFixed(2)} kg/s`,        c: th.o2,      k: 'o2',      a: act.o2Pump },
+          { n: 'Diluent CO₂ (T_dil)',    s: `T_dil: ${d.tDil.toFixed(1)} °C`,                     m: `${(d.hpFlow - d.coolFlow).toFixed(1)} kg/s`, c: th.dilCool, k: 'dilCool', a: true }
+        ];
+
+        inlets.forEach((st, i) => {
+          const x = xs[i], col = st.a ? st.c : th.inactive;
+          out.push(`<line x1="${x}" y1="126" x2="${x}" y2="206" stroke="${col}" stroke-width="${st.a ? 2.6 : 1.7}"${st.a ? '' : ' stroke-dasharray="5 4"'} marker-end="url(#cv_arr_${st.a ? st.k : 'inact'})"/>`);
+          out.push(`<text x="${x}" y="86" text-anchor="middle" font-family="${sans}" font-size="11.6" font-weight="700" fill="${st.a ? th.eqText : th.inactiveText}">${escXml(st.n)}</text>`);
+          out.push(`<text x="${x}" y="103" text-anchor="middle" font-family="${mono}" font-size="9.6" font-weight="600" fill="${st.a ? st.c : th.inactiveText}">${escXml(st.s)}</text>`);
+          out.push(`<text x="${x}" y="118" text-anchor="middle" font-family="${mono}" font-size="9.2" fill="${st.a ? th.eqSub : th.inactiveText}">${escXml(st.m)}</text>`);
+        });
+        outlets.forEach((st, i) => {
+          const x = xs[i], col = st.a ? st.c : th.inactive;
+          out.push(`<line x1="${x}" y1="355" x2="${x}" y2="435" stroke="${col}" stroke-width="${st.a ? 2.6 : 1.7}"${st.a ? '' : ' stroke-dasharray="5 4"'} marker-end="url(#cv_arr_${st.a ? st.k : 'inact'})"/>`);
+          out.push(`<text x="${x}" y="460" text-anchor="middle" font-family="${sans}" font-size="11.6" font-weight="700" fill="${st.a ? th.eqText : th.inactiveText}">${escXml(st.n)}</text>`);
+          out.push(`<text x="${x}" y="478" text-anchor="middle" font-family="${mono}" font-size="9.6" font-weight="600" fill="${st.a ? st.c : th.inactiveText}">${escXml(st.s)}</text>`);
+          out.push(`<text x="${x}" y="494" text-anchor="middle" font-family="${mono}" font-size="9.2" fill="${st.a ? th.eqSub : th.inactiveText}">${escXml(st.m)}</text>`);
+        });
+        out.push(`</svg>`);
+        return { svg: out.join('\n'), w: W, h: H };
+      }
+
+      // =========================================================================
+      // 7. MASTER SVG COMPOSER & POINTER DRAG-AND-DROP
+      // =========================================================================
+      function buildMasterSVG({ exportMode = false, includeFrame = false } = {}) {
+        const th = THEMES[state.theme] || THEMES.web;
+        const sans = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
+        let coreW, coreH, coreBody;
+
+        if (state.activeView === 'recup') {
+          const res = buildRecuperatorCV(resolvePhaseContext(state.phaseGroup, state.rampSubP));
+          coreW = res.w; coreH = res.h;
+          coreBody = res.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+        } else if (state.activeView === 'matrix') {
+          const subW = 1540, subH = 860, sc = 0.5, gap = 16;
+          const cw = subW * sc, ch = subH * sc;
+          coreW = cw * 2 + gap * 3; coreH = ch * 2 + gap * 3;
+          const panels = [
+            { grp: 'P0',    sub: 0,              tag: '(a)', x: gap,          y: gap },
+            { grp: 'P1-P8', sub: state.rampSubP, tag: '(b)', x: gap * 2 + cw, y: gap },
+            { grp: 'P9',    sub: 9,              tag: '(c)', x: gap,          y: gap * 2 + ch },
+            { grp: 'P10',   sub: 10,             tag: '(d)', x: gap * 2 + cw, y: gap * 2 + ch }
+          ];
+          const parts = [buildArrowDefs('m0', th)];
+          panels.forEach(pn => {
+            const ctx = resolvePhaseContext(pn.grp, pn.sub);
+            parts.push(`<rect x="${pn.x}" y="${pn.y}" width="${cw}" height="${ch}" rx="8" fill="${th.bg}" stroke="#cbd5e1" stroke-width="1.2"/>`);
+            parts.push(`<g transform="translate(${pn.x} ${pn.y}) scale(${sc})">${buildPlanarPFDInner(ctx, { exportMode: true, idPrefix: 'm0', panelTag: pn.tag, compactTags: true })}</g>`);
+          });
+          coreBody = parts.join('\n');
+        } else {
+          coreW = 1540; coreH = 860;
+          const ctx = resolvePhaseContext(state.phaseGroup, state.rampSubP);
+          coreBody = buildArrowDefs('s0', th) + '\n' + buildPlanarPFDInner(ctx, { exportMode, idPrefix: 's0' });
+        }
+
+        const embedStyle = exportMode ? `<style>text{font-family:'Inter',system-ui,-apple-system,sans-serif;}</style>` : '';
+
+        if (!includeFrame) {
+          return {
+            w: coreW, h: coreH,
+            svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${coreW}" height="${coreH}" viewBox="0 0 ${coreW} ${coreH}">\n${embedStyle}\n<rect x="0" y="0" width="${coreW}" height="${coreH}" fill="${th.bg}"/>\n${coreBody}\n</svg>`
+          };
+        }
+
+        const padTop = 54, padBot = 54;
+        const totW = coreW, totH = coreH + padTop + padBot;
+        const capTxt = (state.takeaways[state.activeView] || '').trim();
+        const titleTxt = state.activeView === 'matrix'
+          ? 'Allam Cycle Startup Progression — 4-Phase Process Flow Schematics'
+          : (state.activeView === 'recup'
+            ? 'Multi-Stream Recuperator — Single Control Volume Energy Balance'
+            : `Allam Cycle Process Flow Diagram — ${getPhaseData(state.phaseGroup, state.rampSubP).title}`);
+
+        return {
+          w: totW, h: totH,
+          svg: [
+            `<svg xmlns="http://www.w3.org/2000/svg" width="${totW}" height="${totH}" viewBox="0 0 ${totW} ${totH}">`,
+            embedStyle,
+            `<rect x="0" y="0" width="${totW}" height="${totH}" fill="${th.bg}"/>`,
+            `<rect x="0" y="0" width="${totW}" height="5" fill="${th.recupStroke}"/>`,
+            `<text x="24" y="34" font-family="${sans}" font-size="18" font-weight="800" fill="#0f172a">${escXml(titleTxt)}</text>`,
+            `<line x1="24" y1="46" x2="${totW - 24}" y2="46" stroke="#e2e8f0" stroke-width="1.2"/>`,
+            `<g transform="translate(0 ${padTop})">${coreBody}</g>`,
+            `<rect x="24" y="${totH - 44}" width="${totW - 48}" height="34" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>`,
+            `<text x="36" y="${totH - 23}" font-family="${sans}" font-size="10.5" font-weight="500" fill="#1e293b">${escXml(capTxt.slice(0, 195))}${capTxt.length > 195 ? '…' : ''}</text>`,
+            `</svg>`
+          ].join('\n')
+        };
+      }
+
+      function renderSchematic() {
+        const host = document.getElementById('schematicCanvas');
+        const res = buildMasterSVG({ exportMode: false, includeFrame: false });
+        host.innerHTML = res.svg;
+        const svgEl = host.querySelector('svg');
+        if (!svgEl) return;
+        svgEl.style.width = '100%';
+        svgEl.style.maxWidth = `${res.w}px`;
+        svgEl.style.height = 'auto';
+
+        svgEl.querySelectorAll('.eq-node').forEach(el => {
+          el.addEventListener('click', e => {
+            e.stopPropagation();
+            state.selectedType = 'eq';
+            state.selectedId = el.dataset.eq;
+            state.inspectorTab = 'selected';
+            renderSchematic();
+            renderInspector();
+          });
+        });
+
+        svgEl.querySelectorAll('.pfd-tag').forEach(el => {
+          const tagId = el.dataset.tag;
+          el.addEventListener('pointerdown', e => {
+            e.stopPropagation();
+            e.preventDefault();
+            const tag = state.tags.find(t => t.id === tagId);
+            if (!tag) return;
+
+            state.selectedType = 'tag';
+            state.selectedId = tagId;
+            state.inspectorTab = 'selected';
+
+            const rect = svgEl.getBoundingClientRect();
+            const scaleX = res.w / rect.width;
+            const scaleY = res.h / rect.height;
+            const startClientX = e.clientX, startClientY = e.clientY;
+            const origX = tag.x, origY = tag.y;
+            let moved = false;
+
+            el.classList.add('is-dragging');
+            el.setPointerCapture(e.pointerId);
+
+            const onMove = ev => {
+              const dx = (ev.clientX - startClientX) * scaleX;
+              const dy = (ev.clientY - startClientY) * scaleY;
+              if (Math.hypot(dx, dy) > 2) moved = true;
+              tag.x = Math.max(45, Math.min(res.w - 45, Math.round(origX + dx)));
+              tag.y = Math.max(46, Math.min(res.h - 24, Math.round(origY + dy)));
+              el.setAttribute('transform', `translate(${tag.x - origX} ${tag.y - origY})`);
+            };
+            const onUp = ev => {
+              el.classList.remove('is-dragging');
+              try { el.releasePointerCapture(ev.pointerId); } catch (_) {}
+              el.removeEventListener('pointermove', onMove);
+              el.removeEventListener('pointerup', onUp);
+              el.removeEventListener('pointercancel', onUp);
+              if (moved) saveState();
+              renderSchematic();
+              renderInspector();
+            };
+            el.addEventListener('pointermove', onMove);
+            el.addEventListener('pointerup', onUp);
+            el.addEventListener('pointercancel', onUp);
+          });
+        });
+      }
+
+      // =========================================================================
+      // 8. FULL TAG & EQUIPMENT CONTROL INSPECTOR
+      // =========================================================================
+      function renderInspector() {
+        document.querySelectorAll('.itab-btn').forEach(b => {
+          const act = b.dataset.itab === state.inspectorTab;
+          b.className = act
+            ? 'itab-btn px-2 py-0.5 rounded-md font-semibold bg-white text-slate-900 shadow-2xs cursor-pointer transition'
+            : 'itab-btn px-2 py-0.5 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+
+        const body = document.getElementById('inspectorBody');
+        body.innerHTML = '';
+
+        if (state.inspectorTab === 'all') {
+          renderAllTagsTab(body);
+          return;
+        }
+
+        if (state.selectedType === 'tag') {
+          const tag = state.tags.find(t => t.id === state.selectedId);
+          if (!tag) {
+            body.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center text-slate-500">Click any tag or equipment block on the schematic to edit it.</div>`;
+            return;
+          }
+          renderSelectedTagEditor(body, tag);
+        } else if (state.selectedType === 'eq') {
+          const eqItem = state.equipment[state.selectedId];
+          if (eqItem) renderSelectedEqEditor(body, state.selectedId, eqItem);
+        } else {
+          body.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center text-slate-500">Click any tag or equipment block on the diagram to inspect or edit it.</div>`;
+        }
+      }
+
+      function renderSelectedTagEditor(body, tag) {
+        const isCustom = tag.id.startsWith('t_custom_');
+        body.innerHTML = `
+          <div class="space-y-1">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Active Tag</label>
+            <select id="selPickTag" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer">
+              ${state.tags.map(t => `<option value="${t.id}" ${t.id === tag.id ? 'selected' : ''}>${escXml(t.name)}${t.visible ? '' : ' (Hidden)'}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 py-1.5 border-y border-slate-100">
+            <span class="font-bold text-slate-800 text-[11.5px]">Tag Visibility</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="cbTagVis" type="checkbox" ${tag.visible ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer" />
+              <span class="text-[11px] font-semibold text-slate-700">${tag.visible ? 'Visible' : 'Hidden'}</span>
+            </label>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Content Mode</span>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+              <button type="button" data-tmode="auto" class="tmode-btn py-1 rounded-md text-[11px] font-semibold ${tag.mode === 'auto' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'} cursor-pointer transition" ${isCustom ? 'disabled style="opacity:.4"' : ''}>Auto Live Data</button>
+              <button type="button" data-tmode="custom" class="tmode-btn py-1 rounded-md text-[11px] font-semibold ${tag.mode === 'custom' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'} cursor-pointer transition">Custom Text</button>
+            </div>
+          </div>
+
+          <div id="tagFieldsSlot" class="space-y-2"></div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Font Size</span>
+              <div class="inline-flex rounded-md bg-slate-100 p-0.5 border border-slate-200">
+                ${['XS','SM','MD'].map(sz => `<button type="button" data-tsz="${sz}" class="tsz-btn px-2 py-0.5 rounded text-[10.5px] font-bold ${tag.fontSize === sz ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'} cursor-pointer">${sz}</button>`).join('')}
+              </div>
+            </div>
+            <div>
+              <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Accent Border Color</span>
+              <div class="flex flex-wrap gap-1.5">
+                ${ACCENT_PRESETS.map(c => `<button type="button" data-tcol="${c}" class="tcol-btn w-5 h-5 rounded-full border-2 cursor-pointer transition ${tag.accent === c ? 'border-slate-900 scale-110' : 'border-white shadow-xs'}" style="background:${c}"></button>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+            <button id="btnResetTagPos" type="button" class="flex-1 py-1.5 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] cursor-pointer">Reset Position</button>
+            ${isCustom
+              ? `<button id="btnDeleteTag" type="button" class="py-1.5 px-2.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-[11px] cursor-pointer">Delete Tag</button>`
+              : `<button id="btnResetTagAuto" type="button" class="flex-1 py-1.5 px-2 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold text-[11px] cursor-pointer">Reset to Auto</button>`}
+          </div>
+        `;
+
+        const slot = body.querySelector('#tagFieldsSlot');
+        if (tag.mode === 'auto' && !isCustom) {
+          const fDefs = [
+            { k: 'title', l: 'Header / Label' }, { k: 'p', l: 'Pressure (bar)' },
+            { k: 't', l: 'Temp (°C)' }, { k: 'm', l: 'Mass Flow (kg/s)' },
+            { k: 'w', l: 'Power / Duty (MW)' }, { k: 'extra', l: 'Extra / Status' }
+          ];
+          slot.innerHTML = `<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Visible Data Fields</span>
+            <div class="grid grid-cols-2 gap-1.5">${fDefs.map(fd => `
+              <label class="flex items-center gap-1.5 p-1.5 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+                <input type="checkbox" data-tfk="${fd.k}" ${tag.fields[fd.k] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer" />
+                <span class="text-[11px] text-slate-700 leading-tight">${fd.l}</span>
+              </label>`).join('')}</div>`;
+          slot.querySelectorAll('input[data-tfk]').forEach(cb => cb.addEventListener('change', () => {
+            tag.fields[cb.dataset.tfk] = cb.checked; saveState(); renderSchematic();
+          }));
+        } else {
+          slot.innerHTML = `
+            <div class="space-y-1.5">
+              <label class="block text-[10px] font-bold uppercase text-slate-400">Title Line</label>
+              <input id="inpCHead" type="text" value="${escXml(tag.customHeader || '')}" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold" />
+              <label class="block text-[10px] font-bold uppercase text-slate-400">Body Lines (1 per line)</label>
+              <textarea id="inpCBody" rows="3" placeholder="e.g. 300.0 bar · 1,149.5 °C&#10;1,341.5 kg/s" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono">${escXml(tag.customBody || '')}</textarea>
+            </div>`;
+          slot.querySelector('#inpCHead').addEventListener('input', e => { tag.customHeader = e.target.value; saveState(); renderSchematic(); });
+          slot.querySelector('#inpCBody').addEventListener('input', e => { tag.customBody = e.target.value; saveState(); renderSchematic(); });
+        }
+
+        body.querySelector('#selPickTag').addEventListener('change', e => { state.selectedId = e.target.value; renderSchematic(); renderInspector(); });
+        body.querySelector('#cbTagVis').addEventListener('change', e => { tag.visible = e.target.checked; saveState(); renderSchematic(); renderInspector(); });
+        body.querySelectorAll('.tmode-btn').forEach(b => b.addEventListener('click', () => { tag.mode = b.dataset.tmode; saveState(); renderSchematic(); renderInspector(); }));
+        body.querySelectorAll('.tsz-btn').forEach(b => b.addEventListener('click', () => { tag.fontSize = b.dataset.tsz; saveState(); renderSchematic(); renderInspector(); }));
+        body.querySelectorAll('.tcol-btn').forEach(b => b.addEventListener('click', () => { tag.accent = b.dataset.tcol; saveState(); renderSchematic(); renderInspector(); }));
+        body.querySelector('#btnResetTagPos').addEventListener('click', () => {
+          const def = buildDefaultTags().find(t => t.id === tag.id);
+          if (def) { tag.x = def.x; tag.y = def.y; } else { tag.x = tag.ax; tag.y = tag.ay - 30; }
+          saveState(); renderSchematic(); showToast('Tag position reset');
+        });
+        const btnAuto = body.querySelector('#btnResetTagAuto');
+        if (btnAuto) btnAuto.addEventListener('click', () => {
+          const def = buildDefaultTags().find(t => t.id === tag.id);
+          if (def) Object.assign(tag, JSON.parse(JSON.stringify(def)));
+          saveState(); renderSchematic(); renderInspector(); showToast('Tag restored to Auto');
+        });
+        const btnDel = body.querySelector('#btnDeleteTag');
+        if (btnDel) btnDel.addEventListener('click', () => {
+          state.tags = state.tags.filter(t => t.id !== tag.id);
+          state.selectedId = null; saveState(); renderSchematic(); renderInspector(); showToast('Custom tag deleted');
+        });
+      }
+
+      function renderSelectedEqEditor(body, eqKey, eqItem) {
+        body.innerHTML = `
+          <div class="pb-2 border-b border-slate-100 flex items-center justify-between">
+            <span class="font-bold text-slate-900">Equipment Label Editor</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700">${eqKey}</span>
+          </div>
+          <div class="space-y-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Equipment Title</label>
+              <input id="inpEqTitle" type="text" value="${escXml(eqItem.title)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Subtitle / Spec</label>
+              <input id="inpEqSub" type="text" value="${escXml(eqItem.sub)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono" />
+            </div>
+          </div>
+          <button id="btnResetEq" type="button" class="w-full py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] cursor-pointer">Restore Default Label</button>
+        `;
+        body.querySelector('#inpEqTitle').addEventListener('input', e => { eqItem.title = e.target.value; saveState(); renderSchematic(); });
+        body.querySelector('#inpEqSub').addEventListener('input', e => { eqItem.sub = e.target.value; saveState(); renderSchematic(); });
+        body.querySelector('#btnResetEq').addEventListener('click', () => {
+          state.equipment[eqKey] = { ...DEFAULT_EQUIPMENT[eqKey] };
+          saveState(); renderSchematic(); renderInspector(); showToast('Equipment label restored');
+        });
+      }
+
+      function renderAllTagsTab(body) {
+        body.innerHTML = `
+          <div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">All Tags (${state.tags.length})</span>
+            <div class="flex items-center gap-1.5 text-[10.5px]">
+              <button id="btnShowAllTags" type="button" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Show All</button>
+              <span class="text-slate-300">|</span>
+              <button id="btnHideAllTags" type="button" class="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer">Hide All</button>
+            </div>
+          </div>
+          <div class="space-y-1 max-h-[340px] overflow-y-auto pr-1 slim-scroll">
+            ${state.tags.map(t => `
+              <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-slate-100 hover:bg-slate-50">
+                <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                  <input type="checkbox" data-mtv="${t.id}" ${t.visible ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer shrink-0" />
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${t.accent}"></span>
+                  <span class="text-[11px] font-medium text-slate-800 truncate">${escXml(t.name)}</span>
+                </label>
+                <button type="button" data-edit-tag="${t.id}" class="text-[10.5px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer shrink-0">Edit</button>
+              </div>`).join('')}
+          </div>
+          <div class="flex gap-1.5 pt-2 border-t border-slate-100">
+            <button id="btnAddCustomTag" type="button" class="flex-1 py-1.5 px-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] cursor-pointer">+ Add Custom Tag</button>
+            <button id="btnResetAllPos" type="button" class="py-1.5 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] cursor-pointer">Reset Pos.</button>
+          </div>
+        `;
+        body.querySelectorAll('input[data-mtv]').forEach(cb => cb.addEventListener('change', () => {
+          const t = state.tags.find(x => x.id === cb.dataset.mtv);
+          if (t) { t.visible = cb.checked; saveState(); renderSchematic(); }
+        }));
+        body.querySelectorAll('button[data-edit-tag]').forEach(b => b.addEventListener('click', () => {
+          state.selectedType = 'tag'; state.selectedId = b.dataset.editTag; state.inspectorTab = 'selected';
+          renderSchematic(); renderInspector();
+        }));
+        body.querySelector('#btnShowAllTags').addEventListener('click', () => {
+          state.tags.forEach(t => { t.visible = true; }); saveState(); renderSchematic(); renderInspector();
+        });
+        body.querySelector('#btnHideAllTags').addEventListener('click', () => {
+          state.tags.forEach(t => { t.visible = false; }); saveState(); renderSchematic(); renderInspector();
+        });
+        body.querySelector('#btnResetAllPos').addEventListener('click', () => {
+          const defs = buildDefaultTags();
+          state.tags.forEach(t => { const d = defs.find(x => x.id === t.id); if (d) { t.x = d.x; t.y = d.y; } });
+          saveState(); renderSchematic(); showToast('All tag positions reset');
+        });
+        body.querySelector('#btnAddCustomTag').addEventListener('click', () => {
+          const id = `t_custom_${state.nextCustomId++}`;
+          state.tags.push({
+            id, name: `Custom Note ${state.nextCustomId - 1}`, ax: 770, ay: 390, x: 770, y: 390,
+            visible: true, mode: 'custom', fontSize: 'SM', accent: '#2563eb',
+            fields: {}, customHeader: 'Custom Note', customBody: 'Drag anywhere on diagram'
+          });
+          state.selectedType = 'tag'; state.selectedId = id; state.inspectorTab = 'selected';
+          saveState(); renderSchematic(); renderInspector(); showToast('Added custom draggable tag');
+        });
+      }
+
+      function applyDetailPreset(preset) {
+        state.detailPreset = preset;
+        if (preset === 'concept') {
+          state.tags.forEach(t => { t.visible = false; });
+        } else if (preset === 'key') {
+          const keyIds = new Set(['t_comb', 't_gen', 't_texh', 't_mcomp', 't_after', 't_pump', 't_sep', 't_tdil', 't_o2']);
+          state.tags.forEach(t => {
+            t.visible = keyIds.has(t.id);
+            if (t.mode === 'auto') {
+              t.fields = { title: true, p: ['t_comb','t_texh','t_after','t_pump'].includes(t.id), t: ['t_comb','t_texh','t_after','t_tdil'].includes(t.id), m: ['t_sep','t_o2'].includes(t.id), w: ['t_gen','t_mcomp','t_pump'].includes(t.id), extra: ['t_gen','t_mcomp','t_sep','t_o2'].includes(t.id) };
+            }
+          });
+        } else if (preset === 'masspower') {
+          state.tags.forEach(t => {
+            t.visible = true;
+            if (t.mode === 'auto') {
+              t.fields = { title: true, p: false, t: false, m: true, w: true, extra: ['t_gen','t_sep','t_boiler'].includes(t.id) };
+            }
+          });
+        } else {
+          state.tags.forEach(t => {
+            t.visible = true;
+            if (t.mode === 'auto') t.fields = { title: true, p: true, t: true, m: true, w: true, extra: true };
+          });
+        }
+        saveState(); syncUI(); renderSchematic(); renderInspector();
+      }
+
+      // =========================================================================
+      // 9. SHOW / HIDE POPOVER, EXPORTS & UI SYNC
+      // =========================================================================
+      function renderShowHideMenu() {
+        const host = document.getElementById('showHideHost');
+        const offCount = SHOW_HIDE_ITEMS.filter(it => !state.subVis[it.key]).length;
+        host.innerHTML = `
+          <button type="button" id="btnSH" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${offCount > 0 ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">
+            <span>Show / Hide${offCount > 0 ? ` (${offCount} off)` : ''}</span><span class="text-[9px]">&#9662;</span>
+          </button>
+          <div id="shPop" class="showhide-popover ${state.showHideOpen ? '' : 'hidden'} absolute right-0 mt-1.5 w-[275px] bg-white rounded-xl shadow-xl border border-slate-200 z-50 p-3 text-xs">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Subsystems &amp; Diagram Elements</div>
+            <div class="space-y-1.5 mb-3">
+              ${SHOW_HIDE_ITEMS.map(it => `
+                <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 hover:text-slate-950">
+                  <input type="checkbox" data-subk="${it.key}" ${state.subVis[it.key] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer" />
+                  <span class="text-[11.5px]">${it.label}</span>
+                </label>`).join('')}
+            </div>
+            <div class="pt-2 pb-2 border-t border-slate-100 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Inactive Hardware Mode</div>
+              <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                <button type="button" data-popinact="dim" class="py-1 rounded text-[10.5px] font-semibold cursor-pointer ${state.inactiveMode === 'dim' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}">Dimmed Gray</button>
+                <button type="button" data-popinact="hide" class="py-1 rounded text-[10.5px] font-semibold cursor-pointer ${state.inactiveMode === 'hide' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}">Hide Inactive</button>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex justify-between">
+              <button type="button" id="btnSHReset" class="text-[11px] font-semibold text-blue-600 cursor-pointer">Show All</button>
+              <button type="button" id="btnSHDone" class="text-[11px] text-slate-500 cursor-pointer">Done</button>
+            </div>
+          </div>`;
+
+        host.querySelector('#btnSH').addEventListener('click', e => { e.stopPropagation(); state.showHideOpen = !state.showHideOpen; renderShowHideMenu(); });
+        host.querySelector('#shPop').addEventListener('click', e => e.stopPropagation());
+        host.querySelectorAll('input[data-subk]').forEach(cb => cb.addEventListener('change', () => {
+          state.subVis[cb.dataset.subk] = cb.checked; saveState(); renderShowHideMenu(); renderSchematic();
+        }));
+        host.querySelectorAll('button[data-popinact]').forEach(b => b.addEventListener('click', () => {
+          state.inactiveMode = b.dataset.popinact; saveState(); syncUI(); renderShowHideMenu(); renderSchematic();
+        }));
+        host.querySelector('#btnSHReset').addEventListener('click', () => {
+          SHOW_HIDE_ITEMS.forEach(it => { state.subVis[it.key] = true; }); saveState(); renderShowHideMenu(); renderSchematic();
+        });
+        host.querySelector('#btnSHDone').addEventListener('click', () => { state.showHideOpen = false; renderShowHideMenu(); });
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+      }
+
+      function exportSVG() {
+        const res = buildMasterSVG({ exportMode: true, includeFrame: !state.journalClean });
+        const fname = `Allam_Studio07_${state.activeView === 'single' ? state.phaseGroup : state.activeView}_${state.theme}_${state.journalClean ? 'JournalClean' : 'Framed'}.svg`;
+        downloadBlob(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n` + res.svg], { type: 'image/svg+xml;charset=utf-8' }), fname);
+        showToast(`Exported ${fname}`);
+      }
+
+      function exportPNG() {
+        const res = buildMasterSVG({ exportMode: true, includeFrame: !state.journalClean });
+        const preset = EXPORT_PRESETS[state.exportPreset] || EXPORT_PRESETS['exact-3x'];
+        const outW = preset.mode === 'scale' ? Math.round(res.w * preset.scale) : preset.width;
+        const outH = preset.mode === 'scale' ? Math.round(res.h * preset.scale) : preset.height;
+        const blob = new Blob([res.svg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH;
+          const ctx = cv.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, outW, outH);
+          const margin = preset.mode === 'fixed' ? Math.round(Math.min(outW, outH) * 0.02) : 0;
+          const sc = Math.min((outW - margin * 2) / res.w, (outH - margin * 2) / res.h);
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, (outW - res.w * sc) / 2, (outH - res.h * sc) / 2, res.w * sc, res.h * sc);
+          URL.revokeObjectURL(url);
+          const fname = `Allam_Studio07_${state.activeView === 'single' ? state.phaseGroup : state.activeView}_${state.theme}_${preset.tag}.png`;
+          const a = document.createElement('a'); a.download = fname; a.href = cv.toDataURL('image/png', 1.0);
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          showToast(`Exported ${fname} (${outW}×${outH})`);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); showToast('PNG export failed'); };
+        img.src = url;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2'); el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); el.classList.remove('opacity-100', 'translate-y-0'); }, 2400);
+      }
+
+      function autoResize(el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }
+
+      function syncUI() {
+        document.getElementById('inspectorPanel').classList.toggle('hidden', !state.inspectorOpen);
+        document.getElementById('lblToggleInspector').textContent = state.inspectorOpen ? 'Hide Tag Studio' : 'Show Tag Studio';
+        document.getElementById('phaseSelectorWrap').classList.toggle('hidden', state.activeView === 'matrix');
+
+        const showSubBar = state.activeView === 'matrix' || state.phaseGroup === 'P1-P8';
+        document.getElementById('subPhaseBar').classList.toggle('hidden', !showSubBar);
+        document.getElementById('subPhaseLabel').textContent = state.activeView === 'matrix' ? 'Panel (b) Ramp Point:' : 'Ramp Point:';
+
+        document.querySelectorAll('.view-btn').forEach(b => {
+          b.className = b.dataset.view === state.activeView
+            ? 'view-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'view-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+        document.querySelectorAll('.pgrp-btn').forEach(b => {
+          b.className = b.dataset.phasegrp === state.phaseGroup
+            ? 'pgrp-btn px-2.5 py-1 rounded-lg border border-blue-600 bg-blue-600 text-white text-[11px] font-semibold shadow-xs cursor-pointer transition'
+            : 'pgrp-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer transition';
+        });
+        document.querySelectorAll('.subp-btn').forEach(b => {
+          b.className = Number(b.dataset.subp) === Number(state.rampSubP)
+            ? 'subp-btn px-2 py-0.5 rounded-md font-mono font-bold border border-indigo-600 bg-indigo-600 text-white cursor-pointer transition'
+            : 'subp-btn px-2 py-0.5 rounded-md font-mono font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer transition';
+        });
+        document.querySelectorAll('.qpre-btn').forEach(b => {
+          b.className = b.dataset.qpre === state.detailPreset
+            ? 'qpre-btn px-2 py-0.5 rounded-md font-semibold bg-white text-slate-900 shadow-2xs cursor-pointer transition'
+            : 'qpre-btn px-2 py-0.5 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+        document.querySelectorAll('.theme-pill').forEach(b => {
+          b.className = b.dataset.theme === state.theme
+            ? 'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+        document.querySelectorAll('.inact-btn').forEach(b => {
+          b.className = b.dataset.inact === state.inactiveMode
+            ? 'inact-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'inact-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+
+        document.getElementById('selectExportPreset').value = state.exportPreset;
+        document.getElementById('toggleJournalClean').checked = state.journalClean;
+        const jb = document.getElementById('journalBadge');
+        jb.textContent = state.journalClean ? 'ON' : 'OFF';
+        jb.className = state.journalClean ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white' : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
+
+        const ta = document.getElementById('takeawayInput');
+        ta.value = state.takeaways[state.activeView] || '';
+        autoResize(ta);
+      }
+
+      function openDrawer() { document.getElementById('drawerBackdrop').classList.remove('hidden'); document.getElementById('settingsDrawer').classList.remove('translate-x-full'); }
+      function closeDrawer() { document.getElementById('drawerBackdrop').classList.add('hidden'); document.getElementById('settingsDrawer').classList.add('translate-x-full'); }
+
+      function bindEvents() {
+        document.addEventListener('click', () => { if (state.showHideOpen) { state.showHideOpen = false; renderShowHideMenu(); } });
+        document.getElementById('btnToggleInspector').addEventListener('click', () => { state.inspectorOpen = !state.inspectorOpen; saveState(); syncUI(); });
+        document.querySelectorAll('.itab-btn').forEach(b => b.addEventListener('click', () => { state.inspectorTab = b.dataset.itab; renderInspector(); }));
+        document.querySelectorAll('.view-btn').forEach(b => b.addEventListener('click', () => { state.activeView = b.dataset.view; saveState(); syncUI(); renderSchematic(); }));
+        document.querySelectorAll('.pgrp-btn').forEach(b => b.addEventListener('click', () => { state.phaseGroup = b.dataset.phasegrp; saveState(); syncUI(); renderSchematic(); }));
+        document.querySelectorAll('.subp-btn').forEach(b => b.addEventListener('click', () => { state.rampSubP = Number(b.dataset.subp); saveState(); syncUI(); renderSchematic(); }));
+        document.querySelectorAll('.qpre-btn').forEach(b => b.addEventListener('click', () => applyDetailPreset(b.dataset.qpre)));
+        document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => { state.theme = b.dataset.theme; saveState(); syncUI(); renderSchematic(); showToast(`Theme: ${THEMES[state.theme].name}`); }));
+        document.querySelectorAll('.inact-btn').forEach(b => b.addEventListener('click', () => { state.inactiveMode = b.dataset.inact; saveState(); syncUI(); renderShowHideMenu(); renderSchematic(); }));
+
+        document.getElementById('selectExportPreset').addEventListener('change', e => { state.exportPreset = e.target.value; saveState(); });
+        document.getElementById('toggleJournalClean').addEventListener('change', e => { state.journalClean = e.target.checked; saveState(); syncUI(); });
+        document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+        document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
+        document.getElementById('btnDrawerPNG').addEventListener('click', () => { closeDrawer(); exportPNG(); });
+        document.getElementById('btnDrawerSVG').addEventListener('click', () => { closeDrawer(); exportSVG(); });
+        document.getElementById('btnPrint').addEventListener('click', () => { state.showHideOpen = false; renderShowHideMenu(); window.print(); });
+        document.getElementById('btnVivaMode').addEventListener('click', () => { state.vivaMode = true; document.body.classList.add('viva-mode'); closeDrawer(); });
+        document.getElementById('vivaExitPill').addEventListener('click', () => { state.vivaMode = false; document.body.classList.remove('viva-mode'); });
+        document.getElementById('btnOpenSettings').addEventListener('click', openDrawer);
+        document.getElementById('btnCloseSettings').addEventListener('click', closeDrawer);
+        document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+
+        const ta = document.getElementById('takeawayInput');
+        ta.addEventListener('input', () => { state.takeaways[state.activeView] = ta.value; autoResize(ta); saveState(); });
+        document.getElementById('btnResetTakeaway').addEventListener('click', () => {
+          state.takeaways[state.activeView] = DEFAULT_TAKEAWAYS[state.activeView]; saveState(); syncUI(); showToast('Caption restored');
+        });
+
+        document.getElementById('btnExportJSON').addEventListener('click', () => {
+          const { vivaMode, showHideOpen, ...payload } = state;
+          downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), 'allam_studio07_optionA_config.json');
+          showToast('Saved config JSON');
+        });
+        document.getElementById('btnImportJSON').addEventListener('click', () => document.getElementById('fileImportJSON').click());
+        document.getElementById('fileImportJSON').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0]; if (!file) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const p = JSON.parse(String(r.result || '{}'));
+              state = { ...buildDefaultState(), ...p, vivaMode: false, showHideOpen: false };
+              saveState(); syncUI(); renderShowHideMenu(); renderSchematic(); renderInspector(); showToast('Loaded config JSON');
+            } catch (_) { showToast('Invalid JSON file'); }
+            e.target.value = '';
+          };
+          r.readAsText(file);
+        });
+        document.getElementById('btnResetAll').addEventListener('click', () => {
+          state = buildDefaultState(); saveState(); syncUI(); renderShowHideMenu(); renderSchematic(); renderInspector(); showToast('Restored all defaults');
+        });
+
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            if (state.showHideOpen) { state.showHideOpen = false; renderShowHideMenu(); }
+            else if (state.vivaMode) { state.vivaMode = false; document.body.classList.remove('viva-mode'); }
+            else closeDrawer();
+          }
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        renderShowHideMenu();
+        syncUI();
+        renderSchematic();
+        renderInspector();
+        bindEvents();
+      });
+    })();
+  </script>
+</body>
+</html>

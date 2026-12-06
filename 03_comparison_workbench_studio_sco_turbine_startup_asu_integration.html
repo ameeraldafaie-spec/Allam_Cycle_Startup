@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 · Comparison &amp; Workbench Studio — sCO₂ Turbine Startup &amp; ASU Integration</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js v4.4.3 UMD CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Unified Interactive Draggable Callouts */
+    .drag-callout {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      transition: box-shadow 0.15s ease;
+    }
+    .drag-callout:active, .drag-callout.is-dragging {
+      cursor: grabbing;
+      box-shadow: 0 12px 26px -6px rgba(15, 23, 42, 0.24);
+      z-index: 40;
+    }
+    .drag-callout .c-del {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .drag-callout:hover .c-del,
+    .drag-callout:focus-within .c-del {
+      opacity: 1;
+    }
+    .drag-callout [contenteditable="true"] {
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: text;
+      outline: 1.5px solid #2563eb;
+      border-radius: 3px;
+      padding: 0 3px;
+      background: #ffffff;
+    }
+
+    .takeaway-input { resize: none; overflow: hidden; line-height: 1.45; }
+
+    /* Viva Presentation Mode */
+    body.viva-mode { background-color: #ffffff; }
+    body.viva-mode .viva-hide { display: none !important; }
+    body.viva-mode #vivaExitPill { display: inline-flex !important; }
+    body.viva-mode #mainWorkspace { max-width: 100% !important; padding: 10px 18px !important; }
+    body.viva-mode .stage-single { height: calc(100vh - 150px) !important; min-height: 460px; }
+    body.viva-mode .stage-split { height: calc(100vh - 175px) !important; min-height: 430px; }
+
+    /* Spotless Print Stylesheet */
+    @media print {
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      .no-print, .showhide-popover { display: none !important; }
+      #mainWorkspace { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      #primaryCard { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+      .drag-callout .c-del { display: none !important; }
+      .takeaway-input { border: none !important; padding-left: 0 !important; background: transparent !important; }
+      canvas { max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+
+  <!-- ==================== SLIM STICKY TOP BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs viva-hide no-print">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Studio Badge & 3 Tabs -->
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          03 &middot; Comparison &amp; Workbench
+        </span>
+        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+          <button type="button" data-tab="tab1" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">
+            C1 &middot; Phase A&rarr;B &amp; Radar
+          </button>
+          <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">
+            C2 &middot; Custom XY Sandbox
+          </button>
+          <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">
+            C3 &middot; Master Data &amp; LaTeX
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: PNG, SVG, Print, Viva Mode & Settings Drawer -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnExportPNG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export 300-DPI Offscreen PNG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>PNG</span>
+        </button>
+
+        <button id="btnExportSVG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export Direct Vector SVG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>SVG</span>
+        </button>
+
+        <button id="btnPrint" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer" title="Print spotless page (Ctrl+P)">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+          <span class="hidden sm:inline">Print</span>
+        </button>
+
+        <button id="btnVivaMode" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-semibold transition cursor-pointer" title="Full-screen Viva Mode (Esc to exit)">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+          <span class="hidden sm:inline">Viva Mode</span>
+        </button>
+
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FLOATING VIVA EXIT PILL ==================== -->
+  <button id="vivaExitPill" type="button" class="hidden fixed top-3 right-4 z-50 items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg border border-slate-700 cursor-pointer transition no-print">
+    <span>Exit Viva Mode (Esc)</span>
+  </button>
+
+  <!-- ==================== SLIDE-OVER SETTINGS DRAWER ==================== -->
+  <div id="drawerBackdrop" class="hidden fixed inset-0 bg-slate-900/35 z-40 transition-opacity no-print"></div>
+  <aside id="settingsDrawer" class="fixed top-0 right-0 h-full w-full max-w-[375px] bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col no-print" aria-label="Figure Settings">
+    <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Figure &amp; Export Studio</h2>
+        <p class="text-[11px] text-slate-500">Applies live to screen, Print, 300-DPI PNG &amp; Vector SVG</p>
+      </div>
+      <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer transition" aria-label="Close Settings">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+      <!-- Visual Theme -->
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Visual Theme</label>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-theme="web" class="theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Web</button>
+          <button type="button" data-theme="viva" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Viva Slide</button>
+          <button type="button" data-theme="journal" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Journal Print</button>
+        </div>
+        <p class="text-[10.5px] text-slate-500">Journal Print applies Okabe-Ito colorblind-safe colors, grayscale-safe dashes &amp; a crisp 4-sided black plot box.</p>
+      </div>
+
+      <!-- Data Labels -->
+      <div class="space-y-1.5 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Chart Labels</label>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-labelmode="off" class="labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Off</button>
+          <button type="button" data-labelmode="milestones" class="labelmode-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Key Milestones</button>
+          <button type="button" data-labelmode="all" class="labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">All Points</button>
+        </div>
+      </div>
+
+      <!-- Global Callouts -->
+      <div class="space-y-2 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Interactive Callouts (C2A Sandbox)</label>
+        <label class="flex items-center justify-between py-1 cursor-pointer select-none">
+          <span class="font-medium text-slate-700">Show Draggable Callouts</span>
+          <input id="toggleCallouts" type="checkbox" checked class="w-4 h-4 rounded text-blue-600 cursor-pointer" />
+        </label>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btnAddCallout" type="button" class="flex-1 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 font-semibold text-[11px] hover:bg-blue-100 cursor-pointer transition">+ Add Callout</button>
+          <button id="btnResetCallouts" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium text-[11px] hover:bg-slate-50 cursor-pointer transition">Reset</button>
+        </div>
+
+        <form id="addCalloutForm" class="hidden p-2.5 rounded-lg border border-blue-200 bg-blue-50/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[11px] text-blue-900">New Sandbox Callout (C2A)</span>
+            <button id="btnCancelAddCallout" type="button" class="text-slate-500 hover:text-slate-900 text-xs font-bold cursor-pointer">&times;</button>
+          </div>
+          <select id="newCalloutPhase" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-mono">
+            <option value="0">P0 · Zero Fuel flow</option>
+            <option value="1">P1 · FSNL</option>
+            <option value="2">P2 · Part-Load Ramp</option>
+            <option value="3">P3 · Part-Load Ramp</option>
+            <option value="4">P4 · Part-Load Ramp</option>
+            <option value="5">P5 · Part-Load Ramp</option>
+            <option value="6">P6 · Part-Load Ramp</option>
+            <option value="7">P7 · Part-Load Ramp</option>
+            <option value="8">P8 · Part-Load Ramp</option>
+            <option value="9">P9 (ASU Decoupled)</option>
+            <option value="10" selected>P10 (Reference Point)</option>
+          </select>
+          <input id="newCalloutTitle" type="text" placeholder="Title (double-click later to edit)" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px]" />
+          <input id="newCalloutDetail" type="text" placeholder="Detail text (monospace)" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-mono" />
+          <button type="submit" class="w-full py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] cursor-pointer transition">Place Callout</button>
+        </form>
+      </div>
+
+      <!-- Export Controls -->
+      <div class="space-y-2 pt-3 border-t border-slate-100">
+        <label for="selectExportPreset" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Export Size Preset</label>
+        <select id="selectExportPreset" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer">
+          <option value="thesis-4x3" selected>Thesis 4:3 &middot; 2400&times;1800</option>
+          <option value="slide-16x9">Slide 16:9 &middot; 2560&times;1440</option>
+          <option value="journal-1col">Journal 1-Col 90mm &middot; 1063&times;800</option>
+          <option value="journal-2col">Journal 2-Col 190mm &middot; 2244&times;1120</option>
+        </select>
+
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-sky-200 bg-sky-50/70 cursor-pointer select-none">
+          <input id="toggleJournalClean" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-sky-600 cursor-pointer" />
+          <div>
+            <div class="font-semibold text-sky-950 flex items-center gap-1.5">
+              <span>Journal-Clean Export</span>
+              <span id="journalBadge" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white">ON</span>
+            </div>
+            <div class="text-[10.5px] text-sky-800/80 mt-0.5">ON: Pure figure only (ZERO outer title, takeaway, or footer). OFF: Thesis/Slide frame.</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-slate-200 bg-slate-50 space-y-2">
+      <div class="flex items-center gap-2">
+        <button id="btnDrawerPNG" type="button" class="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">Export PNG</button>
+        <button id="btnDrawerSVG" type="button" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">Export SVG</button>
+      </div>
+      <button id="btnDrawerCSV" type="button" class="w-full py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold cursor-pointer transition">
+        Download Full Master Dataset (CSV)
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="mainWorkspace" class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3 flex-1">
+
+    <!-- Synchronized P0–P10 Phase Scrubber Bar -->
+    <section class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 no-print">
+      <div id="phaseScrubber" class="flex flex-wrap items-center gap-1.5"></div>
+      <div class="flex items-center gap-2 shrink-0 text-[11px] text-slate-500">
+        <span class="hidden sm:inline">Click any phase to pin across telemetry, sandbox &amp; table</span>
+        <button id="btnClearPin" type="button" class="hidden px-2 py-0.5 rounded-md font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer transition">
+          Clear Pin &times;
+        </button>
+      </div>
+    </section>
+
+    <!-- Collapsible Single-Row Complete Telemetry Strip -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden viva-hide no-print">
+      <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Cycle Telemetry</span>
+          <span id="telemetryBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-sky-100 text-sky-900 border border-sky-300">
+            P10 (Reference Point)
+          </span>
+          <span id="telemetryNote" class="text-[11px] text-slate-600 font-medium"></span>
+        </div>
+        <button id="btnToggleTelemetry" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded hover:bg-slate-200/70 cursor-pointer transition no-print">Collapse</button>
+      </div>
+      <div id="telemetryBody" class="px-3.5 py-2.5">
+        <div id="telemetryGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs font-mono tabular-nums"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PRIMARY WORKBENCH CARD ==================== -->
+    <section id="primaryCard" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
+
+      <!-- ==================== TAB 1: C1 · PHASE A -> PHASE B IMPACT & MILESTONE RADAR ==================== -->
+      <div id="viewTab1" class="p-3 sm:p-4 space-y-3">
+        <!-- Dynamic Phase A -> Phase B Selector & Quick Presets -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 viva-hide no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Tab 1 Layout">
+              <button type="button" data-t1layout="split" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Split (C1A + C1B)</button>
+              <button type="button" data-t1layout="c1a" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus C1A (Delta)</button>
+              <button type="button" data-t1layout="c1b" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus C1B (Radar)</button>
+            </div>
+
+            <!-- Phase A -> Phase B Pickers -->
+            <div id="phasePairControls" class="flex flex-wrap items-center gap-1.5 bg-sky-50/80 border border-sky-200 rounded-lg px-2 py-1 text-[11px]">
+              <span class="font-bold text-sky-900">Compare:</span>
+              <select id="selectPhaseA" class="bg-white border border-slate-300 rounded px-1.5 py-0.5 font-mono font-semibold text-slate-800 cursor-pointer"></select>
+              <span class="font-bold text-sky-700">&rarr;</span>
+              <select id="selectPhaseB" class="bg-white border border-slate-300 rounded px-1.5 py-0.5 font-mono font-semibold text-slate-800 cursor-pointer"></select>
+              <button id="btnSwapPhases" type="button" class="px-1.5 py-0.5 rounded border border-sky-300 bg-white hover:bg-sky-100 text-sky-900 font-semibold cursor-pointer transition" title="Swap Phase A and Phase B">&harr;</button>
+            </div>
+
+            <!-- Scale Basis Toggle -->
+            <div id="deltaBasisWrap" class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+              <button type="button" data-dbasis="rel" class="dbasis-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Relative (%)</button>
+              <button type="button" data-dbasis="ref" class="dbasis-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">&Delta; % of P10 Ref</button>
+            </div>
+          </div>
+
+          <!-- Quick Viva Pair Presets -->
+          <div class="flex flex-wrap items-center gap-1 text-[10.5px]">
+            <span class="text-slate-400 font-semibold uppercase tracking-wide mr-0.5">Presets:</span>
+            <button type="button" data-pair="9,10" class="pair-preset px-2 py-0.5 rounded-md border border-sky-300 bg-sky-50 text-sky-900 font-semibold hover:bg-sky-100 cursor-pointer transition">P9&rarr;P10 (ASU)</button>
+            <button type="button" data-pair="1,5" class="pair-preset px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">P1&rarr;P5 (63.6 bar)</button>
+            <button type="button" data-pair="5,9" class="pair-preset px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">P5&rarr;P9 (Step-Down)</button>
+            <button type="button" data-pair="1,10" class="pair-preset px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">P1&rarr;P10 (Full)</button>
+          </div>
+        </div>
+
+        <!-- 4 Dynamic Delta Headline Tiles -->
+        <div id="kpiRowTab1" class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 text-xs viva-hide"></div>
+
+        <!-- Split Grid: C1A (Diverging Impact) + C1B (Milestone Radar) -->
+        <div id="gridTab1" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div id="wrap-C1A" class="lg:col-span-7 flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span id="titleC1A" class="text-xs font-bold text-slate-800">C1A &middot; Phase Impact: P9 (ASU Decoupled) &rarr; P10 (Reference Point)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="C1A"></div>
+            </div>
+            <div id="stage-C1A" class="stage-split relative w-full h-[440px] sm:h-[480px]">
+              <canvas id="canvas-C1A"></canvas>
+            </div>
+          </div>
+
+          <div id="wrap-C1B" class="lg:col-span-5 flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span class="text-xs font-bold text-slate-800">C1B &middot; Normalized Milestone Fingerprint (% of Peak)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="C1B"></div>
+            </div>
+            <div id="stage-C1B" class="stage-split relative w-full h-[440px] sm:h-[480px]">
+              <canvas id="canvas-C1B"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: C2 · CUSTOM XY CROSS-PLOT SANDBOX ==================== -->
+      <div id="viewTab2" class="hidden p-3 sm:p-4 space-y-3">
+        <!-- Sandbox Controls Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 viva-hide no-print">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+              <span class="font-bold text-slate-600 text-[11px]">X-Axis:</span>
+              <select id="selectSandboxX" class="bg-white border border-slate-300 rounded px-2 py-0.5 text-[11.5px] font-semibold text-slate-900 cursor-pointer"></select>
+            </label>
+            <button id="btnSwapXY" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer transition" title="Swap X and Y axes">&harr;</button>
+            <label class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+              <span class="font-bold text-slate-600 text-[11px]">Y-Axis:</span>
+              <select id="selectSandboxY" class="bg-white border border-slate-300 rounded px-2 py-0.5 text-[11.5px] font-semibold text-slate-900 cursor-pointer"></select>
+            </label>
+            <label class="inline-flex items-center gap-1.5 bg-indigo-50/70 border border-indigo-200 rounded-lg px-2 py-1">
+              <span class="font-bold text-indigo-900 text-[11px]">OLS Fit Scope:</span>
+              <select id="selectFitScope" class="bg-white border border-indigo-300 rounded px-1.5 py-0.5 text-[11px] font-mono font-semibold text-indigo-950 cursor-pointer">
+                <option value="fired" selected>Fired (P1–P10)</option>
+                <option value="p1p5">Constant 63.6 bar (P1–P5)</option>
+                <option value="p5p10">High-Load (P5–P10)</option>
+                <option value="all">All Phases (P0–P10)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="relative shrink-0" data-showhide-host="C2A"></div>
+        </div>
+
+        <!-- Quick Viva Cross-Plot Presets -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] viva-hide no-print">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Viva Quick Plots:</span>
+            <button type="button" data-xy="tin,pin,fired" class="xy-preset px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-900 font-semibold hover:bg-blue-100 cursor-pointer transition">P<sub>in</sub> vs. T<sub>in</sub> (Choked)</button>
+            <button type="button" data-xy="tDil,qInMW,p5p10" class="xy-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">Q<sub>in</sub> vs. T<sub>dil</sub> (ASU Heat)</button>
+            <button type="button" data-xy="pinRefRatio,pumpMW,fired" class="xy-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">Pump MW vs. P<sub>in</sub>/P<sub>in,ref</sub></button>
+            <button type="button" data-xy="PR_comp,compMW,fired" class="xy-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">Comp MW vs. PR<sub>c</sub></button>
+            <button type="button" data-xy="fuel,grossMW,p1p5" class="xy-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">Willans (Gross vs. Fuel)</button>
+            <button type="button" data-xy="PR_turb,wExpMW,fired" class="xy-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">W<sub>exp</sub> vs. PR</button>
+          </div>
+          <span id="sandboxStatsBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-mono text-[11px] font-semibold text-slate-800"></span>
+        </div>
+
+        <!-- C2A Stage -->
+        <div id="stage-C2A" class="stage-single relative w-full h-[460px] sm:h-[515px]">
+          <canvas id="canvas-C2A"></canvas>
+          <svg id="svg-C2A" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+          <div id="layer-C2A" class="absolute inset-0 pointer-events-none z-20"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: C3 · MASTER VERIFIED DATASET & LATEX EXPORT ==================== -->
+      <div id="viewTab3" class="hidden p-3 sm:p-4 space-y-3">
+        <!-- Table Controls & Export Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 no-print">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Column Groups:</span>
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-slate-200 bg-slate-50 cursor-pointer select-none">
+              <input type="checkbox" data-colgrp="core" checked class="colgrp-cb w-3.5 h-3.5 rounded text-blue-600 cursor-pointer" />
+              <span class="font-medium text-slate-800">Core Inputs</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-blue-200 bg-blue-50/70 cursor-pointer select-none">
+              <input type="checkbox" data-colgrp="power" checked class="colgrp-cb w-3.5 h-3.5 rounded text-blue-600 cursor-pointer" />
+              <span class="font-medium text-blue-900">Power, W<sub>exp</sub> &amp; BWR</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-indigo-200 bg-indigo-50/70 cursor-pointer select-none">
+              <input type="checkbox" data-colgrp="pressure" checked class="colgrp-cb w-3.5 h-3.5 rounded text-indigo-600 cursor-pointer" />
+              <span class="font-medium text-indigo-900">80 bara &amp; P<sub>in</sub>/P<sub>in,ref</sub></span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-teal-200 bg-teal-50/70 cursor-pointer select-none">
+              <input type="checkbox" data-colgrp="flow" checked class="colgrp-cb w-3.5 h-3.5 rounded text-teal-600 cursor-pointer" />
+              <span class="font-medium text-teal-900">Flows &amp; Loop Bleed</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-amber-200 bg-amber-50/70 cursor-pointer select-none">
+              <input type="checkbox" data-colgrp="model" checked class="colgrp-cb w-3.5 h-3.5 rounded text-amber-600 cursor-pointer" />
+              <span class="font-medium text-amber-900">Workbook Physics (T<sub>dil</sub>, Q<sub>in</sub>, Cool, W<sub>fc</sub>)</span>
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnDownloadCSV" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">Download CSV</button>
+            <button id="btnCopyCSV" type="button" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold cursor-pointer transition">Copy CSV</button>
+            <button id="btnCopyLatex" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition">Copy LaTeX (booktabs)</button>
+            <button id="btnDownloadTex" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer transition">Download .tex</button>
+          </div>
+        </div>
+
+        <!-- Modeling Assumptions Footnote Banner -->
+        <div class="rounded-lg border border-slate-200 bg-slate-50/90 px-3 py-1.5 text-[11px] text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span><strong class="text-slate-800">Verified 80.0 bar / 15 &deg;C Boundary:</strong> 3-stage sCO₂ pump (80&rarr;140&rarr;245&rarr;P<sub>max</sub>, &eta;<sub>is</sub>=0.92; +5 bar upstream &Delta;P).</span>
+          <span><strong class="text-slate-800">Combustion Basis:</strong> CH<sub>4</sub> LHV = 50,009 kJ/kg, O<sub>2</sub>/Fuel = 4.00 exact.</span>
+          <span><strong class="text-slate-800">Loop Mass Bleed:</strong> Exh &minus; HP CO₂ (pure-CO₂ lumped mass-balance assumption; exact 0.001 kg/s closure at Base Load).</span>
+        </div>
+
+        <!-- Responsive Master Data Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table id="masterTable" class="w-full text-left border-collapse text-[11px] font-mono tabular-nums">
+            <thead id="masterThead" class="bg-slate-100 text-slate-700 border-b border-slate-200"></thead>
+            <tbody id="masterTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Collapsible Live LaTeX Booktabs Preview -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden no-print">
+          <div class="px-3 py-2 border-b border-slate-200/80 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Live LaTeX <code>booktabs</code> Preview (Matches Checked Column Groups)</span>
+            <button id="btnToggleLatexPreview" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Show Preview</button>
+          </div>
+          <pre id="latexPreview" class="hidden p-3 text-[10.5px] font-mono text-slate-800 bg-white overflow-x-auto max-h-[260px] leading-relaxed select-all"></pre>
+        </div>
+      </div>
+
+      <!-- Editable Auto-Resizing Takeaway Strip (Tabs 1 & 2) -->
+      <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
+        <div class="flex items-center justify-between gap-2 mb-1 no-print">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+            Editable Takeaway <span class="font-normal normal-case text-slate-400">(included in PNG/SVG ONLY when Journal-Clean Export is OFF)</span>
+          </span>
+          <button id="btnResetTakeaway" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer no-print">Reset</button>
+        </div>
+        <textarea id="takeawayInput" rows="2" class="takeaway-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 transition"></textarea>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
+    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      <span id="toastText">Done</span>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. EXACT VERIFIED WORKBOOK MASTER DATASET (P0–P10, CoolProp Cached)
+      // =========================================================================
+      const P_MID = 80;
+      const P_IN_REF = 300; // P10 Reference Point turbine inlet pressure (bar)
+
+      const RAW_PHASES = [
+        { p: 0,  mode: 'Zero Fuel flow',                regime: 'P0',    fuel: 0.000,  o2: 0.000,  tin: 85.268,   pin: 75.000,  texh: 83.464,  pexh: 70.777, grossMW: -2.178,  eff: null, compMW: 2.223,  pumpMW: 0.000,  exhFlow: 313.430,  hpFlow: 313.430,  tDil: 85.268,  qInMW: 0.000,   coolFlow: 25.355,  dilFlow: 288.074,  wFuelCompMW: 0.000, pMax: 80.000  },
+        { p: 1,  mode: 'Full-Speed-No-Load (FSNL)',     regime: 'P1',    fuel: 3.929,  o2: 15.714, tin: 133.042,  pin: 153.571, texh: 82.145,  pexh: 63.636, grossMW: -0.003,  eff: 0.0,  compMW: 15.647, pumpMW: 11.625, exhFlow: 1187.875, hpFlow: 1187.875, tDil: 58.502,  qInMW: 196.462, coolFlow: 94.506,  dilFlow: 1073.727, wFuelCompMW: 0.571, pMax: 158.571 },
+        { p: 2,  mode: 'Part-Load Ramp',                regime: 'P2-P8', fuel: 5.373,  o2: 21.494, tin: 300.208,  pin: 178.744, texh: 212.594, pexh: 63.636, grossMW: 74.296,  eff: 27.6, compMW: 15.743, pumpMW: 15.277, exhFlow: 1195.102, hpFlow: 1195.102, tDil: 125.575, qInMW: 268.723, coolFlow: 94.506,  dilFlow: 1073.729, wFuelCompMW: 0.922, pMax: 183.744 },
+        { p: 3,  mode: 'Part-Load Ramp',                regime: 'P2-P8', fuel: 6.909,  o2: 27.635, tin: 478.668,  pin: 209.067, texh: 353.571, pexh: 63.635, grossMW: 148.050, eff: 42.9, compMW: 16.355, pumpMW: 20.318, exhFlow: 1241.544, hpFlow: 1241.544, tDil: 243.217, qInMW: 345.501, coolFlow: 97.642,  dilFlow: 1109.358, wFuelCompMW: 1.373, pMax: 214.067 },
+        { p: 4,  mode: 'Part-Load Ramp',                regime: 'P2-P8', fuel: 8.444,  o2: 33.776, tin: 689.542,  pin: 235.959, texh: 523.236, pexh: 63.635, grossMW: 230.914, eff: 54.7, compMW: 16.456, pumpMW: 24.382, exhFlow: 1249.220, hpFlow: 1249.220, tDil: 411.420, qInMW: 422.279, coolFlow: 97.642,  dilFlow: 1109.358, wFuelCompMW: 1.855, pMax: 240.959 },
+        { p: 5,  mode: 'Part-Load Ramp',                regime: 'P2-P8', fuel: 9.979,  o2: 39.917, tin: 963.352,  pin: 267.293, texh: 741.898, pexh: 63.635, grossMW: 342.211, eff: 68.6, compMW: 16.558, pumpMW: 28.995, exhFlow: 1256.896, hpFlow: 1256.896, tDil: 657.778, qInMW: 499.057, coolFlow: 97.642,  dilFlow: 1109.358, wFuelCompMW: 2.409, pMax: 272.293 },
+        { p: 6,  mode: 'Part-Load Ramp',                regime: 'P2-P8', fuel: 11.515, o2: 46.059, tin: 1022.358, pin: 277.057, texh: 768.344, pexh: 56.025, grossMW: 395.348, eff: 68.7, compMW: 26.062, pumpMW: 30.971, exhFlow: 1281.599, hpFlow: 1281.599, tDil: 679.535, qInMW: 575.835, coolFlow: 99.019,  dilFlow: 1125.006, wFuelCompMW: 2.852, pMax: 282.057 },
+        { p: 7,  mode: 'Part-Load Ramp',                regime: 'P2-P8', fuel: 13.050, o2: 52.200, tin: 1064.613, pin: 281.665, texh: 775.967, pexh: 47.131, grossMW: 443.181, eff: 67.9, compMW: 38.519, pumpMW: 31.823, exhFlow: 1289.273, hpFlow: 1289.273, tDil: 679.535, qInMW: 652.613, coolFlow: 99.019,  dilFlow: 1125.005, wFuelCompMW: 3.270, pMax: 286.665 },
+        { p: 8,  mode: 'Part-Load Ramp',                regime: 'P2-P8', fuel: 14.585, o2: 58.341, tin: 1106.146, pin: 286.706, texh: 783.402, pexh: 40.034, grossMW: 491.828, eff: 67.4, compMW: 50.447, pumpMW: 32.746, exhFlow: 1296.951, hpFlow: 1296.951, tDil: 679.535, qInMW: 729.391, coolFlow: 99.019,  dilFlow: 1125.006, wFuelCompMW: 3.700, pMax: 291.706 },
+        { p: 9,  mode: 'Base Load - ASU Decoupled',     regime: 'P9',    fuel: 16.236, o2: 64.942, tin: 1150.000, pin: 293.071, texh: 808.694, pexh: 38.262, grossMW: 530.358, eff: 65.3, compMW: 50.773, pumpMW: 31.873, exhFlow: 1308.908, hpFlow: 1227.730, tDil: 679.535, qInMW: 811.922, coolFlow: 102.724, dilFlow: 1125.006, wFuelCompMW: 4.181, pMax: 298.071 },
+        { p: 10, mode: 'Base Load - Reference Point',   regime: 'P10',   fuel: 15.353, o2: 61.411, tin: 1149.515, pin: 300.000, texh: 775.000, pexh: 31.213, grossMW: 583.210, eff: 76.0, compMW: 66.467, pumpMW: 33.814, exhFlow: 1341.491, hpFlow: 1264.726, tDil: 720.000, qInMW: 767.780, coolFlow: 102.312, dilFlow: 1162.415, wFuelCompMW: 4.016, pMax: 305.000 }
+      ];
+
+      const DATA = RAW_PHASES.map(r => {
+        const totalCompMW = Number((r.compMW + r.pumpMW).toFixed(3));
+        const dP_comp = Number(Math.max(0, P_MID - r.pexh).toFixed(3));
+        const dP_pump = Number(Math.max(0, r.pin - P_MID).toFixed(3));
+        const PR_comp = Number((P_MID / r.pexh).toFixed(3));
+        const PR_turb = Number((r.pin / r.pexh).toFixed(2));
+        const pinRefRatio = Number((r.pin / P_IN_REF).toFixed(3));
+        const deltaT = Number((r.tin - r.texh).toFixed(1));
+        const deltaP = Number((r.pin - r.pexh).toFixed(3));
+        const wExpMW = Number((r.grossMW + r.compMW).toFixed(3));
+        const netOfPumpMW = Number((r.grossMW - r.pumpMW).toFixed(3));
+        const bwrPct = (r.p >= 2 && wExpMW > 0) ? Number(((totalCompMW / wExpMW) * 100).toFixed(1)) : null;
+        const extraction = Number((r.exhFlow - r.hpFlow).toFixed(3));
+        const reactantTotal = Number((r.fuel + r.o2).toFixed(3));
+        const sfc = r.grossMW > 0 ? Number(((r.fuel * 3600) / r.grossMW).toFixed(1)) : null;
+        const loadPct = Number(((r.grossMW / RAW_PHASES[10].grossMW) * 100).toFixed(1));
+        return {
+          ...r, totalCompMW, dP_comp, dP_pump, PR_comp, PR_turb, pinRefRatio,
+          deltaT, deltaP, wExpMW, netOfPumpMW, bwrPct, extraction, reactantTotal, sfc, loadPct
+        };
+      });
+
+      // Sandbox Variable Catalog (Every measured, workbook-physics & derived metric)
+      const VARS = [
+        { key: 'fuel',          label: 'Fuel Mass Flow (kg/s)',                   short: 'Fuel',          unit: 'kg/s',   dec: 3 },
+        { key: 'o2',            label: 'Oxygen Mass Flow (kg/s)',                 short: 'O₂ Flow',       unit: 'kg/s',   dec: 3 },
+        { key: 'qInMW',         label: 'Combustor Heat Input Qin (MW)',           short: 'Qin',           unit: 'MW',     dec: 1 },
+        { key: 'tDil',          label: 'Combustor Diluent Temp Tdil (°C)',        short: 'Tdil',          unit: '°C',     dec: 1 },
+        { key: 'tin',           label: 'Turbine Inlet Temp Tin (°C)',             short: 'Tin',           unit: '°C',     dec: 1 },
+        { key: 'texh',          label: 'Turbine Exhaust Temp Texh (°C)',          short: 'Texh',          unit: '°C',     dec: 1 },
+        { key: 'deltaT',        label: 'Turbine Temp Drop ΔT (°C)',               short: 'ΔT',            unit: '°C',     dec: 1 },
+        { key: 'pin',           label: 'Turbine Inlet Pressure Pin (bar)',        short: 'Pin',           unit: 'bar',    dec: 1 },
+        { key: 'pMax',          label: 'Pump / NG Discharge Pressure Pmax (bar)', short: 'Pmax',          unit: 'bar',    dec: 1 },
+        { key: 'pinRefRatio',   label: 'Inlet Ratio Pin / Pin,ref (300 bar)',     short: 'Pin/Pin,ref',   unit: '',       dec: 3 },
+        { key: 'pexh',          label: 'Turbine Exhaust Pressure Pexh (bar)',     short: 'Pexh',          unit: 'bar',    dec: 1 },
+        { key: 'deltaP',        label: 'Turbine Pressure Drop ΔP (bar)',          short: 'ΔP',            unit: 'bar',    dec: 1 },
+        { key: 'PR_turb',       label: 'Expansion Pressure Ratio (Pin / Pexh)',   short: 'PR (Pin/Pexh)', unit: '',       dec: 2 },
+        { key: 'PR_comp',       label: 'Compressor Pressure Ratio (80 / Pexh)',   short: 'PRc (80/Pexh)', unit: '',       dec: 2 },
+        { key: 'grossMW',       label: 'Gross Electrical Output (MW)',            short: 'Gross Output',  unit: 'MW',     dec: 1 },
+        { key: 'netOfPumpMW',   label: 'Net of CO₂ Pump Output (MW)',             short: 'Net of Pump',   unit: 'MW',     dec: 1 },
+        { key: 'wExpMW',        label: 'Apparent Expansion Power Wexp (MW)',      short: 'Wexp',          unit: 'MW',     dec: 1 },
+        { key: 'eff',           label: 'Turbine Electrical Efficiency (%)',       short: 'Efficiency',    unit: '%',      dec: 1 },
+        { key: 'compMW',        label: 'Mechanical CO₂ Compressor Work (MW)',     short: 'Mech. Comp.',   unit: 'MW',     dec: 1 },
+        { key: 'pumpMW',        label: 'Electrical CO₂ Pump Work (MW)',           short: 'Elec. Pump',    unit: 'MW',     dec: 1 },
+        { key: 'wFuelCompMW',   label: 'Fuel Compressor Work Wfc (MW)',           short: 'Fuel Comp.',    unit: 'MW',     dec: 2 },
+        { key: 'totalCompMW',   label: 'Total CO₂ Compression Work (MW)',         short: 'Total Comp.',   unit: 'MW',     dec: 1 },
+        { key: 'bwrPct',        label: 'Back-Work Ratio BWR (%) [P2–P10]',        short: 'BWR',           unit: '%',      dec: 1 },
+        { key: 'sfc',           label: 'Specific Fuel Consumption (kg/MWh)',      short: 'SFC',           unit: 'kg/MWh', dec: 1 },
+        { key: 'exhFlow',       label: 'Turbine Exhaust Flow (kg/s)',             short: 'Exh. Flow',     unit: 'kg/s',   dec: 1 },
+        { key: 'hpFlow',        label: 'HP CO₂ Recycle Flow (kg/s)',              short: 'HP CO₂ Flow',   unit: 'kg/s',   dec: 1 },
+        { key: 'coolFlow',      label: 'Turbine CO₂ Coolant Flow (kg/s)',         short: 'Coolant Flow',  unit: 'kg/s',   dec: 1 },
+        { key: 'extraction',    label: 'Loop Mass Bleed / Extraction (kg/s)',     short: 'Loop Bleed',    unit: 'kg/s',   dec: 2 }
+      ];
+      const VAR_MAP = Object.fromEntries(VARS.map(v => [v.key, v]));
+
+      // Metrics included in C1A Dynamic Phase A -> Phase B Impact Chart
+      const IMPACT_METRICS = [
+        { key: 'grossMW',     label: 'Gross Output (MW)',            unit: 'MW',   dec: 1, goodDir: 1,  group: 'power' },
+        { key: 'netOfPumpMW', label: 'Net of CO₂ Pump (MW)',         unit: 'MW',   dec: 1, goodDir: 1,  group: 'power' },
+        { key: 'wExpMW',      label: 'Apparent Wexp (MW)',           unit: 'MW',   dec: 1, goodDir: 1,  group: 'power' },
+        { key: 'eff',         label: 'Elec. Efficiency (%)',         unit: 'pts',  dec: 1, goodDir: 1,  group: 'power' },
+        { key: 'fuel',        label: 'Fuel Mass Flow (kg/s)',        unit: 'kg/s', dec: 2, goodDir: -1, group: 'fuel'  },
+        { key: 'qInMW',       label: 'Combustor Heat Input (MW)',    unit: 'MW',   dec: 1, goodDir: -1, group: 'fuel'  },
+        { key: 'tDil',        label: 'Diluent CO₂ Temp Tdil (°C)',   unit: '°C',   dec: 1, goodDir: 1,  group: 'temp'  },
+        { key: 'texh',        label: 'Exhaust Temp Texh (°C)',       unit: '°C',   dec: 1, goodDir: 0,  group: 'temp'  },
+        { key: 'deltaT',      label: 'Turbine ΔT (°C)',              unit: '°C',   dec: 1, goodDir: 1,  group: 'temp'  },
+        { key: 'pinRefRatio', label: 'Inlet Ratio Pin / Pin,ref',    unit: '',     dec: 3, goodDir: 0,  group: 'press' },
+        { key: 'pexh',        label: 'Exhaust Pressure Pexh (bar)',  unit: 'bar',  dec: 1, goodDir: 0,  group: 'press' },
+        { key: 'PR_turb',     label: 'Expansion Ratio (Pin/Pexh)',   unit: '',     dec: 2, goodDir: 1,  group: 'press' },
+        { key: 'compMW',      label: 'Mech. Compressor (MW)',        unit: 'MW',   dec: 1, goodDir: -1, group: 'comp'  },
+        { key: 'pumpMW',      label: 'Elec. CO₂ Pump (MW)',          unit: 'MW',   dec: 1, goodDir: -1, group: 'comp'  },
+        { key: 'extraction',  label: 'Loop Mass Bleed (kg/s)',       unit: 'kg/s', dec: 2, goodDir: 0,  group: 'flow'  }
+      ];
+
+      // Radar Fingerprint Axes (normalized to exact dataset peak = 100%)
+      const RADAR_AXES = [
+        { key: 'grossMW',     label: 'Gross Output',   max: 583.21,  unit: 'MW'   },
+        { key: 'eff',         label: 'Efficiency',     max: 76.0,    unit: '%'    },
+        { key: 'PR_turb',     label: 'Pressure Ratio', max: 9.61,    unit: '×'    },
+        { key: 'tDil',        label: 'Diluent Tdil',   max: 720.0,   unit: '°C'   },
+        { key: 'totalCompMW', label: 'Total Comp.',    max: 100.281, unit: 'MW'   },
+        { key: 'extraction',  label: 'Loop Bleed',     max: 81.178,  unit: 'kg/s' }
+      ];
+
+      // =========================================================================
+      // 2. SPOTLESS SHOW / HIDE SCHEMA (ZERO GHOST LEGEND ITEMS!)
+      // =========================================================================
+      const SHOW_HIDE_SCHEMA = {
+        C1A: {
+          series: [
+            { key: 'power', label: 'Power & Efficiency (Gross, Net, Wexp, Eff)', def: true },
+            { key: 'fuel',  label: 'Fuel Mass Flow & Heat Input (Qin)',          def: true },
+            { key: 'temp',  label: 'Temperatures (Tdil, Texh, ΔT)',              def: true },
+            { key: 'press', label: 'Pressures (Pin/Pin,ref, Pexh, PR)',          def: true },
+            { key: 'comp',  label: 'Compression Work (Comp, Pump)',              def: true },
+            { key: 'flow',  label: 'Loop Mass Bleed / Extraction',               def: true }
+          ],
+          elements: [
+            { key: 'absTag', label: 'Absolute Δ Values on Bars', def: true }
+          ]
+        },
+        C1B: {
+          series: [
+            { key: 'p1',  label: 'P1 (FSNL)',               def: true },
+            { key: 'p5',  label: 'P5 (68.6% Ramp Knee)',    def: true },
+            { key: 'p9',  label: 'P9 (ASU Decoupled)',      def: true },
+            { key: 'p10', label: 'P10 (Reference Point)',   def: true }
+          ],
+          elements: [
+            { key: 'legend', label: 'Legend', def: true }
+          ]
+        },
+        C2A: {
+          series: [
+            { key: 'traj', label: 'Connected Phase Trajectory', def: true },
+            { key: 'fit',  label: 'OLS Linear Trendline (R²)',  def: true }
+          ],
+          elements: [
+            { key: 'legend',   label: 'Legend',                      def: true },
+            { key: 'arrows',   label: 'P9→P10 Integration Arrow',    def: true },
+            { key: 'callouts', label: 'Draggable Callouts',          def: true }
+          ]
+        }
+      };
+
+      function buildDefaultVisibility() {
+        const vis = {};
+        Object.keys(SHOW_HIDE_SCHEMA).forEach(ck => {
+          vis[ck] = { series: {}, elements: {} };
+          SHOW_HIDE_SCHEMA[ck].series.forEach(s => { vis[ck].series[s.key] = s.def; });
+          SHOW_HIDE_SCHEMA[ck].elements.forEach(e => { vis[ck].elements[e.key] = e.def; });
+        });
+        return vis;
+      }
+
+      const MILESTONE_PHASES = new Set([0, 1, 5, 6, 9, 10]);
+
+      const THEMES = {
+        web: {
+          posBar: '#0284c7', negBar: '#e11d48', neutBar: '#64748b',
+          p1Col: '#4f46e5', p5Col: '#059669', p9Col: '#d97706', p10Col: '#0284c7',
+          trajLine: '#1d4ed8', fitLine: '#64748b', divider: '#0284c7',
+          spine: '#334155', grid: '#e2e8f0', zeroGrid: '#0f172a',
+          axisTitle: '#1e3a8a', lineW: 2.5, ptR: 5.0, fontBump: 1.0, plotBox: false
+        },
+        viva: {
+          posBar: '#0369a1', negBar: '#be123c', neutBar: '#475569',
+          p1Col: '#4338ca', p5Col: '#047857', p9Col: '#d97706', p10Col: '#0284c7',
+          trajLine: '#1e40af', fitLine: '#475569', divider: '#0284c7',
+          spine: '#0f172a', grid: '#cbd5e1', zeroGrid: '#0f172a',
+          axisTitle: '#0f172a', lineW: 3.1, ptR: 6.0, fontBump: 1.12, plotBox: false
+        },
+        journal: {
+          posBar: '#0072B2', negBar: '#D55E00', neutBar: '#595959',
+          p1Col: '#332288', p5Col: '#009E73', p9Col: '#E69F00', p10Col: '#0072B2',
+          trajLine: '#0072B2', fitLine: '#404040', divider: '#000000',
+          spine: '#000000', grid: '#d4d4d8', zeroGrid: '#000000',
+          axisTitle: '#000000', lineW: 2.3, ptR: 4.7, fontBump: 1.0, plotBox: true
+        }
+      };
+
+      const EXPORT_PRESETS = {
+        'thesis-4x3':   { width: 2400, height: 1800, scale: 2.15, tag: 'Thesis_4x3_300DPI' },
+        'slide-16x9':   { width: 2560, height: 1440, scale: 2.05, tag: 'Slide_16x9_QHD' },
+        'journal-1col': { width: 1063, height: 800,  scale: 1.15, tag: 'Journal_1Col_90mm_300DPI' },
+        'journal-2col': { width: 2244, height: 1120, scale: 1.80, tag: 'Journal_2Col_190mm_300DPI' }
+      };
+
+      const DEFAULT_TAKEAWAYS = {
+        tab1: 'Integrating the ASU between P9 (ASU Decoupled) and P10 (Reference Point) raises combustor diluent CO₂ temperature by +40.5 °C (679.5 → 720.0 °C), cutting combustor heat input by −44.1 MW (−5.4% fuel) while lifting gross electrical output +10.0% (+52.9 MW, 530.4 → 583.2 MW) and efficiency +10.7 pts (65.3% → 76.0%). Widening PR +25.5% (7.66 → 9.61) cools exhaust −33.7 °C and adds +68.5 MW raw expansion power.',
+        tab2: 'Across the fired startup ramp (P1–P10), turbine inlet pressure Pin couples tightly to turbine inlet temperature Tin (r = +0.998) due to choked turbine nozzle flow coefficients—explaining why 3-stage dense-phase CO₂ pump work (80.0 bar / 15 °C suction) climbs almost linearly with firing rate across the constant-63.6 bar ramp.'
+      };
+
+      const DEFAULT_CALLOUTS = [
+        { id: 'cC2A-1', chartKey: 'C2A', phaseP: 10, title: 'P10 · Reference Point', detail: '300.0 bar @ 1,149.5 °C (Pin/Pref = 1.000)', accent: '#0284c7', x: 0.56, y: 0.14 },
+        { id: 'cC2A-2', chartKey: 'C2A', phaseP: 5,  title: 'P5 · Ramp Inflection',  detail: '267.3 bar @ 963.4 °C · 68.6% eff.',        accent: '#059669', x: 0.16, y: 0.24 }
+      ];
+
+      // =========================================================================
+      // 3. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        activeTab: 'tab1',
+        tab1Layout: 'split',       // 'split' | 'c1a' | 'c1b'
+        phaseA: 9,
+        phaseB: 10,
+        deltaBasis: 'rel',         // 'rel' | 'ref'
+        sandboxX: 'tin',
+        sandboxY: 'pin',
+        fitScope: 'fired',         // 'fired' | 'p1p5' | 'p5p10' | 'all'
+        colGroups: { core: true, power: true, pressure: true, flow: true, model: true },
+        latexPreviewOpen: false,
+        theme: 'web',
+        labelMode: 'milestones',
+        showCallouts: true,
+        journalClean: true,
+        exportPreset: 'thesis-4x3',
+        vivaMode: false,
+        telemetryCollapsed: false,
+        hoveredP: null,
+        pinnedP: null,
+        openDropdown: null,
+        vis: buildDefaultVisibility(),
+        takeaways: { ...DEFAULT_TAKEAWAYS },
+        callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })),
+        nextCalloutId: 80
+      };
+
+      const charts = { C1A: null, C1B: null, C2A: null };
+
+      Chart.defaults.font.family = "'Inter', system-ui, -apple-system, sans-serif";
+      Chart.defaults.font.size = 11;
+      Chart.defaults.color = '#334155';
+      Chart.defaults.devicePixelRatio = Math.max(window.devicePixelRatio || 1, 2);
+
+      const getTheme = () => THEMES[state.theme] || THEMES.web;
+      const getActiveP = () => (state.hoveredP !== null ? state.hoveredP : state.pinnedP);
+
+      function isCalloutVisible(c) {
+        if (!state.showCallouts) return false;
+        const cv = state.vis[c.chartKey];
+        return !!(cv && cv.elements.callouts);
+      }
+
+      function phaseShortTag(p) {
+        if (p === 1) return 'P1 (FSNL)';
+        if (p === 9) return 'P9 (ASU Decoupled)';
+        if (p === 10) return 'P10 (Reference Point)';
+        return `P${p}`;
+      }
+
+      // =========================================================================
+      // 4. OLS REGRESSION & IMPACT DELTA COMPUTATION HELPERS
+      // =========================================================================
+      function computeSandboxFit() {
+        const scopeFilter = d => {
+          if (state.fitScope === 'fired') return d.p >= 1;
+          if (state.fitScope === 'p1p5') return d.p >= 1 && d.p <= 5;
+          if (state.fitScope === 'p5p10') return d.p >= 5 && d.p <= 10;
+          return true;
+        };
+        const pts = DATA.filter(scopeFilter)
+          .map(d => ({ x: d[state.sandboxX], y: d[state.sandboxY], p: d.p }))
+          .filter(pt => pt.x !== null && pt.y !== null && Number.isFinite(pt.x) && Number.isFinite(pt.y));
+
+        if (pts.length < 2) return null;
+        const n = pts.length;
+        const sx = pts.reduce((a, p) => a + p.x, 0);
+        const sy = pts.reduce((a, p) => a + p.y, 0);
+        const sxy = pts.reduce((a, p) => a + p.x * p.y, 0);
+        const sxx = pts.reduce((a, p) => a + p.x * p.x, 0);
+        const syy = pts.reduce((a, p) => a + p.y * p.y, 0);
+        const denomX = n * sxx - sx * sx;
+        const denomY = n * syy - sy * sy;
+        if (Math.abs(denomX) < 1e-12) return null;
+
+        const slope = (n * sxy - sx * sy) / denomX;
+        const intercept = (sy - slope * sx) / n;
+        const r = denomY > 1e-12 ? (n * sxy - sx * sy) / Math.sqrt(denomX * denomY) : 0;
+        const r2 = r * r;
+        const xs = pts.map(p => p.x);
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        return { slope, intercept, r, r2, minX, maxX, n };
+      }
+
+      function computeImpactRows() {
+        const dA = DATA[state.phaseA], dB = DATA[state.phaseB], dRef = DATA[10];
+        const cv = state.vis.C1A;
+        const rows = [];
+        IMPACT_METRICS.forEach(m => {
+          if (!cv.series[m.group]) return;
+          const vA = dA[m.key], vB = dB[m.key], vRef = dRef[m.key];
+          if (vA === null || vB === null) return;
+          const diff = vB - vA;
+          let barVal = null;
+          if (state.deltaBasis === 'rel') {
+            if (Math.abs(vA) < 1e-9) return; // avoid Infinity when Phase A baseline is zero
+            barVal = Number(((diff / Math.abs(vA)) * 100).toFixed(1));
+          } else {
+            const denom = Math.max(Math.abs(vRef || 0), 1);
+            barVal = Number(((diff / denom) * 100).toFixed(1));
+          }
+          const sign = diff > 0 ? '+' : '';
+          const diffStr = m.dec > 0 ? `${sign}${diff.toFixed(m.dec)}` : `${sign}${Math.round(diff)}`;
+          const absLabel = m.unit ? `${diffStr} ${m.unit}` : diffStr;
+          const pctStr = `${barVal > 0 ? '+' : ''}${barVal.toFixed(1)}%`;
+          rows.push({ ...m, vA, vB, diff, barVal, absLabel, pctStr });
+        });
+        return rows;
+      }
+
+      // =========================================================================
+      // 5. SPOTLESS "SHOW / HIDE ▾" DROPDOWN UI ENGINE
+      // =========================================================================
+      function countHiddenItems(chartKey) {
+        const schema = SHOW_HIDE_SCHEMA[chartKey], cv = state.vis[chartKey];
+        let h = 0;
+        schema.series.forEach(s => { if (s.def && !cv.series[s.key]) h++; });
+        schema.elements.forEach(e => { if (e.def && !cv.elements[e.key]) h++; });
+        return h;
+      }
+
+      function renderShowHideMenu(chartKey) {
+        const host = document.querySelector(`[data-showhide-host="${chartKey}"]`);
+        if (!host) return;
+        const schema = SHOW_HIDE_SCHEMA[chartKey], cv = state.vis[chartKey];
+        const hiddenCount = countHiddenItems(chartKey);
+        const isOpen = state.openDropdown === chartKey;
+
+        host.innerHTML = `
+          <button type="button" data-sh-toggle="${chartKey}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+            hiddenCount > 0 ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }">
+            <span>Show / Hide${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}</span>
+            <span class="text-[9px] leading-none">&#9662;</span>
+          </button>
+          <div class="showhide-popover ${isOpen ? '' : 'hidden'} absolute right-0 mt-1.5 w-[265px] bg-white rounded-xl shadow-xl border border-slate-200 z-50 p-3 text-xs">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Data Series / Groups</div>
+            <div class="space-y-1.5 mb-3">
+              ${schema.series.map(s => `
+                <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 hover:text-slate-950">
+                  <input type="checkbox" data-sh-type="series" data-sh-chart="${chartKey}" data-sh-key="${s.key}" ${cv.series[s.key] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer shrink-0" />
+                  <span class="leading-tight text-[11.5px]">${s.label}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 pt-2 border-t border-slate-100">Chart Elements</div>
+            <div class="space-y-1.5 mb-3">
+              ${schema.elements.map(e => `
+                <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 hover:text-slate-950">
+                  <input type="checkbox" data-sh-type="elements" data-sh-chart="${chartKey}" data-sh-key="${e.key}" ${cv.elements[e.key] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-indigo-600 cursor-pointer shrink-0" />
+                  <span class="leading-tight text-[11.5px]">${e.label}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <button type="button" data-sh-reset="${chartKey}" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset / Show All</button>
+              <button type="button" data-sh-close="1" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Done</button>
+            </div>
+          </div>
+        `;
+
+        host.querySelector(`[data-sh-toggle="${chartKey}"]`).addEventListener('click', e => {
+          e.stopPropagation();
+          state.openDropdown = state.openDropdown === chartKey ? null : chartKey;
+          renderAllShowHideMenus();
+        });
+        host.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener('change', e => {
+            e.stopPropagation();
+            state.vis[chartKey][cb.dataset.shType][cb.dataset.shKey] = cb.checked;
+            renderShowHideMenu(chartKey);
+            rebuildCharts();
+          });
+        });
+        host.querySelector(`[data-sh-reset="${chartKey}"]`).addEventListener('click', e => {
+          e.stopPropagation();
+          SHOW_HIDE_SCHEMA[chartKey].series.forEach(s => { state.vis[chartKey].series[s.key] = s.def; });
+          SHOW_HIDE_SCHEMA[chartKey].elements.forEach(el => { state.vis[chartKey].elements[el.key] = el.def; });
+          renderShowHideMenu(chartKey);
+          rebuildCharts();
+          showToast(`Reset ${chartKey} visibility`);
+        });
+        host.querySelector('[data-sh-close="1"]').addEventListener('click', e => {
+          e.stopPropagation(); state.openDropdown = null; renderAllShowHideMenus();
+        });
+        host.querySelector('.showhide-popover').addEventListener('click', e => e.stopPropagation());
+      }
+
+      function renderAllShowHideMenus() { Object.keys(SHOW_HIDE_SCHEMA).forEach(renderShowHideMenu); }
+
+      // =========================================================================
+      // 6. CUSTOM CHART.JS PLUGINS (DIVERGING LABELS & SANDBOX DECOR)
+      // =========================================================================
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const rad = typeof r === 'number' ? { tl: r, tr: r, br: r, bl: r } : r;
+        ctx.beginPath();
+        ctx.moveTo(x + rad.tl, y);
+        ctx.lineTo(x + w - rad.tr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad.tr);
+        ctx.lineTo(x + w, y + h - rad.br);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad.br, y + h);
+        ctx.lineTo(x + rad.bl, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad.bl);
+        ctx.lineTo(x, y + rad.tl);
+        ctx.quadraticCurveTo(x, y, x + rad.tl, y);
+        ctx.closePath();
+      }
+
+      const whiteBgPlugin = {
+        id: 'whiteBg',
+        beforeDraw(chart) {
+          const { ctx, width, height } = chart;
+          ctx.save(); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height); ctx.restore();
+        }
+      };
+
+      // Diverging Horizontal Bar Labels for C1A
+      const divergingLabelsPlugin = {
+        id: 'divergingLabels',
+        afterDatasetsDraw(chart, args, opts) {
+          chart.$resolvedLabels = [];
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea } = chart;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+          const rows = opts.rows || [];
+          const meta = chart.getDatasetMeta(0);
+
+          ctx.save();
+          if (th.plotBox) {
+            ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.2 * sf;
+            ctx.strokeRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+          }
+
+          if (state.labelMode !== 'off' && meta && meta.data) {
+            const fontSize = 9.0 * sf * th.fontBump;
+            ctx.font = `600 ${fontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+            ctx.textBaseline = 'middle';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 3 * sf;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+
+            meta.data.forEach((bar, i) => {
+              const r = rows[i];
+              if (!r) return;
+              const p = bar.getProps(['x', 'y', 'base'], true);
+              const txt = opts.showAbs ? `${r.pctStr} (${r.absLabel})` : r.pctStr;
+              const tw = ctx.measureText(txt).width;
+              const isPos = r.barVal >= 0;
+              let tx, align;
+              if (isPos) {
+                if (p.x + 6 * sf + tw <= chartArea.right - 2 * sf) { tx = p.x + 6 * sf; align = 'left'; }
+                else { tx = p.x - 6 * sf; align = 'right'; }
+              } else {
+                if (p.x - 6 * sf - tw >= chartArea.left + 2 * sf) { tx = p.x - 6 * sf; align = 'right'; }
+                else { tx = p.x + 6 * sf; align = 'left'; }
+              }
+              const insideBar = (isPos && align === 'right') || (!isPos && align === 'left');
+              ctx.textAlign = align;
+              if (!insideBar) ctx.strokeText(txt, tx, p.y);
+              ctx.fillStyle = insideBar ? '#ffffff' : '#0f172a';
+              ctx.fillText(txt, tx, p.y);
+              chart.$resolvedLabels.push({ text: txt, x: tx, y: p.y, align, color: insideBar ? '#ffffff' : '#0f172a', halo: !insideBar, fontSize });
+            });
+          }
+          ctx.restore();
+        }
+      };
+
+      // Sandbox Scatter Decor Plugin for C2A
+      const sandboxDecorPlugin = {
+        id: 'sandboxDecor',
+        afterDatasetsDraw(chart, args, opts) {
+          chart.$resolvedLabels = [];
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea } = chart;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+          const trajIdx = chart.data.datasets.findIndex(ds => ds._seriesKey === 'traj');
+          const meta = trajIdx !== -1 ? chart.getDatasetMeta(trajIdx) : null;
+          const ptsData = opts.pointsData || [];
+
+          ctx.save();
+          if (th.plotBox) {
+            ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.2 * sf;
+            ctx.strokeRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+          }
+
+          if (meta && meta.data) {
+            // Arrow on P9 -> P10 segment
+            if (opts.showArrows) {
+              const i9 = ptsData.findIndex(d => d.p === 9), i10 = ptsData.findIndex(d => d.p === 10);
+              if (i9 !== -1 && i10 !== -1 && meta.data[i9] && meta.data[i10]) {
+                const p9 = meta.data[i9], p10 = meta.data[i10];
+                const dist = Math.hypot(p10.x - p9.x, p10.y - p9.y);
+                if (dist >= 12 * sf) {
+                  const ang = Math.atan2(p10.y - p9.y, p10.x - p9.x), hl = 10 * sf;
+                  const tx = p10.x - Math.cos(ang) * (th.ptR * sf + 2.5 * sf), ty = p10.y - Math.sin(ang) * (th.ptR * sf + 2.5 * sf);
+                  ctx.fillStyle = th.divider;
+                  ctx.beginPath();
+                  ctx.moveTo(tx, ty);
+                  ctx.lineTo(tx - hl * Math.cos(ang - 0.42), ty - hl * Math.sin(ang - 0.42));
+                  ctx.lineTo(tx - hl * Math.cos(ang + 0.42), ty - hl * Math.sin(ang + 0.42));
+                  ctx.closePath(); ctx.fill();
+                }
+              }
+            }
+
+            // Active hover/pin highlight ring
+            if (!opts.isExport) {
+              const activeP = getActiveP();
+              const aIdx = activeP !== null ? ptsData.findIndex(d => d.p === activeP) : -1;
+              if (aIdx !== -1 && meta.data[aIdx]) {
+                const pt = meta.data[aIdx];
+                ctx.beginPath(); ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.4 * sf;
+                ctx.arc(pt.x, pt.y, (th.ptR + 4) * sf, 0, Math.PI * 2); ctx.stroke();
+              }
+            }
+
+            // Collision-aware P0..P10 labels
+            if (state.labelMode !== 'off') {
+              const isM = state.labelMode === 'milestones', fontSize = 9.0 * sf * th.fontBump;
+              const placed = [], overlaps = (a, b) => !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
+              ctx.font = `600 ${fontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+              ctx.lineWidth = 3 * sf; ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+
+              meta.data.forEach((pt, i) => {
+                const d = ptsData[i];
+                if (!d || (isM && !MILESTONE_PHASES.has(d.p))) return;
+                const txt = `P${d.p}`, tw = ctx.measureText(txt).width, lh = fontSize * 1.15;
+                const cands = d.p === 9 ? [[0, 15], [16, 12], [-16, 12], [0, -14]] : [[0, -13], [0, 15], [16, -10], [-16, -10], [16, 12], [-16, 12]];
+                let best = null, bestPen = Infinity;
+                for (let c = 0; c < cands.length; c++) {
+                  const tx = Math.max(chartArea.left + tw / 2 + 4 * sf, Math.min(chartArea.right - tw / 2 - 4 * sf, pt.x + cands[c][0] * sf));
+                  const ty = Math.max(chartArea.top + lh / 2 + 3 * sf, Math.min(chartArea.bottom - lh / 2 - 3 * sf, pt.y + cands[c][1] * sf));
+                  const box = { x1: tx - tw / 2 - 2 * sf, y1: ty - lh / 2 - 2 * sf, x2: tx + tw / 2 + 2 * sf, y2: ty + lh / 2 + 2 * sf };
+                  let pen = c * 0.5;
+                  for (let p = 0; p < placed.length; p++) if (overlaps(box, placed[p])) pen += 100;
+                  if (pen < bestPen) { bestPen = pen; best = { tx, ty, box }; if (pen < 1) break; }
+                }
+                if (best) {
+                  const col = d.p === 10 ? th.p10Col : (d.p === 9 ? th.p9Col : '#0f172a');
+                  ctx.strokeText(txt, best.tx, best.ty); ctx.fillStyle = col; ctx.fillText(txt, best.tx, best.ty);
+                  placed.push(best.box);
+                  chart.$resolvedLabels.push({ text: txt, x: best.tx, y: best.ty, align: 'center', color: col, halo: true, fontSize });
+                }
+              });
+            }
+          }
+          ctx.restore();
+        }
+      };
+
+      Chart.register(whiteBgPlugin, divergingLabelsPlugin, sandboxDecorPlugin);
+
+      // =========================================================================
+      // 7. CHART CONFIG FACTORIES (C1A, C1B, C2A)
+      // =========================================================================
+      const tooltipBase = {
+        backgroundColor: 'rgba(15, 23, 42, 0.94)',
+        titleColor: '#f8fafc', bodyColor: '#e2e8f0', borderColor: '#334155', borderWidth: 1,
+        padding: 10, cornerRadius: 8, usePointStyle: true,
+        titleFont: { size: 11.5, weight: '700' },
+        bodyFont: { size: 11, family: "'JetBrains Mono', monospace" }
+      };
+
+      // --- C1A · Dynamic Phase A -> Phase B Diverging Impact Chart ---
+      function buildC1AConfig(sf = 1, isExport = false) {
+        const th = getTheme(), fb = th.fontBump;
+        const rows = computeImpactRows();
+        const maxAbs = rows.reduce((m, r) => Math.max(m, Math.abs(r.barVal)), 10);
+        const niceLim = Math.ceil((maxAbs * 1.38) / 10) * 10;
+        const xTitle = state.deltaBasis === 'rel'
+          ? `Relative Change (%) from P${state.phaseA} to P${state.phaseB}`
+          : `Change (% of P10 Reference Value) from P${state.phaseA} to P${state.phaseB}`;
+
+        return {
+          type: 'bar',
+          data: {
+            labels: rows.map(r => r.label),
+            datasets: [{
+              label: `${phaseShortTag(state.phaseA)} → ${phaseShortTag(state.phaseB)}`,
+              data: rows.map(r => r.barVal),
+              backgroundColor: rows.map(r => (r.barVal >= 0 ? th.posBar : th.negBar)),
+              borderRadius: 3 * sf,
+              barPercentage: 0.72,
+              categoryPercentage: 0.82
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            plugins: {
+              legend: { display: false },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  title: items => rows[items[0].dataIndex].label,
+                  label: item => {
+                    const r = rows[item.dataIndex];
+                    const fmt = v => (r.dec > 0 ? v.toFixed(r.dec) : Number(v).toLocaleString());
+                    return [
+                      ` P${state.phaseA}: ${fmt(r.vA)} → P${state.phaseB}: ${fmt(r.vB)}`,
+                      ` Delta: ${r.absLabel} (${r.pctStr})`
+                    ];
+                  }
+                }
+              },
+              divergingLabels: { enabled: true, rows, showAbs: state.vis.C1A.elements.absTag, scaleFactor: sf }
+            },
+            scales: {
+              x: {
+                min: -niceLim, max: niceLim,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: xTitle, font: { size: 10.2 * sf * fb, weight: '700' }, color: th.axisTitle },
+                grid: {
+                  color: c => (c.tick && c.tick.value === 0 ? th.zeroGrid : th.grid),
+                  lineWidth: c => ((c.tick && c.tick.value === 0 ? 1.6 : 1) * sf),
+                  drawTicks: true, tickLength: 5 * sf, tickColor: th.spine
+                },
+                ticks: { color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => `${v > 0 ? '+' : ''}${v}%` }
+              },
+              y: {
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                grid: { display: false },
+                ticks: { color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '600' } }
+              }
+            }
+          }
+        };
+      }
+
+      // --- C1B · Multi-Metric Milestone Radar ---
+      function buildC1BConfig(sf = 1, isExport = false) {
+        const th = getTheme(), fb = th.fontBump, cv = state.vis.C1B;
+        const defs = [
+          { key: 'p1',  p: 1,  label: 'P1 (FSNL)',               col: th.p1Col,  bg: 'rgba(79, 70, 229, 0.10)', dash: [3 * sf, 3 * sf] },
+          { key: 'p5',  p: 5,  label: 'P5 (68.6% Ramp Knee)',    col: th.p5Col,  bg: 'rgba(5, 150, 105, 0.12)', dash: undefined },
+          { key: 'p9',  p: 9,  label: 'P9 (ASU Decoupled)',      col: th.p9Col,  bg: 'rgba(217, 119, 6, 0.14)', dash: [6 * sf, 3 * sf] },
+          { key: 'p10', p: 10, label: 'P10 (Reference Point)',   col: th.p10Col, bg: 'rgba(2, 132, 199, 0.18)', dash: undefined }
+        ];
+
+        const datasets = [];
+        defs.forEach(def => {
+          if (!cv.series[def.key]) return;
+          const d = DATA[def.p];
+          datasets.push({
+            _phaseP: def.p,
+            label: def.label,
+            data: RADAR_AXES.map(ax => Number(((Math.max(0, d[ax.key] || 0) / ax.max) * 100).toFixed(1))),
+            borderColor: def.col,
+            backgroundColor: def.bg,
+            borderWidth: (def.p === 10 ? th.lineW + 0.3 : th.lineW - 0.2) * sf,
+            borderDash: def.dash,
+            pointRadius: (th.ptR - 0.8) * sf,
+            pointHoverRadius: (th.ptR + 1.5) * sf,
+            pointBackgroundColor: def.col,
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 1.4 * sf
+          });
+        });
+
+        return {
+          type: 'radar',
+          data: { labels: RADAR_AXES.map(a => a.label), datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            onClick: isExport ? undefined : (evt, els) => {
+              if (els && els.length > 0) togglePinPhase(datasets[els[0].datasetIndex]._phaseP);
+            },
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.6 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  label: item => {
+                    const ds = datasets[item.datasetIndex];
+                    const ax = RADAR_AXES[item.dataIndex];
+                    const raw = DATA[ds._phaseP][ax.key];
+                    const fmtRaw = typeof raw === 'number' ? Number(raw.toFixed(1)).toLocaleString() : '—';
+                    return ` ${ds.label}: ${fmtRaw} ${ax.unit} (${item.formattedValue}% of peak)`;
+                  }
+                }
+              }
+            },
+            scales: {
+              r: {
+                min: 0, max: 100,
+                ticks: { stepSize: 25, backdropColor: 'rgba(255,255,255,0.85)', color: '#64748b', font: { size: 8.8 * sf * fb }, callback: v => `${v}%` },
+                grid: { color: th.grid, lineWidth: 1 * sf },
+                angleLines: { color: th.grid, lineWidth: 1 * sf },
+                pointLabels: { color: '#0f172a', font: { size: 10.0 * sf * fb, weight: '700' } }
+              }
+            }
+          }
+        };
+      }
+
+      // --- C2A · Custom XY Cross-Plot Sandbox ---
+      function buildC2AConfig(sf = 1, isExport = false) {
+        const th = getTheme(), fb = th.fontBump, cv = state.vis.C2A;
+        const xMeta = VAR_MAP[state.sandboxX], yMeta = VAR_MAP[state.sandboxY];
+        const ptsData = DATA.filter(d => d[xMeta.key] !== null && d[yMeta.key] !== null);
+        const fit = computeSandboxFit();
+        const datasets = [];
+
+        if (cv.series.traj) {
+          datasets.push({
+            _seriesKey: 'traj',
+            label: `${yMeta.short} vs. ${xMeta.short} (P${ptsData[0]?.p ?? 0}→P${ptsData[ptsData.length - 1]?.p ?? 10})`,
+            data: ptsData.map(d => ({ x: d[xMeta.key], y: d[yMeta.key], p: d.p })),
+            showLine: true,
+            borderColor: th.trajLine, backgroundColor: th.trajLine,
+            borderWidth: th.lineW * sf, tension: 0,
+            segment: { borderDash: ctx => (ptsData[ctx.p1DataIndex] && ptsData[ctx.p1DataIndex].p === 10 ? [6 * sf, 4 * sf] : undefined) },
+            pointRadius: th.ptR * sf, pointHoverRadius: (th.ptR + 2.4) * sf,
+            pointBackgroundColor: ptsData.map(d => d.p === 10 ? th.p10Col : (d.p === 9 ? th.p9Col : (d.p === 1 ? th.p1Col : (d.p === 0 ? '#64748b' : th.trajLine)))),
+            pointBorderColor: '#ffffff', pointBorderWidth: 1.5 * sf
+          });
+        }
+
+        if (cv.series.fit && fit) {
+          const scopeLbl = { fired: 'P1–P10', p1p5: 'P1–P5', p5p10: 'P5–P10', all: 'P0–P10' }[state.fitScope];
+          const slopeStr = Math.abs(fit.slope) >= 10 ? fit.slope.toFixed(1) : fit.slope.toFixed(3);
+          const intStr = `${fit.intercept >= 0 ? '+' : '−'}${Math.abs(fit.intercept) >= 10 ? Math.abs(fit.intercept).toFixed(1) : Math.abs(fit.intercept).toFixed(2)}`;
+          datasets.push({
+            _seriesKey: 'fit',
+            label: `OLS (${scopeLbl}): y = ${slopeStr}x ${intStr} · R² = ${fit.r2.toFixed(3)}`,
+            data: [
+              { x: fit.minX, y: fit.slope * fit.minX + fit.intercept },
+              { x: fit.maxX, y: fit.slope * fit.maxX + fit.intercept }
+            ],
+            showLine: true, borderColor: th.fitLine, backgroundColor: th.fitLine,
+            borderWidth: 1.7 * sf, borderDash: [5 * sf, 4 * sf], pointRadius: 0, pointHoverRadius: 0
+          });
+        }
+
+        return {
+          type: 'scatter',
+          data: { datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            onHover: isExport ? undefined : (evt, els) => {
+              const nextP = (els && els.length && datasets[els[0].datasetIndex]._seriesKey === 'traj') ? ptsData[els[0].index].p : null;
+              if (nextP !== state.hoveredP) { state.hoveredP = nextP; syncActivePhaseUI(); }
+            },
+            onClick: isExport ? undefined : (evt, els) => {
+              if (els && els.length && datasets[els[0].datasetIndex]._seriesKey === 'traj') togglePinPhase(ptsData[els[0].index].p);
+            },
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase, filter: item => datasets[item.datasetIndex]._seriesKey === 'traj',
+                callbacks: {
+                  title: items => `P${ptsData[items[0].dataIndex].p} · ${ptsData[items[0].dataIndex].mode}`,
+                  label: item => {
+                    const d = ptsData[item.dataIndex];
+                    const xVal = xMeta.dec > 0 ? d[xMeta.key].toFixed(xMeta.dec) : d[xMeta.key];
+                    const yVal = yMeta.dec > 0 ? d[yMeta.key].toFixed(yMeta.dec) : d[yMeta.key];
+                    return [
+                      ` ${xMeta.short}: ${xVal} ${xMeta.unit}`,
+                      ` ${yMeta.short}: ${yVal} ${yMeta.unit}`
+                    ];
+                  }
+                }
+              },
+              sandboxDecor: { enabled: true, pointsData: ptsData, showArrows: cv.elements.arrows, scaleFactor: sf, isExport }
+            },
+            scales: {
+              x: {
+                type: 'linear', grace: '6%',
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: xMeta.label, font: { size: 10.6 * sf * fb, weight: '700' }, color: th.axisTitle },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { color: '#0f172a', font: { size: 9.8 * sf * fb } }
+              },
+              y: {
+                grace: '8%',
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: yMeta.label, font: { size: 10.6 * sf * fb, weight: '700' }, color: th.axisTitle },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { color: '#0f172a', font: { size: 9.8 * sf * fb } }
+              }
+            }
+          }
+        };
+      }
+
+      const CONFIG_BUILDERS = { C1A: buildC1AConfig, C1B: buildC1BConfig, C2A: buildC2AConfig };
+
+      function rebuildCharts() {
+        Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+
+        if (state.activeTab === 'tab1') {
+          renderTab1HeaderAndKPIs();
+          if (state.tab1Layout !== 'c1b') charts.C1A = new Chart(document.getElementById('canvas-C1A'), buildC1AConfig(1, false));
+          if (state.tab1Layout !== 'c1a') charts.C1B = new Chart(document.getElementById('canvas-C1B'), buildC1BConfig(1, false));
+        } else if (state.activeTab === 'tab2') {
+          updateSandboxBadge();
+          charts.C2A = new Chart(document.getElementById('canvas-C2A'), buildC2AConfig(1, false));
+          requestAnimationFrame(() => renderStageCallouts('C2A'));
+        }
+      }
+
+      // =========================================================================
+      // 8. INTERACTIVE DRAGGABLE CALLOUTS ENGINE (C2A SANDBOX)
+      // =========================================================================
+      function getCalloutAnchor(c, chart) {
+        if (!chart || !chart.scales || !chart.scales.x || !chart.scales.y) return null;
+        const d = DATA[c.phaseP];
+        if (!d || d[state.sandboxX] === null || d[state.sandboxY] === null) return null;
+        const ax = chart.scales.x.getPixelForValue(d[state.sandboxX]);
+        const ay = chart.scales.y.getPixelForValue(d[state.sandboxY]);
+        return (Number.isFinite(ax) && Number.isFinite(ay)) ? { x: ax, y: ay } : null;
+      }
+
+      function renderStageCallouts(chartKey) {
+        const stage = document.getElementById(`stage-${chartKey}`);
+        const layer = document.getElementById(`layer-${chartKey}`);
+        const svg = document.getElementById(`svg-${chartKey}`);
+        if (!stage || !layer || !svg) return;
+        layer.innerHTML = ''; svg.innerHTML = '';
+        const ch = charts[chartKey];
+        if (!ch || stage.offsetParent === null) return;
+        const sw = stage.clientWidth, sh = stage.clientHeight;
+        if (sw < 10 || sh < 10) return;
+
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          if (!getCalloutAnchor(c, ch)) return;
+          const card = document.createElement('div');
+          card.id = `callout-${c.id}`;
+          card.className = 'drag-callout absolute pointer-events-auto bg-white/95 rounded-lg border border-slate-300 shadow-sm px-2.5 py-1.5 max-w-[240px]';
+          card.style.borderLeftWidth = '3.5px'; card.style.borderLeftColor = c.accent;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="c-title text-[10.5px] font-bold text-slate-900 leading-tight">${c.title}</span>
+              <button type="button" class="c-del text-[12px] text-slate-400 hover:text-rose-600 font-bold leading-none px-0.5 cursor-pointer" title="Remove callout">&times;</button>
+            </div>
+            <div class="c-detail text-[10px] font-mono text-slate-600 leading-tight mt-0.5">${c.detail}</div>
+          `;
+          layer.appendChild(card);
+
+          const lx = Math.max(4, Math.min(c.x * sw, sw - card.offsetWidth - 4));
+          const ty = Math.max(4, Math.min(c.y * sh, sh - card.offsetHeight - 4));
+          card.style.left = `${lx}px`; card.style.top = `${ty}px`;
+
+          card.querySelector('.c-del').addEventListener('click', e => {
+            e.stopPropagation(); state.callouts = state.callouts.filter(item => item.id !== c.id); renderStageCallouts(chartKey);
+          });
+          ['c-title', 'c-detail'].forEach(cls => {
+            const el = card.querySelector(`.${cls}`);
+            el.addEventListener('dblclick', e => { e.stopPropagation(); el.contentEditable = 'true'; el.focus(); });
+            el.addEventListener('blur', () => {
+              el.contentEditable = 'false';
+              if (cls === 'c-title') c.title = el.textContent.trim() || c.title;
+              else c.detail = el.textContent.trim() || c.detail;
+              redrawStageLeaderLines(chartKey);
+            });
+            el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+          });
+
+          let sx = 0, sy = 0, ol = 0, ot = 0, active = false;
+          card.addEventListener('pointerdown', e => {
+            if (e.target.isContentEditable || e.target.closest('.c-del')) return;
+            e.preventDefault(); active = true; card.classList.add('is-dragging'); card.setPointerCapture(e.pointerId);
+            sx = e.clientX; sy = e.clientY; ol = parseFloat(card.style.left) || 0; ot = parseFloat(card.style.top) || 0;
+          });
+          card.addEventListener('pointermove', e => {
+            if (!active) return;
+            const curW = stage.clientWidth, curH = stage.clientHeight;
+            const nl = Math.max(4, Math.min(ol + (e.clientX - sx), curW - card.offsetWidth - 4));
+            const nt = Math.max(4, Math.min(ot + (e.clientY - sy), curH - card.offsetHeight - 4));
+            card.style.left = `${nl}px`; card.style.top = `${nt}px`;
+            c.x = nl / Math.max(1, curW); c.y = nt / Math.max(1, curH);
+            redrawStageLeaderLines(chartKey);
+          });
+          const stop = e => { if (!active) return; active = false; card.classList.remove('is-dragging'); try { card.releasePointerCapture(e.pointerId); } catch (_) {} };
+          card.addEventListener('pointerup', stop); card.addEventListener('pointercancel', stop);
+        });
+        redrawStageLeaderLines(chartKey);
+      }
+
+      function redrawStageLeaderLines(chartKey) {
+        const svg = document.getElementById(`svg-${chartKey}`), ch = charts[chartKey];
+        if (!svg) return;
+        svg.innerHTML = '';
+        if (!ch) return;
+        const ns = 'http://www.w3.org/2000/svg';
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          const card = document.getElementById(`callout-${c.id}`), anchor = getCalloutAnchor(c, ch);
+          if (!card || !anchor) return;
+          const bx = parseFloat(card.style.left) || 0, by = parseFloat(card.style.top) || 0;
+          const cx = Math.max(bx + 6, Math.min(anchor.x, bx + card.offsetWidth - 6));
+          const cy = Math.max(by + 4, Math.min(anchor.y, by + card.offsetHeight - 4));
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', cx); line.setAttribute('y1', cy); line.setAttribute('x2', anchor.x); line.setAttribute('y2', anchor.y);
+          line.setAttribute('stroke', c.accent); line.setAttribute('stroke-width', '1.6'); line.setAttribute('stroke-dasharray', '4 3');
+          svg.appendChild(line);
+          const dot = document.createElementNS(ns, 'circle');
+          dot.setAttribute('cx', anchor.x); dot.setAttribute('cy', anchor.y); dot.setAttribute('r', '4');
+          dot.setAttribute('fill', c.accent); dot.setAttribute('stroke', '#ffffff'); dot.setAttribute('stroke-width', '1.5');
+          svg.appendChild(dot);
+        });
+      }
+
+      // =========================================================================
+      // 9. TAB 1 KPI STRIP, SANDBOX BADGE, MASTER TABLE & LATEX GENERATOR
+      // =========================================================================
+      function renderTab1HeaderAndKPIs() {
+        const dA = DATA[state.phaseA], dB = DATA[state.phaseB];
+        document.getElementById('titleC1A').textContent =
+          `C1A · Phase Impact: ${phaseShortTag(state.phaseA)} → ${phaseShortTag(state.phaseB)}`;
+
+        const dGross = dB.grossMW - dA.grossMW;
+        const dEff = (dA.eff !== null && dB.eff !== null) ? dB.eff - dA.eff : null;
+        const dFuel = dB.fuel - dA.fuel;
+        const dPR = dB.PR_turb - dA.PR_turb;
+        const pct = (a, b) => (Math.abs(a) > 1e-6 ? `${b - a >= 0 ? '+' : ''}${(((b - a) / Math.abs(a)) * 100).toFixed(1)}%` : '—');
+
+        document.getElementById('kpiRowTab1').innerHTML = `
+          <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-sky-800">Gross Electrical Output</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${dGross >= 0 ? '+' : ''}${dGross.toFixed(1)} MW (${pct(dA.grossMW, dB.grossMW)})</div>
+            <div class="text-[10.5px] font-mono text-sky-900/80 mt-0.5">${dA.grossMW.toFixed(1)} &rarr; ${dB.grossMW.toFixed(1)} MW</div>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-800">Turbine Efficiency</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${dEff !== null ? `${dEff >= 0 ? '+' : ''}${dEff.toFixed(1)} pts` : 'N/A'}</div>
+            <div class="text-[10.5px] font-mono text-emerald-900/80 mt-0.5">${dA.eff === null ? 'N/A' : dA.eff.toFixed(1) + '%'} &rarr; ${dB.eff === null ? 'N/A' : dB.eff.toFixed(1) + '%'}</div>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800">Fuel &amp; Diluent Heat</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${dFuel >= 0 ? '+' : ''}${dFuel.toFixed(2)} kg/s (${pct(dA.fuel, dB.fuel)})</div>
+            <div class="text-[10.5px] font-mono text-amber-900/80 mt-0.5">Q<sub>in</sub> ${dB.qInMW - dA.qInMW >= 0 ? '+' : ''}${(dB.qInMW - dA.qInMW).toFixed(1)} MW &middot; T<sub>dil</sub> ${dB.tDil - dA.tDil >= 0 ? '+' : ''}${(dB.tDil - dA.tDil).toFixed(1)} &deg;C</div>
+          </div>
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-indigo-800">Expansion Ratio &amp; Comp.</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">PR ${dPR >= 0 ? '+' : ''}${dPR.toFixed(2)} &middot; Comp ${dB.compMW - dA.compMW >= 0 ? '+' : ''}${(dB.compMW - dA.compMW).toFixed(1)} MW</div>
+            <div class="text-[10.5px] font-mono text-indigo-900/80 mt-0.5">PR ${dA.PR_turb.toFixed(2)}&rarr;${dB.PR_turb.toFixed(2)} &middot; Pin/Pref ${dA.pinRefRatio.toFixed(3)}&rarr;${dB.pinRefRatio.toFixed(3)}</div>
+          </div>
+        `;
+      }
+
+      function updateSandboxBadge() {
+        const fit = computeSandboxFit();
+        const badge = document.getElementById('sandboxStatsBadge');
+        if (!fit) { badge.textContent = 'Correlation: N/A'; return; }
+        badge.textContent = `Pearson r = ${fit.r >= 0 ? '+' : ''}${fit.r.toFixed(3)} · R² = ${fit.r2.toFixed(3)} (n=${fit.n})`;
+      }
+
+      // Master Table Column Definitions
+      const TABLE_COLS = [
+        { key: 'p',           grp: 'core',     head: 'Phase',       sub: '',          align: 'left',  fmt: d => `P${d.p}`, texHead: 'Phase' },
+        { key: 'mode',        grp: 'core',     head: 'Operating Regime', sub: '',     align: 'left',  fmt: d => (d.p === 9 ? 'P9 (ASU Decoupled)' : (d.p === 10 ? 'P10 (Reference Point)' : d.mode)), texHead: 'Operating Mode' },
+        { key: 'fuel',        grp: 'core',     head: 'Fuel',        sub: 'kg/s',      align: 'right', fmt: d => d.fuel.toFixed(3), texHead: 'Fuel (kg/s)' },
+        { key: 'o2',          grp: 'core',     head: 'O₂',          sub: 'kg/s',      align: 'right', fmt: d => d.o2.toFixed(3), texHead: '$\\mathrm{O_2}$ (kg/s)' },
+        { key: 'tin',         grp: 'core',     head: 'Tin',         sub: '°C',        align: 'right', fmt: d => d.tin.toFixed(1), texHead: '$T_{\\text{in}}$ ($^\\circ$C)' },
+        { key: 'texh',        grp: 'core',     head: 'Texh',        sub: '°C',        align: 'right', fmt: d => d.texh.toFixed(1), texHead: '$T_{\\text{exh}}$ ($^\\circ$C)' },
+        { key: 'deltaT',      grp: 'core',     head: 'ΔT',          sub: '°C',        align: 'right', fmt: d => d.deltaT.toFixed(1), texHead: '$\\Delta T$ ($^\\circ$C)' },
+
+        { key: 'grossMW',     grp: 'power',    head: 'Gross',       sub: 'MW',        align: 'right', fmt: d => d.grossMW.toFixed(1), texHead: '$W_{\\text{gross}}$ (MW)' },
+        { key: 'eff',         grp: 'power',    head: 'Eff.',        sub: '%',         align: 'right', fmt: d => (d.eff === null ? '—' : `${d.eff.toFixed(1)}%`), texHead: '$\\eta$ (\\%)' },
+        { key: 'compMW',      grp: 'power',    head: 'Comp.',       sub: 'MW',        align: 'right', fmt: d => d.compMW.toFixed(1), texHead: '$W_{\\text{comp}}$ (MW)' },
+        { key: 'pumpMW',      grp: 'power',    head: 'Pump',        sub: 'MW',        align: 'right', fmt: d => d.pumpMW.toFixed(1), texHead: '$W_{\\text{pump}}$ (MW)' },
+        { key: 'wExpMW',      grp: 'power',    head: 'Wexp',        sub: 'MW',        align: 'right', fmt: d => d.wExpMW.toFixed(1), texHead: '$W_{\\text{exp}}$ (MW)' },
+        { key: 'netOfPumpMW', grp: 'power',    head: 'Net Pump',    sub: 'MW',        align: 'right', fmt: d => d.netOfPumpMW.toFixed(1), texHead: '$W_{\\text{net,p}}$ (MW)' },
+        { key: 'bwrPct',      grp: 'power',    head: 'BWR',         sub: '%',         align: 'right', fmt: d => (d.bwrPct === null ? '—' : `${d.bwrPct.toFixed(1)}%`), texHead: 'BWR (\\%)' },
+
+        { key: 'pin',         grp: 'pressure', head: 'Pin',         sub: 'bar',       align: 'right', fmt: d => d.pin.toFixed(1), texHead: '$P_{\\text{in}}$ (bar)' },
+        { key: 'pinRefRatio', grp: 'pressure', head: 'Pin/Pref',    sub: '300 bar',   align: 'right', fmt: d => d.pinRefRatio.toFixed(3), texHead: '$P_{\\text{in}}/P_{\\text{ref}}$' },
+        { key: 'pexh',        grp: 'pressure', head: 'Pexh',        sub: 'bar',       align: 'right', fmt: d => d.pexh.toFixed(1), texHead: '$P_{\\text{exh}}$ (bar)' },
+        { key: 'PR_turb',     grp: 'pressure', head: 'PR',          sub: 'Pin/Pexh',  align: 'right', fmt: d => d.PR_turb.toFixed(2), texHead: 'PR' },
+        { key: 'dP_pump',     grp: 'pressure', head: 'ΔPp',         sub: 'Pin−80',    align: 'right', fmt: d => d.dP_pump.toFixed(1), texHead: '$\\Delta P_p$ (bar)' },
+        { key: 'dP_comp',     grp: 'pressure', head: 'ΔPc',         sub: '80−Pexh',   align: 'right', fmt: d => d.dP_comp.toFixed(1), texHead: '$\\Delta P_c$ (bar)' },
+        { key: 'PR_comp',     grp: 'pressure', head: 'PRc',         sub: '80/Pexh',   align: 'right', fmt: d => d.PR_comp.toFixed(2), texHead: '$\\text{PR}_c$' },
+
+        { key: 'exhFlow',     grp: 'flow',     head: 'Exh. Flow',   sub: 'kg/s',      align: 'right', fmt: d => d.exhFlow.toFixed(1), texHead: '$\\dot{m}_{\\text{exh}}$ (kg/s)' },
+        { key: 'hpFlow',      grp: 'flow',     head: 'HP CO₂',      sub: 'kg/s',      align: 'right', fmt: d => d.hpFlow.toFixed(1), texHead: '$\\dot{m}_{\\text{HP}}$ (kg/s)' },
+        { key: 'extraction',  grp: 'flow',     head: 'Loop Bleed',  sub: 'kg/s',      align: 'right', fmt: d => d.extraction.toFixed(2), texHead: 'Bleed (kg/s)' },
+
+        { key: 'tDil',        grp: 'model',    head: 'Tdil',        sub: '°C',        align: 'right', fmt: d => d.tDil.toFixed(1), texHead: '$T_{\\text{dil}}$ ($^\\circ$C)' },
+        { key: 'qInMW',       grp: 'model',    head: 'Qin',         sub: 'MW',        align: 'right', fmt: d => d.qInMW.toFixed(1), texHead: '$Q_{\\text{in}}$ (MW)' },
+        { key: 'coolFlow',    grp: 'model',    head: 'Coolant',     sub: 'kg/s',      align: 'right', fmt: d => d.coolFlow.toFixed(1), texHead: '$\\dot{m}_{\\text{cool}}$ (kg/s)' },
+        { key: 'wFuelCompMW', grp: 'model',    head: 'Fuel Comp.',  sub: 'MW',        align: 'right', fmt: d => d.wFuelCompMW.toFixed(2), texHead: '$W_{\\text{fc}}$ (MW)' },
+        { key: 'pMax',        grp: 'model',    head: 'Pmax',        sub: 'bar',       align: 'right', fmt: d => d.pMax.toFixed(1), texHead: '$P_{\\max}$ (bar)' }
+      ];
+
+      function getActiveTableCols() {
+        return TABLE_COLS.filter(c => state.colGroups[c.grp]);
+      }
+
+      function renderMasterTable() {
+        const cols = getActiveTableCols();
+        const grpBg = { core: 'bg-slate-100', power: 'bg-blue-50/70 text-blue-950', pressure: 'bg-indigo-50/70 text-indigo-950', flow: 'bg-teal-50/70 text-teal-950', model: 'bg-amber-50/70 text-amber-950' };
+
+        document.getElementById('masterThead').innerHTML = `<tr>${cols.map(c => `
+          <th class="py-2 px-2 whitespace-nowrap ${c.align === 'right' ? 'text-right' : 'text-left'} ${grpBg[c.grp] || 'bg-slate-100'}">
+            <div class="font-bold font-sans">${c.head}</div>
+            ${c.sub ? `<div class="text-[9.5px] font-normal text-slate-500">${c.sub}</div>` : ''}
+          </th>
+        `).join('')}</tr>`;
+
+        const activeP = getActiveP();
+        document.getElementById('masterTbody').innerHTML = DATA.map(d => {
+          const rowBg = activeP === d.p
+            ? 'bg-blue-100/80'
+            : (d.p === 10 ? 'bg-sky-50/70' : (d.p === 9 ? 'bg-amber-50/60' : 'hover:bg-slate-50'));
+          return `<tr data-rowp="${d.p}" class="${rowBg} cursor-pointer transition">${cols.map(c => `
+            <td class="py-1.5 px-2 whitespace-nowrap ${c.align === 'right' ? 'text-right' : 'text-left font-sans'} ${c.key === 'p' ? 'font-bold font-mono text-slate-900' : ''}">
+              ${c.fmt(d)}
+            </td>
+          `).join('')}</tr>`;
+        }).join('');
+
+        document.querySelectorAll('#masterTbody tr').forEach(tr => {
+          tr.addEventListener('click', () => togglePinPhase(Number(tr.dataset.rowp)));
+        });
+
+        document.getElementById('latexPreview').textContent = generateLatexBooktabs();
+      }
+
+      function generateCSVString() {
+        const cols = getActiveTableCols();
+        const header = cols.map(c => `"${c.head}${c.sub ? ' (' + c.sub + ')' : ''}"`).join(',');
+        const lines = DATA.map(d => cols.map(c => {
+          const raw = c.key === 'p' ? `P${d.p}` : (d[c.key] === null ? '' : d[c.key]);
+          return typeof raw === 'string' && raw.includes(',') ? `"${raw}"` : raw;
+        }).join(','));
+        return [header, ...lines].join('\n');
+      }
+
+      function generateLatexBooktabs() {
+        const cols = getActiveTableCols();
+        const spec = cols.map(c => (c.align === 'right' ? 'r' : 'l')).join('');
+        const escTex = s => String(s).replace(/%/g, '\\%').replace(/—/g, '--').replace(/–/g, '--');
+        const headRow = cols.map(c => c.texHead).join(' & ') + ' \\\\';
+        const bodyRows = DATA.map(d => {
+          const line = cols.map(c => escTex(c.fmt(d))).join(' & ') + ' \\\\';
+          return d.p === 9 ? `${line}\n    \\addlinespace[2pt]` : line;
+        });
+        return [
+          '% Requires \\usepackage{booktabs} in preamble',
+          '\\begin{table*}[htbp]',
+          '  \\centering',
+          '  \\caption{Supercritical $\\mathrm{CO_2}$ oxy-fuel turbine startup trajectory (P0--P10), verified 80.0 bar / 15 $^\\circ$C 3-stage pump boundary, and ASU integration reference point.}',
+          '  \\label{tab:sco2_startup_master}',
+          '  \\footnotesize',
+          `  \\begin{tabular}{${spec}}`,
+          '    \\toprule',
+          `    ${headRow}`,
+          '    \\midrule',
+          ...bodyRows.map(r => `    ${r}`),
+          '    \\bottomrule',
+          '  \\end{tabular}',
+          '\\end{table*}'
+        ].join('\n');
+      }
+
+      // Safe iframe-compatible clipboard helper using document.execCommand('copy')
+      function copyToClipboard(text, okMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(okMsg);
+        } catch (err) {
+          console.error('Copy error:', err);
+          showToast('Copy failed — use Download button');
+        }
+      }
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${filename}`);
+      }
+
+      // =========================================================================
+      // 10. PHASE SCRUBBER & LIVE TELEMETRY
+      // =========================================================================
+      function renderPhaseScrubber() {
+        const bar = document.getElementById('phaseScrubber');
+        bar.innerHTML = '';
+        const groups = [
+          { ps: [0],             pill: 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200',    wrap: 'bg-slate-50 border-slate-200' },
+          { ps: [1],             pill: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100', wrap: 'bg-indigo-50/40 border-indigo-200/70' },
+          { ps: [2,3,4,5,6,7,8], pill: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100',        wrap: 'bg-slate-100/80 border-slate-200' },
+          { ps: [9],             pill: 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100',     wrap: 'bg-amber-50/60 border-amber-200' },
+          { ps: [10],            pill: 'bg-sky-50 text-sky-900 border-sky-300 hover:bg-sky-100',             wrap: 'bg-sky-50/60 border-sky-200' }
+        ];
+        groups.forEach((grp, gIdx) => {
+          const w = document.createElement('div');
+          w.className = `inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg border ${grp.wrap}`;
+          grp.ps.forEach(p => {
+            const d = DATA[p], isPinned = state.pinnedP === p;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = isPinned
+              ? 'px-2 py-0.5 rounded-md text-[11px] font-bold font-mono bg-blue-600 text-white border border-blue-700 shadow-xs cursor-pointer transition'
+              : `px-2 py-0.5 rounded-md text-[11px] font-semibold font-mono border cursor-pointer transition ${grp.pill}`;
+            const tag = p === 1 ? ' FSNL' : (p === 9 ? ' (ASU Decoupled)' : (p === 10 ? ' (Reference Point)' : ''));
+            btn.textContent = `P${p}${tag}`;
+            btn.title = `P${p} · ${d.mode}`;
+            btn.addEventListener('click', () => togglePinPhase(p));
+            w.appendChild(btn);
+          });
+          bar.appendChild(w);
+          if (gIdx === 3) {
+            const sep = document.createElement('span');
+            sep.className = 'text-sky-600 font-bold text-xs px-0.5 select-none';
+            sep.textContent = '→';
+            bar.appendChild(sep);
+          }
+        });
+        document.getElementById('btnClearPin').classList.toggle('hidden', state.pinnedP === null);
+      }
+
+      function togglePinPhase(p) {
+        state.pinnedP = state.pinnedP === p ? null : p;
+        renderPhaseScrubber();
+        syncActivePhaseUI();
+      }
+
+      function syncActivePhaseUI() {
+        updateTelemetry();
+        if (state.activeTab === 'tab3') renderMasterTable();
+        if (charts.C2A) charts.C2A.draw();
+      }
+
+      function updateTelemetry() {
+        const activeP = getActiveP();
+        const d = DATA[activeP !== null ? activeP : 10];
+        const badgeStyles = {
+          'P0': 'bg-slate-200 text-slate-800 border-slate-300',
+          'P1': 'bg-indigo-100 text-indigo-900 border-indigo-300',
+          'P2-P8': 'bg-slate-200 text-slate-900 border-slate-300',
+          'P9': 'bg-amber-100 text-amber-900 border-amber-300',
+          'P10': 'bg-sky-100 text-sky-900 border-sky-300'
+        };
+        const badge = document.getElementById('telemetryBadge');
+        badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold border ${badgeStyles[d.regime]}`;
+        badge.textContent = d.p === 9 ? 'P9 (ASU Decoupled)' : (d.p === 10 ? 'P10 (Reference Point)' : `P${d.p} · ${d.mode}`);
+        document.getElementById('telemetryNote').textContent = state.hoveredP !== null
+          ? 'Live hover preview' : (state.pinnedP !== null ? 'Pinned across studio' : 'Showing P10 (Reference Point)');
+
+        const tiles = [
+          { k: 'Gross / Eff.',   v: `${d.grossMW.toFixed(1)} MW · ${d.eff === null ? 'N/A' : d.eff.toFixed(1) + '%'}`, sub: `Net Pump: ${d.netOfPumpMW.toFixed(1)} MW`, accent: 'text-blue-700' },
+          { k: 'Fuel / Qin',     v: `${d.fuel.toFixed(3)} kg/s`,                                                       sub: `Qin: ${d.qInMW.toFixed(1)} MW (LHV)`,     accent: 'text-amber-800' },
+          { k: 'Tin / Tdil',     v: `${d.tin.toFixed(1)} / ${d.tDil.toFixed(1)} °C`,                                   sub: `Texh: ${d.texh.toFixed(1)} · ΔT ${d.deltaT.toFixed(1)}`, accent: 'text-red-700' },
+          { k: 'Pin / Pmax',     v: `${d.pin.toFixed(1)} / ${d.pMax.toFixed(1)} bar`,                                  sub: `Pin/Pref: ${d.pinRefRatio.toFixed(3)}`,    accent: 'text-blue-900' },
+          { k: 'PR / PRc',       v: `${d.PR_turb.toFixed(2)} / ${d.PR_comp.toFixed(2)}`,                               sub: `Pexh: ${d.pexh.toFixed(1)} bar`,           accent: 'text-indigo-700' },
+          { k: 'Comp / Pump',    v: `${d.compMW.toFixed(1)} / ${d.pumpMW.toFixed(1)} MW`,                              sub: `Fuel Comp: ${d.wFuelCompMW.toFixed(2)} MW`, accent: 'text-teal-700' },
+          { k: 'Wexp / BWR',     v: `${d.wExpMW.toFixed(1)} MW`,                                                       sub: d.bwrPct ? `BWR: ${d.bwrPct.toFixed(1)}%` : 'BWR: —', accent: 'text-rose-700' },
+          { k: 'Loop Bleed',     v: `${d.extraction.toFixed(2)} kg/s`,                                                 sub: `Coolant: ${d.coolFlow.toFixed(1)} kg/s`,   accent: 'text-slate-800' }
+        ];
+
+        document.getElementById('telemetryGrid').innerHTML = tiles.map(t => `
+          <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5">
+            <div class="text-[10px] font-sans font-semibold uppercase tracking-wide text-slate-500">${t.k}</div>
+            <div class="text-xs sm:text-[13px] font-bold ${t.accent} mt-0.5 truncate">${t.v}</div>
+            <div class="text-[10px] font-sans text-slate-500 truncate">${t.sub}</div>
+          </div>
+        `).join('');
+      }
+
+      // =========================================================================
+      // 11. VERIFIED NON-BLANK 300-DPI PNG & DIRECT VECTOR SVG EXPORT ENGINE
+      // =========================================================================
+      function getActiveExportPlan() {
+        if (state.activeTab === 'tab2') {
+          const xM = VAR_MAP[state.sandboxX], yM = VAR_MAP[state.sandboxY];
+          return {
+            keys: ['C2A'], mode: 'single', tag: `C2A_${yM.key}_vs_${xM.key}`,
+            title: `C2A. ${yM.label} vs. ${xM.label}`,
+            sub: document.getElementById('sandboxStatsBadge').textContent || 'Custom XY Cross-Plot Sandbox'
+          };
+        }
+        const pairTag = `P${state.phaseA}_to_P${state.phaseB}`;
+        if (state.tab1Layout === 'c1a') {
+          return {
+            keys: ['C1A'], mode: 'single', tag: `C1A_Impact_${pairTag}`,
+            title: `C1A. Phase Impact: ${phaseShortTag(state.phaseA)} → ${phaseShortTag(state.phaseB)}`,
+            sub: 'Diverging percentage and absolute deltas across core power, thermal, pressure, compression & bleed metrics.'
+          };
+        }
+        if (state.tab1Layout === 'c1b') {
+          return {
+            keys: ['C1B'], mode: 'single', tag: 'C1B_Milestone_Radar',
+            title: 'C1B. Multi-Metric Milestone Fingerprint (% of Peak)',
+            sub: 'Normalized comparison of P1 (FSNL), P5 (68.6% Ramp Knee), P9 (ASU Decoupled) & P10 (Reference Point).'
+          };
+        }
+        return {
+          keys: ['C1A', 'C1B'], mode: 'side', tag: `C1_Comparison_${pairTag}_Radar`,
+          title: `C1. Phase Impact (${phaseShortTag(state.phaseA)} → ${phaseShortTag(state.phaseB)}) & Milestone Fingerprint`,
+          sub: 'Side-by-side phase-delta quantification and normalized 6-axis milestone profile.'
+        };
+      }
+
+      function wrapText(ctx, text, maxW) {
+        const words = text.split(/\s+/), lines = [];
+        let cur = '';
+        words.forEach(w => {
+          const test = cur ? `${cur} ${w}` : w;
+          if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+          else cur = test;
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function computeExportLayout(preset, mCtx) {
+        const W = preset.width, H = preset.height, sf = preset.scale;
+        const padX = Math.round(28 * sf), padTop = Math.round(18 * sf);
+        const contentW = W - padX * 2, jc = state.journalClean;
+
+        let topY = padTop, header = null;
+        if (!jc) {
+          header = { titleY: topY, subY: topY + Math.round(21 * sf), ruleY: topY + Math.round(37 * sf) };
+          topY += Math.round(46 * sf);
+        }
+
+        let takeawayLines = [], takeawayH = 0;
+        if (!jc) {
+          const raw = (state.takeaways[state.activeTab] || '').trim();
+          if (raw) {
+            mCtx.font = `500 ${(9.5 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            takeawayLines = wrapText(mCtx, raw, contentW - 24 * sf);
+            takeawayH = Math.round((14 + takeawayLines.length * 13.5 + 8) * sf);
+          }
+        }
+        const bottomPad = Math.round(14 * sf);
+        const reservedBottom = (takeawayH > 0 ? takeawayH + Math.round(10 * sf) : 0) + bottomPad;
+        const availH = Math.max(240, H - topY - reservedBottom);
+        return { W, H, sf, padX, contentW, topY, availH, header, takeawayLines, takeawayH, bottomPad, jc };
+      }
+
+      function mountOffscreenCanvas(host, w, h) {
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h; cv.style.width = `${w}px`; cv.style.height = `${h}px`;
+        host.appendChild(cv);
+        return cv;
+      }
+
+      function buildExportSlots(plan, padX, topY, contentW, availH, sf) {
+        if (plan.mode === 'single') return [{ key: plan.keys[0], x: padX, y: topY, w: contentW, h: availH }];
+        const gap = Math.round(22 * sf);
+        const wL = Math.floor((contentW - gap) * 0.58);
+        const wR = contentW - gap - wL;
+        return [
+          { key: plan.keys[0], x: padX, y: topY, w: wL, h: availH },
+          { key: plan.keys[1], x: padX + wL + gap, y: topY, w: wR, h: availH }
+        ];
+      }
+
+      function drawCalloutsOnCanvas(ctx, chartKey, offChart, ox, oy, drawW, drawH, sf) {
+        if (chartKey !== 'C2A') return;
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          const anchor = getCalloutAnchor(c, offChart);
+          if (!anchor) return;
+          const ax = ox + anchor.x, ay = oy + anchor.y;
+          ctx.save();
+          ctx.font = `700 ${(9.8 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+          const tW = ctx.measureText(c.title).width;
+          ctx.font = `500 ${(9 * sf).toFixed(1)}px "JetBrains Mono", monospace`;
+          const dW = ctx.measureText(c.detail).width;
+          const bw = Math.max(tW, dW) + 18 * sf, bh = 32 * sf;
+          const bx = ox + Math.max(4 * sf, Math.min(c.x * drawW, drawW - bw - 4 * sf));
+          const by = oy + Math.max(4 * sf, Math.min(c.y * drawH, drawH - bh - 4 * sf));
+          const cx = Math.max(bx + 6 * sf, Math.min(ax, bx + bw - 6 * sf));
+          const cy = Math.max(by + 4 * sf, Math.min(ay, by + bh - 4 * sf));
+          ctx.beginPath(); ctx.strokeStyle = c.accent; ctx.lineWidth = 1.6 * sf;
+          ctx.setLineDash([4 * sf, 3 * sf]); ctx.moveTo(cx, cy); ctx.lineTo(ax, ay); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.fillStyle = c.accent; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5 * sf;
+          ctx.arc(ax, ay, 4 * sf, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1 * sf;
+          drawRoundRect(ctx, bx, by, bw, bh, 6 * sf); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = c.accent;
+          drawRoundRect(ctx, bx, by, 3.5 * sf, bh, { tl: 6 * sf, bl: 6 * sf, tr: 0, br: 0 }); ctx.fill();
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.fillStyle = '#0f172a'; ctx.font = `700 ${(9.8 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+          ctx.fillText(c.title, bx + 9 * sf, by + 5.5 * sf);
+          ctx.fillStyle = '#475569'; ctx.font = `500 ${(9 * sf).toFixed(1)}px "JetBrains Mono", monospace`;
+          ctx.fillText(c.detail, bx + 9 * sf, by + 18 * sf);
+          ctx.restore();
+        });
+      }
+
+      function appendCalloutsToSvg(out, mCtx, chartKey, offChart, drawW, drawH, sf, f, esc) {
+        if (chartKey !== 'C2A') return;
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          const anchor = getCalloutAnchor(c, offChart);
+          if (!anchor) return;
+          mCtx.font = `700 ${(9.8 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+          const tW = mCtx.measureText(c.title).width;
+          mCtx.font = `500 ${(9 * sf).toFixed(1)}px "JetBrains Mono", monospace`;
+          const dW = mCtx.measureText(c.detail).width;
+          const bw = Math.max(tW, dW) + 18 * sf, bh = 32 * sf;
+          const bx = Math.max(4 * sf, Math.min(c.x * drawW, drawW - bw - 4 * sf));
+          const by = Math.max(4 * sf, Math.min(c.y * drawH, drawH - bh - 4 * sf));
+          const cx = Math.max(bx + 6 * sf, Math.min(anchor.x, bx + bw - 6 * sf));
+          const cy = Math.max(by + 4 * sf, Math.min(anchor.y, by + bh - 4 * sf));
+          out.push(`<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(anchor.x)}" y2="${f(anchor.y)}" stroke="${c.accent}" stroke-width="${f(1.6 * sf)}" stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"/>`);
+          out.push(`<circle cx="${f(anchor.x)}" cy="${f(anchor.y)}" r="${f(4 * sf)}" fill="${c.accent}" stroke="#ffffff" stroke-width="${f(1.5 * sf)}"/>`);
+          out.push(`<rect x="${f(bx)}" y="${f(by)}" width="${f(bw)}" height="${f(bh)}" rx="${f(6 * sf)}" fill="#ffffff" stroke="#cbd5e1" stroke-width="${f(1 * sf)}"/>`);
+          out.push(`<rect x="${f(bx)}" y="${f(by)}" width="${f(3.5 * sf)}" height="${f(bh)}" rx="${f(2 * sf)}" fill="${c.accent}"/>`);
+          out.push(`<text x="${f(bx + 9 * sf)}" y="${f(by + 14 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf)}" font-weight="700" fill="#0f172a">${esc(c.title)}</text>`);
+          out.push(`<text x="${f(bx + 9 * sf)}" y="${f(by + 26 * sf)}" font-family="JetBrains Mono, monospace" font-size="${f(9 * sf)}" font-weight="500" fill="#475569">${esc(c.detail)}</text>`);
+        });
+      }
+
+      function exportPNG() {
+        if (state.activeTab === 'tab3') {
+          showToast('Switch to Tab 1 or Tab 2 to export chart PNG (use CSV/LaTeX on Tab 3)');
+          return;
+        }
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(host);
+        const tempCharts = [];
+
+        try {
+          const preset = EXPORT_PRESETS[state.exportPreset] || EXPORT_PRESETS['thesis-4x3'];
+          const plan = getActiveExportPlan();
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = preset.width; outCanvas.height = preset.height;
+          const ctx = outCanvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, preset.width, preset.height);
+
+          const layout = computeExportLayout(preset, ctx);
+          const { W, H, sf, padX, contentW, topY, availH, header, takeawayLines, takeawayH, bottomPad, jc } = layout;
+
+          if (!jc && header) {
+            ctx.fillStyle = '#059669'; ctx.fillRect(0, 0, W, Math.round(4 * sf));
+            ctx.fillStyle = '#0f172a'; ctx.font = `700 ${(15 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            ctx.fillText(plan.title, padX, header.titleY);
+            ctx.fillStyle = '#475569'; ctx.font = `400 ${(9.5 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.fillText(plan.sub, padX, header.subY);
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1 * sf;
+            ctx.beginPath(); ctx.moveTo(padX, header.ruleY); ctx.lineTo(W - padX, header.ruleY); ctx.stroke();
+          }
+
+          const slots = buildExportSlots(plan, padX, topY, contentW, availH, sf);
+          slots.forEach(s => {
+            const cv = mountOffscreenCanvas(host, s.w, s.h);
+            const ch = new Chart(cv.getContext('2d'), CONFIG_BUILDERS[s.key](sf, true));
+            ch.update('none'); ch.draw();
+            tempCharts.push(ch);
+            ctx.drawImage(cv, s.x, s.y, s.w, s.h);
+            drawCalloutsOnCanvas(ctx, s.key, ch, s.x, s.y, s.w, s.h, sf);
+          });
+
+          if (!jc && takeawayLines.length > 0) {
+            const boxY = H - bottomPad - takeawayH;
+            ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1 * sf;
+            drawRoundRect(ctx, padX, boxY, contentW, takeawayH, 6 * sf); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#059669'; drawRoundRect(ctx, padX, boxY, 3.5 * sf, takeawayH, { tl: 6 * sf, bl: 6 * sf, tr: 0, br: 0 }); ctx.fill();
+            ctx.fillStyle = '#0f172a'; ctx.font = `500 ${(9.5 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            takeawayLines.forEach((line, i) => ctx.fillText(line, padX + 12 * sf, boxY + (8 + i * 13.5) * sf));
+          }
+
+          const fname = `sCO2_Studio3_${plan.tag}_${jc ? 'JournalClean' : 'ThesisSlide'}_${preset.tag}.png`;
+          const a = document.createElement('a');
+          a.download = fname; a.href = outCanvas.toDataURL('image/png', 1.0);
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          showToast(`Exported ${fname}`);
+        } catch (err) {
+          console.error('PNG export error:', err);
+          showToast('PNG export failed — see console');
+        } finally {
+          tempCharts.forEach(c => { try { c.destroy(); } catch (_) {} });
+          if (host.parentNode) host.parentNode.removeChild(host);
+        }
+      }
+
+      // Direct Programmatic Vector SVG Serializer (Horizontal Diverging Bar, Radar & Scatter)
+      function serializeChartSVG(out, mCtx, ch, chartKey, ox, oy, w, h, sf, f, esc) {
+        const th = getTheme(), fb = th.fontBump, opts = ch.options;
+        out.push(`<g transform="translate(${ox} ${oy})">`);
+
+        // --- RADAR SVG (C1B) ---
+        if (chartKey === 'C1B') {
+          const rS = ch.scales.r;
+          if (rS) {
+            const cx = rS.xCenter, cy = rS.yCenter, nAx = RADAR_AXES.length;
+            // Legend
+            if (opts.plugins.legend && opts.plugins.legend.display && ch.data.datasets.length > 0) {
+              let lx = 12 * sf, ly = 13 * sf;
+              const lf = 9.6 * sf * fb;
+              mCtx.font = `500 ${lf.toFixed(1)}px Inter, system-ui, sans-serif`;
+              ch.data.datasets.forEach(ds => {
+                const iw = mCtx.measureText(ds.label).width + 24 * sf;
+                if (lx > 12 * sf && lx + iw > w - 10 * sf) { lx = 12 * sf; ly += 14 * sf; }
+                out.push(`<line x1="${f(lx)}" y1="${f(ly)}" x2="${f(lx + 12 * sf)}" y2="${f(ly)}" stroke="${ds.borderColor}" stroke-width="${f(2.2 * sf)}"${ds.borderDash ? ` stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"` : ''}/>`);
+                out.push(`<text x="${f(lx + 15 * sf)}" y="${f(ly + lf * 0.34)}" font-family="Inter, system-ui, sans-serif" font-size="${f(lf)}" font-weight="500" fill="#0f172a">${esc(ds.label)}</text>`);
+                lx += iw;
+              });
+            }
+            // Concentric webs (25, 50, 75, 100)
+            [25, 50, 75, 100].forEach(val => {
+              const pts = [];
+              for (let i = 0; i < nAx; i++) {
+                const pt = rS.getPointPositionForValue(i, val);
+                pts.push(`${f(pt.x)},${f(pt.y)}`);
+              }
+              out.push(`<polygon points="${pts.join(' ')}" fill="none" stroke="${th.grid}" stroke-width="${f(1 * sf)}"/>`);
+              const tPt = rS.getPointPositionForValue(0, val);
+              out.push(`<text x="${f(tPt.x + 3 * sf)}" y="${f(tPt.y - 2 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(8.5 * sf * fb)}" fill="#64748b">${val}%</text>`);
+            });
+            // Radial spokes & axis labels
+            for (let i = 0; i < nAx; i++) {
+              const outer = rS.getPointPositionForValue(i, 100);
+              const lblPt = rS.getPointPositionForValue(i, 114);
+              out.push(`<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(outer.x)}" y2="${f(outer.y)}" stroke="${th.grid}" stroke-width="${f(1 * sf)}"/>`);
+              const dx = lblPt.x - cx;
+              const anchor = Math.abs(dx) < 8 * sf ? 'middle' : (dx > 0 ? 'start' : 'end');
+              out.push(`<text x="${f(lblPt.x)}" y="${f(lblPt.y + 3 * sf)}" text-anchor="${anchor}" font-family="Inter, system-ui, sans-serif" font-size="${f(10 * sf * fb)}" font-weight="700" fill="#0f172a">${esc(RADAR_AXES[i].label)}</text>`);
+            }
+            // Data polygons & vertices
+            ch.data.datasets.forEach(ds => {
+              const pts = ds.data.map((v, i) => rS.getPointPositionForValue(i, v));
+              out.push(`<polygon points="${pts.map(p => `${f(p.x)},${f(p.y)}`).join(' ')}" fill="${ds.backgroundColor}" stroke="${ds.borderColor}" stroke-width="${f(ds.borderWidth)}"${ds.borderDash ? ` stroke-dasharray="${f(5 * sf)} ${f(3 * sf)}"` : ''}/>`);
+              pts.forEach(p => out.push(`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(ds.pointRadius || 4 * sf)}" fill="${ds.borderColor}" stroke="#ffffff" stroke-width="${f(1.4 * sf)}"/>`));
+            });
+          }
+          out.push(`</g>`);
+          return;
+        }
+
+        const { chartArea, scales } = ch;
+        if (!chartArea || !scales.x || !scales.y) { out.push(`</g>`); return; }
+        const xS = scales.x, yS = scales.y;
+
+        // --- HORIZONTAL DIVERGING BAR SVG (C1A) ---
+        if (chartKey === 'C1A') {
+          xS.ticks.forEach(tk => {
+            const px = xS.getPixelForValue(tk.value);
+            const isZ = tk.value === 0;
+            out.push(`<line x1="${f(px)}" y1="${f(chartArea.top)}" x2="${f(px)}" y2="${f(chartArea.bottom)}" stroke="${isZ ? th.zeroGrid : th.grid}" stroke-width="${f((isZ ? 1.6 : 1) * sf)}"/>`);
+          });
+          const ds = ch.data.datasets[0], meta = ch.getDatasetMeta(0);
+          meta.data.forEach((bar, i) => {
+            const p = bar.getProps(['x', 'y', 'base', 'height'], true);
+            const left = Math.min(p.x, p.base), bw = Math.abs(p.x - p.base);
+            if (bw < 0.2) return;
+            const fill = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[i] : ds.backgroundColor;
+            out.push(`<rect x="${f(left)}" y="${f(p.y - p.height / 2)}" width="${f(bw)}" height="${f(p.height)}" rx="${f(2.5 * sf)}" fill="${fill}"/>`);
+          });
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.bottom)}" x2="${f(chartArea.right)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.top)}" x2="${f(chartArea.left)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+          if (th.plotBox) out.push(`<rect x="${f(chartArea.left)}" y="${f(chartArea.top)}" width="${f(chartArea.right - chartArea.left)}" height="${f(chartArea.bottom - chartArea.top)}" fill="none" stroke="#000000" stroke-width="${f(1.2 * sf)}"/>`);
+
+          xS.ticks.forEach(tk => {
+            const px = xS.getPixelForValue(tk.value);
+            const lbl = `${tk.value > 0 ? '+' : ''}${tk.value}%`;
+            out.push(`<line x1="${f(px)}" y1="${f(chartArea.bottom)}" x2="${f(px)}" y2="${f(chartArea.bottom + 5 * sf)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<text x="${f(px)}" y="${f(chartArea.bottom + 15.5 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf * fb)}" fill="#0f172a">${esc(lbl)}</text>`);
+          });
+          ch.data.labels.forEach((lbl, i) => {
+            const py = yS.getPixelForValue(i);
+            out.push(`<text x="${f(chartArea.left - 8 * sf)}" y="${f(py + 3.5 * sf)}" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf * fb)}" font-weight="600" fill="#0f172a">${esc(lbl)}</text>`);
+          });
+          const lxMid = (chartArea.left + chartArea.right) / 2;
+          out.push(`<text x="${f(lxMid)}" y="${f(h - 4 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.2 * sf * fb)}" font-weight="700" fill="${th.axisTitle}">${esc(opts.scales.x.title.text)}</text>`);
+
+          (ch.$resolvedLabels || []).forEach(lbl => {
+            const anch = lbl.align === 'right' ? 'end' : (lbl.align === 'left' ? 'start' : 'middle');
+            if (lbl.halo) out.push(`<text x="${f(lbl.x)}" y="${f(lbl.y + lbl.fontSize * 0.35)}" text-anchor="${anch}" font-family="JetBrains Mono, monospace" font-size="${f(lbl.fontSize)}" font-weight="600" fill="none" stroke="#ffffff" stroke-width="${f(3 * sf)}" stroke-linejoin="round">${esc(lbl.text)}</text>`);
+            out.push(`<text x="${f(lbl.x)}" y="${f(lbl.y + lbl.fontSize * 0.35)}" text-anchor="${anch}" font-family="JetBrains Mono, monospace" font-size="${f(lbl.fontSize)}" font-weight="600" fill="${lbl.color}">${esc(lbl.text)}</text>`);
+          });
+          out.push(`</g>`);
+          return;
+        }
+
+        // --- SCATTER SANDBOX SVG (C2A) ---
+        yS.ticks.forEach(tk => {
+          const py = yS.getPixelForValue(tk.value);
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(py)}" x2="${f(chartArea.right)}" y2="${f(py)}" stroke="${th.grid}" stroke-width="${f(1 * sf)}"/>`);
+        });
+        xS.ticks.forEach(tk => {
+          const px = xS.getPixelForValue(tk.value);
+          out.push(`<line x1="${f(px)}" y1="${f(chartArea.top)}" x2="${f(px)}" y2="${f(chartArea.bottom)}" stroke="${th.grid}" stroke-width="${f(1 * sf)}"/>`);
+        });
+
+        if (opts.plugins.legend && opts.plugins.legend.display && ch.data.datasets.length > 0) {
+          let lx = chartArea.left, ly = 13 * sf;
+          const lf = 10.2 * sf * fb;
+          mCtx.font = `500 ${lf.toFixed(1)}px Inter, system-ui, sans-serif`;
+          ch.data.datasets.forEach(ds => {
+            const iw = mCtx.measureText(ds.label).width + 26 * sf;
+            if (lx > chartArea.left && lx + iw > chartArea.right) { lx = chartArea.left; ly += 14 * sf; }
+            out.push(`<line x1="${f(lx)}" y1="${f(ly)}" x2="${f(lx + 12 * sf)}" y2="${f(ly)}" stroke="${ds.borderColor}" stroke-width="${f(2.1 * sf)}"${ds.borderDash ? ` stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"` : ''}/>`);
+            out.push(`<text x="${f(lx + 16 * sf)}" y="${f(ly + lf * 0.34)}" font-family="Inter, system-ui, sans-serif" font-size="${f(lf)}" font-weight="500" fill="#0f172a">${esc(ds.label)}</text>`);
+            lx += iw;
+          });
+        }
+
+        ch.data.datasets.forEach((ds, dsIdx) => {
+          const pts = ch.getDatasetMeta(dsIdx).data;
+          for (let i = 1; i < pts.length; i++) {
+            const rawB = ds.data[i];
+            const isD = !!ds.borderDash || (rawB && rawB.p === 10);
+            out.push(`<line x1="${f(pts[i - 1].x)}" y1="${f(pts[i - 1].y)}" x2="${f(pts[i].x)}" y2="${f(pts[i].y)}" stroke="${ds.borderColor}" stroke-width="${f(ds.borderWidth)}"${isD ? ` stroke-dasharray="${f(5.5 * sf)} ${f(4 * sf)}"` : ''}/>`);
+          }
+          if (ds._seriesKey === 'traj' && opts.plugins.sandboxDecor && opts.plugins.sandboxDecor.showArrows) {
+            const pd = opts.plugins.sandboxDecor.pointsData || [];
+            const i9 = pd.findIndex(d => d.p === 9), i10 = pd.findIndex(d => d.p === 10);
+            if (i9 !== -1 && i10 !== -1 && pts[i9] && pts[i10]) {
+              const p9 = pts[i9], p10 = pts[i10];
+              if (Math.hypot(p10.x - p9.x, p10.y - p9.y) >= 12 * sf) {
+                const ang = Math.atan2(p10.y - p9.y, p10.x - p9.x), hl = 10 * sf;
+                const tx = p10.x - Math.cos(ang) * (th.ptR * sf + 2.5 * sf), ty = p10.y - Math.sin(ang) * (th.ptR * sf + 2.5 * sf);
+                const x1 = tx - hl * Math.cos(ang - 0.42), y1 = ty - hl * Math.sin(ang - 0.42);
+                const x2 = tx - hl * Math.cos(ang + 0.42), y2 = ty - hl * Math.sin(ang + 0.42);
+                out.push(`<polygon points="${f(tx)},${f(ty)} ${f(x1)},${f(y1)} ${f(x2)},${f(y2)}" fill="${th.divider}"/>`);
+              }
+            }
+          }
+          if (ds.pointRadius !== 0) {
+            pts.forEach((pt, i) => {
+              const fill = Array.isArray(ds.pointBackgroundColor) ? ds.pointBackgroundColor[i] : ds.pointBackgroundColor;
+              out.push(`<circle cx="${f(pt.x)}" cy="${f(pt.y)}" r="${f(ds.pointRadius || 5 * sf)}" fill="${fill}" stroke="#ffffff" stroke-width="${f(1.5 * sf)}"/>`);
+            });
+          }
+        });
+
+        out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.bottom)}" x2="${f(chartArea.right)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+        out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.top)}" x2="${f(chartArea.left)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+        if (th.plotBox) out.push(`<rect x="${f(chartArea.left)}" y="${f(chartArea.top)}" width="${f(chartArea.right - chartArea.left)}" height="${f(chartArea.bottom - chartArea.top)}" fill="none" stroke="#000000" stroke-width="${f(1.2 * sf)}"/>`);
+
+        xS.ticks.forEach(tk => {
+          const px = xS.getPixelForValue(tk.value);
+          out.push(`<line x1="${f(px)}" y1="${f(chartArea.bottom)}" x2="${f(px)}" y2="${f(chartArea.bottom + 5 * sf)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+          out.push(`<text x="${f(px)}" y="${f(chartArea.bottom + 15.5 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf * fb)}" fill="#0f172a">${esc(tk.value)}</text>`);
+        });
+        yS.ticks.forEach(tk => {
+          const py = yS.getPixelForValue(tk.value);
+          out.push(`<line x1="${f(chartArea.left - 5 * sf)}" y1="${f(py)}" x2="${f(chartArea.left)}" y2="${f(py)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+          out.push(`<text x="${f(chartArea.left - 8 * sf)}" y="${f(py + 3.5 * sf)}" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf * fb)}" fill="#0f172a">${esc(tk.value)}</text>`);
+        });
+
+        const lxMid = (chartArea.left + chartArea.right) / 2, lyMid = (chartArea.top + chartArea.bottom) / 2;
+        out.push(`<text x="${f(lxMid)}" y="${f(h - 4 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.6 * sf * fb)}" font-weight="700" fill="${th.axisTitle}">${esc(opts.scales.x.title.text)}</text>`);
+        out.push(`<text x="${f(13 * sf)}" y="${f(lyMid)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.6 * sf * fb)}" font-weight="700" fill="${th.axisTitle}" transform="rotate(-90 ${f(13 * sf)} ${f(lyMid)})">${esc(opts.scales.y.title.text)}</text>`);
+
+        (ch.$resolvedLabels || []).forEach(lbl => {
+          out.push(`<text x="${f(lbl.x)}" y="${f(lbl.y + lbl.fontSize * 0.35)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${f(lbl.fontSize)}" font-weight="600" fill="none" stroke="#ffffff" stroke-width="${f(3 * sf)}" stroke-linejoin="round">${esc(lbl.text)}</text>`);
+          out.push(`<text x="${f(lbl.x)}" y="${f(lbl.y + lbl.fontSize * 0.35)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${f(lbl.fontSize)}" font-weight="600" fill="${lbl.color}">${esc(lbl.text)}</text>`);
+        });
+
+        appendCalloutsToSvg(out, mCtx, chartKey, ch, w, h, sf, f, esc);
+        out.push(`</g>`);
+      }
+
+      function exportSVG() {
+        if (state.activeTab === 'tab3') {
+          showToast('Switch to Tab 1 or Tab 2 to export Vector SVG (use CSV/LaTeX on Tab 3)');
+          return;
+        }
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(host);
+        const tempCharts = [];
+
+        try {
+          const preset = EXPORT_PRESETS[state.exportPreset] || EXPORT_PRESETS['thesis-4x3'];
+          const plan = getActiveExportPlan();
+          const mCtx = document.createElement('canvas').getContext('2d');
+          const layout = computeExportLayout(preset, mCtx);
+          const { W, H, sf, padX, contentW, topY, availH, header, takeawayLines, takeawayH, bottomPad, jc } = layout;
+          const f = n => Number.isFinite(n) ? Number(n.toFixed(2)) : 0;
+          const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          const out = [];
+
+          out.push(`<?xml version="1.0" encoding="UTF-8"?>`);
+          out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+          out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`);
+
+          if (!jc && header) {
+            out.push(`<rect x="0" y="0" width="${W}" height="${f(4 * sf)}" fill="#059669"/>`);
+            out.push(`<text x="${padX}" y="${f(header.titleY + 13 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(15 * sf)}" font-weight="700" fill="#0f172a">${esc(plan.title)}</text>`);
+            out.push(`<text x="${padX}" y="${f(header.subY + 8.5 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.5 * sf)}" fill="#475569">${esc(plan.sub)}</text>`);
+            out.push(`<line x1="${padX}" y1="${header.ruleY}" x2="${W - padX}" y2="${header.ruleY}" stroke="#e2e8f0" stroke-width="${f(1 * sf)}"/>`);
+          }
+
+          const slots = buildExportSlots(plan, padX, topY, contentW, availH, sf);
+          slots.forEach(s => {
+            const cv = mountOffscreenCanvas(host, s.w, s.h);
+            const ch = new Chart(cv.getContext('2d'), CONFIG_BUILDERS[s.key](sf, true));
+            ch.update('none'); ch.draw();
+            tempCharts.push(ch);
+            serializeChartSVG(out, mCtx, ch, s.key, s.x, s.y, s.w, s.h, sf, f, esc);
+          });
+
+          if (!jc && takeawayLines.length > 0) {
+            const boxY = H - bottomPad - takeawayH;
+            out.push(`<rect x="${padX}" y="${boxY}" width="${contentW}" height="${takeawayH}" rx="${f(6 * sf)}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<rect x="${padX}" y="${boxY}" width="${f(3.5 * sf)}" height="${takeawayH}" rx="${f(2 * sf)}" fill="#059669"/>`);
+            takeawayLines.forEach((line, i) => {
+              out.push(`<text x="${f(padX + 12 * sf)}" y="${f(boxY + (16 + i * 13.5) * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.5 * sf)}" font-weight="500" fill="#0f172a">${esc(line)}</text>`);
+            });
+          }
+
+          out.push(`</svg>`);
+
+          const fname = `sCO2_Studio3_${plan.tag}_${jc ? 'JournalClean' : 'ThesisSlide'}_${preset.tag}.svg`;
+          downloadFile(out.join('\n'), fname, 'image/svg+xml;charset=utf-8');
+        } catch (err) {
+          console.error('SVG export error:', err);
+          showToast('SVG export failed — see console');
+        } finally {
+          tempCharts.forEach(c => { try { c.destroy(); } catch (_) {} });
+          if (host.parentNode) host.parentNode.removeChild(host);
+        }
+      }
+
+      // =========================================================================
+      // 12. UI HELPERS & EVENT BINDINGS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2500);
+      }
+
+      function autoResize(el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }
+
+      function syncTakeawayInput() {
+        const wrap = document.getElementById('takeawayWrap');
+        wrap.classList.toggle('hidden', state.activeTab === 'tab3');
+        if (state.activeTab !== 'tab3') {
+          const ta = document.getElementById('takeawayInput');
+          ta.value = state.takeaways[state.activeTab] || '';
+          autoResize(ta);
+        }
+      }
+
+      function populateDropdowns() {
+        const phaseOpts = DATA.map(d => `<option value="${d.p}">${phaseShortTag(d.p)}</option>`).join('');
+        const sA = document.getElementById('selectPhaseA'), sB = document.getElementById('selectPhaseB');
+        sA.innerHTML = phaseOpts; sB.innerHTML = phaseOpts;
+        sA.value = String(state.phaseA); sB.value = String(state.phaseB);
+
+        const varOpts = VARS.map(v => `<option value="${v.key}">${v.label}</option>`).join('');
+        const sX = document.getElementById('selectSandboxX'), sY = document.getElementById('selectSandboxY');
+        sX.innerHTML = varOpts; sY.innerHTML = varOpts;
+        sX.value = state.sandboxX; sY.value = state.sandboxY;
+      }
+
+      function applyTab1Layout() {
+        const l = state.tab1Layout;
+        const wA = document.getElementById('wrap-C1A'), wB = document.getElementById('wrap-C1B');
+        const grid = document.getElementById('gridTab1');
+        wA.classList.toggle('hidden', l === 'c1b');
+        wB.classList.toggle('hidden', l === 'c1a');
+        document.getElementById('phasePairControls').classList.toggle('hidden', l === 'c1b');
+        document.getElementById('deltaBasisWrap').classList.toggle('hidden', l === 'c1b');
+
+        if (l === 'split') {
+          grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-4';
+          wA.className = 'lg:col-span-7 flex flex-col';
+          wB.className = 'lg:col-span-5 flex flex-col';
+        } else {
+          grid.className = 'grid grid-cols-1 gap-4';
+          if (l === 'c1a') wA.className = 'flex flex-col';
+          else wB.className = 'flex flex-col';
+        }
+
+        const cls = l === 'split' ? 'stage-split relative w-full h-[440px] sm:h-[480px]' : 'stage-single relative w-full h-[470px] sm:h-[520px]';
+        document.getElementById('stage-C1A').className = cls;
+        document.getElementById('stage-C1B').className = cls;
+
+        document.querySelectorAll('.t1layout-btn').forEach(b => {
+          const act = b.dataset.t1layout === l;
+          b.className = act
+            ? 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+      }
+
+      function setActiveTab(tab) {
+        if (tab === state.activeTab) return;
+        state.activeTab = tab;
+        state.openDropdown = null;
+        renderAllShowHideMenus();
+
+        ['tab1', 'tab2', 'tab3'].forEach(t => {
+          document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const act = b.dataset.tab === tab;
+          b.className = act
+            ? 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+
+        syncTakeawayInput();
+        if (tab === 'tab3') renderMasterTable();
+        else requestAnimationFrame(rebuildCharts);
+      }
+
+      function setTheme(theme) {
+        state.theme = theme;
+        document.querySelectorAll('.theme-pill').forEach(b => {
+          const act = b.dataset.theme === theme;
+          b.className = act
+            ? 'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+        if (state.activeTab !== 'tab3') rebuildCharts();
+      }
+
+      function setVivaMode(on) {
+        state.vivaMode = on;
+        document.body.classList.toggle('viva-mode', on);
+        if (on) closeDrawer();
+        requestAnimationFrame(() => {
+          Object.values(charts).forEach(ch => { if (ch) ch.resize(); });
+          if (state.activeTab === 'tab2') setTimeout(() => renderStageCallouts('C2A'), 90);
+        });
+      }
+
+      function openDrawer() { document.getElementById('drawerBackdrop').classList.remove('hidden'); document.getElementById('settingsDrawer').classList.remove('translate-x-full'); }
+      function closeDrawer() { document.getElementById('drawerBackdrop').classList.add('hidden'); document.getElementById('settingsDrawer').classList.add('translate-x-full'); }
+
+      function bindEvents() {
+        document.addEventListener('click', () => {
+          if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHideMenus(); }
+        });
+
+        document.getElementById('canvas-C2A').addEventListener('mouseleave', () => {
+          if (state.hoveredP !== null) { state.hoveredP = null; syncActivePhaseUI(); }
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setActiveTab(b.dataset.tab)));
+        document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+
+        // Tab 1 Controls
+        document.querySelectorAll('.t1layout-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            if (b.dataset.t1layout === state.tab1Layout) return;
+            state.tab1Layout = b.dataset.t1layout;
+            applyTab1Layout();
+            requestAnimationFrame(rebuildCharts);
+          });
+        });
+
+        document.getElementById('selectPhaseA').addEventListener('change', e => {
+          state.phaseA = Number(e.target.value);
+          if (state.activeTab === 'tab1') rebuildCharts();
+        });
+        document.getElementById('selectPhaseB').addEventListener('change', e => {
+          state.phaseB = Number(e.target.value);
+          if (state.activeTab === 'tab1') rebuildCharts();
+        });
+        document.getElementById('btnSwapPhases').addEventListener('click', () => {
+          const tmp = state.phaseA; state.phaseA = state.phaseB; state.phaseB = tmp;
+          document.getElementById('selectPhaseA').value = String(state.phaseA);
+          document.getElementById('selectPhaseB').value = String(state.phaseB);
+          if (state.activeTab === 'tab1') rebuildCharts();
+        });
+
+        document.querySelectorAll('.pair-preset').forEach(b => {
+          b.addEventListener('click', () => {
+            const [a, bb] = b.dataset.pair.split(',').map(Number);
+            state.phaseA = a; state.phaseB = bb;
+            document.getElementById('selectPhaseA').value = String(a);
+            document.getElementById('selectPhaseB').value = String(bb);
+            document.querySelectorAll('.pair-preset').forEach(btn => {
+              const act = btn === b;
+              btn.className = act
+                ? 'pair-preset px-2 py-0.5 rounded-md border border-sky-300 bg-sky-50 text-sky-900 font-semibold hover:bg-sky-100 cursor-pointer transition'
+                : 'pair-preset px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition';
+            });
+            if (state.activeTab === 'tab1') rebuildCharts();
+          });
+        });
+
+        document.querySelectorAll('.dbasis-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            if (b.dataset.dbasis === state.deltaBasis) return;
+            state.deltaBasis = b.dataset.dbasis;
+            document.querySelectorAll('.dbasis-btn').forEach(btn => {
+              const act = btn.dataset.dbasis === state.deltaBasis;
+              btn.className = act
+                ? 'dbasis-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+                : 'dbasis-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+            });
+            if (state.activeTab === 'tab1') rebuildCharts();
+          });
+        });
+
+        // Tab 2 Sandbox Controls
+        document.getElementById('selectSandboxX').addEventListener('change', e => { state.sandboxX = e.target.value; rebuildCharts(); });
+        document.getElementById('selectSandboxY').addEventListener('change', e => { state.sandboxY = e.target.value; rebuildCharts(); });
+        document.getElementById('selectFitScope').addEventListener('change', e => { state.fitScope = e.target.value; rebuildCharts(); });
+        document.getElementById('btnSwapXY').addEventListener('click', () => {
+          const tmp = state.sandboxX; state.sandboxX = state.sandboxY; state.sandboxY = tmp;
+          document.getElementById('selectSandboxX').value = state.sandboxX;
+          document.getElementById('selectSandboxY').value = state.sandboxY;
+          rebuildCharts();
+        });
+
+        document.querySelectorAll('.xy-preset').forEach(b => {
+          b.addEventListener('click', () => {
+            const [x, y, sc] = b.dataset.xy.split(',');
+            state.sandboxX = x; state.sandboxY = y; state.fitScope = sc;
+            document.getElementById('selectSandboxX').value = x;
+            document.getElementById('selectSandboxY').value = y;
+            document.getElementById('selectFitScope').value = sc;
+            document.querySelectorAll('.xy-preset').forEach(btn => {
+              const act = btn === b;
+              btn.className = act
+                ? 'xy-preset px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-900 font-semibold hover:bg-blue-100 cursor-pointer transition'
+                : 'xy-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition';
+            });
+            rebuildCharts();
+          });
+        });
+
+        // Tab 3 Table & Export Controls
+        document.querySelectorAll('.colgrp-cb').forEach(cb => {
+          cb.addEventListener('change', () => {
+            state.colGroups[cb.dataset.colgrp] = cb.checked;
+            if (!Object.values(state.colGroups).some(Boolean)) {
+              state.colGroups.core = true;
+              document.querySelector('[data-colgrp="core"]').checked = true;
+            }
+            renderMasterTable();
+          });
+        });
+
+        document.getElementById('btnDownloadCSV').addEventListener('click', () => downloadFile('\uFEFF' + generateCSVString(), 'sCO2_Master_Startup_Dataset.csv', 'text/csv;charset=utf-8;'));
+        document.getElementById('btnCopyCSV').addEventListener('click', () => copyToClipboard(generateCSVString(), 'Copied CSV to clipboard'));
+        document.getElementById('btnCopyLatex').addEventListener('click', () => copyToClipboard(generateLatexBooktabs(), 'Copied LaTeX booktabs table'));
+        document.getElementById('btnDownloadTex').addEventListener('click', () => downloadFile(generateLatexBooktabs(), 'sCO2_Master_Startup_Table.tex', 'application/x-tex;charset=utf-8;'));
+
+        document.getElementById('btnToggleLatexPreview').addEventListener('click', e => {
+          state.latexPreviewOpen = !state.latexPreviewOpen;
+          document.getElementById('latexPreview').classList.toggle('hidden', !state.latexPreviewOpen);
+          e.currentTarget.textContent = state.latexPreviewOpen ? 'Hide Preview' : 'Show Preview';
+        });
+
+        // Drawer Controls: Labels & Callouts
+        document.querySelectorAll('.labelmode-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.labelMode = b.dataset.labelmode;
+            document.querySelectorAll('.labelmode-btn').forEach(btn => {
+              const act = btn.dataset.labelmode === state.labelMode;
+              btn.className = act
+                ? 'labelmode-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+                : 'labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+            });
+            Object.values(charts).forEach(ch => { if (ch) ch.draw(); });
+          });
+        });
+
+        document.getElementById('toggleCallouts').addEventListener('change', e => {
+          state.showCallouts = e.target.checked;
+          if (state.activeTab === 'tab2') renderStageCallouts('C2A');
+        });
+        document.getElementById('btnAddCallout').addEventListener('click', () => {
+          document.getElementById('newCalloutPhase').value = String(state.pinnedP !== null ? state.pinnedP : 10);
+          document.getElementById('addCalloutForm').classList.toggle('hidden');
+        });
+        document.getElementById('btnCancelAddCallout').addEventListener('click', () => document.getElementById('addCalloutForm').classList.add('hidden'));
+        document.getElementById('addCalloutForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const p = Number(document.getElementById('newCalloutPhase').value);
+          const d = DATA[p], xM = VAR_MAP[state.sandboxX], yM = VAR_MAP[state.sandboxY];
+          const xV = d[xM.key] !== null ? (xM.dec > 0 ? d[xM.key].toFixed(xM.dec) : d[xM.key]) : '—';
+          const yV = d[yM.key] !== null ? (yM.dec > 0 ? d[yM.key].toFixed(yM.dec) : d[yM.key]) : '—';
+          state.callouts.push({
+            id: `c${state.nextCalloutId++}`, chartKey: 'C2A', phaseP: p,
+            title: document.getElementById('newCalloutTitle').value.trim() || phaseShortTag(p),
+            detail: document.getElementById('newCalloutDetail').value.trim() || `${xM.short} ${xV} · ${yM.short} ${yV}`,
+            accent: '#0284c7', x: 0.34, y: 0.22
+          });
+          state.showCallouts = true; document.getElementById('toggleCallouts').checked = true;
+          state.vis.C2A.elements.callouts = true; renderShowHideMenu('C2A');
+          document.getElementById('newCalloutTitle').value = ''; document.getElementById('newCalloutDetail').value = '';
+          document.getElementById('addCalloutForm').classList.add('hidden');
+          if (state.activeTab !== 'tab2') setActiveTab('tab2'); else renderStageCallouts('C2A');
+          showToast(`Added callout at P${p}`);
+        });
+        document.getElementById('btnResetCallouts').addEventListener('click', () => {
+          state.callouts = DEFAULT_CALLOUTS.map(c => ({ ...c }));
+          if (state.activeTab === 'tab2') renderStageCallouts('C2A');
+          showToast('Callouts restored');
+        });
+
+        // Print, Viva Mode, Drawer & Exports
+        document.getElementById('btnPrint').addEventListener('click', () => { state.openDropdown = null; renderAllShowHideMenus(); window.print(); });
+        document.getElementById('btnVivaMode').addEventListener('click', () => setVivaMode(true));
+        document.getElementById('vivaExitPill').addEventListener('click', () => setVivaMode(false));
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHideMenus(); }
+            else if (state.vivaMode) setVivaMode(false);
+            else closeDrawer();
+          }
+        });
+
+        document.getElementById('btnOpenSettings').addEventListener('click', openDrawer);
+        document.getElementById('btnCloseSettings').addEventListener('click', closeDrawer);
+        document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+
+        document.getElementById('selectExportPreset').addEventListener('change', e => { state.exportPreset = e.target.value; });
+        document.getElementById('toggleJournalClean').addEventListener('change', e => {
+          state.journalClean = e.target.checked;
+          const b = document.getElementById('journalBadge');
+          b.textContent = state.journalClean ? 'ON' : 'OFF';
+          b.className = state.journalClean
+            ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white'
+            : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
+        });
+
+        document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+        document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
+        document.getElementById('btnDrawerPNG').addEventListener('click', () => { closeDrawer(); exportPNG(); });
+        document.getElementById('btnDrawerSVG').addEventListener('click', () => { closeDrawer(); exportSVG(); });
+        document.getElementById('btnDrawerCSV').addEventListener('click', () => { closeDrawer(); downloadFile('\uFEFF' + generateCSVString(), 'sCO2_Master_Startup_Dataset.csv', 'text/csv;charset=utf-8;'); });
+
+        document.getElementById('btnClearPin').addEventListener('click', () => { state.pinnedP = null; renderPhaseScrubber(); syncActivePhaseUI(); });
+        document.getElementById('btnToggleTelemetry').addEventListener('click', e => {
+          state.telemetryCollapsed = !state.telemetryCollapsed;
+          document.getElementById('telemetryBody').classList.toggle('hidden', state.telemetryCollapsed);
+          e.currentTarget.textContent = state.telemetryCollapsed ? 'Expand' : 'Collapse';
+        });
+
+        const ta = document.getElementById('takeawayInput');
+        ta.addEventListener('input', () => { state.takeaways[state.activeTab] = ta.value; autoResize(ta); });
+        document.getElementById('btnResetTakeaway').addEventListener('click', () => {
+          state.takeaways[state.activeTab] = DEFAULT_TAKEAWAYS[state.activeTab];
+          syncTakeawayInput(); showToast('Takeaway restored');
+        });
+
+        let rTimer = null;
+        window.addEventListener('resize', () => {
+          clearTimeout(rTimer);
+          rTimer = setTimeout(() => { if (state.activeTab === 'tab2') renderStageCallouts('C2A'); }, 110);
+        });
+      }
+
+      // =========================================================================
+      // 13. INITIALIZATION
+      // =========================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        populateDropdowns();
+        renderAllShowHideMenus();
+        renderPhaseScrubber();
+        updateTelemetry();
+        syncTakeawayInput();
+        applyTab1Layout();
+        renderMasterTable();
+        rebuildCharts();
+        bindEvents();
+      });
+    })();
+  </script>
+</body>
+</html>

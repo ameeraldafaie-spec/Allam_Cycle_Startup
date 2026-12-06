@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04 · IEAGHG HBD Validation Studio — Allam Cycle Model Benchmark</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js v4.4.3 UMD CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Unified Interactive Draggable Callouts */
+    .drag-callout {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      transition: box-shadow 0.15s ease;
+    }
+    .drag-callout:active, .drag-callout.is-dragging {
+      cursor: grabbing;
+      box-shadow: 0 12px 26px -6px rgba(15, 23, 42, 0.24);
+      z-index: 40;
+    }
+    .drag-callout .c-del {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .drag-callout:hover .c-del,
+    .drag-callout:focus-within .c-del {
+      opacity: 1;
+    }
+    .drag-callout [contenteditable="true"] {
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: text;
+      outline: 1.5px solid #2563eb;
+      border-radius: 3px;
+      padding: 0 3px;
+      background: #ffffff;
+    }
+
+    .takeaway-input { resize: none; overflow: hidden; line-height: 1.45; }
+
+    /* Viva Presentation Mode */
+    body.viva-mode { background-color: #ffffff; }
+    body.viva-mode .viva-hide { display: none !important; }
+    body.viva-mode #vivaExitPill { display: inline-flex !important; }
+    body.viva-mode #mainWorkspace { max-width: 100% !important; padding: 10px 18px !important; }
+    body.viva-mode .stage-single { height: calc(100vh - 150px) !important; min-height: 460px; }
+    body.viva-mode .stage-split { height: calc(100vh - 175px) !important; min-height: 440px; }
+
+    /* Spotless Print Stylesheet */
+    @media print {
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      .no-print, .showhide-popover { display: none !important; }
+      #mainWorkspace { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      #primaryCard { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+      .drag-callout .c-del { display: none !important; }
+      .takeaway-input { border: none !important; padding-left: 0 !important; background: transparent !important; }
+      canvas { max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+
+  <!-- ==================== SLIM STICKY TOP BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs viva-hide no-print">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Studio Badge & 3 Tabs -->
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+          04 &middot; IEAGHG HBD Validation
+        </span>
+        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+          <button type="button" data-tab="tab1" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">
+            V1 &middot; Error Profile &amp; Parity
+          </button>
+          <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">
+            V2 &middot; Subsystem Benchmarks
+          </button>
+          <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">
+            V3 &middot; Validation Table &amp; LaTeX
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: PNG, SVG, Print, Viva Mode & Settings Drawer -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnExportPNG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export 300-DPI Offscreen PNG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>PNG</span>
+        </button>
+
+        <button id="btnExportSVG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export Direct Vector SVG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>SVG</span>
+        </button>
+
+        <button id="btnPrint" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer" title="Print spotless page (Ctrl+P)">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+          <span class="hidden sm:inline">Print</span>
+        </button>
+
+        <button id="btnVivaMode" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-semibold transition cursor-pointer" title="Full-screen Viva Mode (Esc to exit)">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+          <span class="hidden sm:inline">Viva Mode</span>
+        </button>
+
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FLOATING VIVA EXIT PILL ==================== -->
+  <button id="vivaExitPill" type="button" class="hidden fixed top-3 right-4 z-50 items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg border border-slate-700 cursor-pointer transition no-print">
+    <span>Exit Viva Mode (Esc)</span>
+  </button>
+
+  <!-- ==================== SLIDE-OVER SETTINGS DRAWER ==================== -->
+  <div id="drawerBackdrop" class="hidden fixed inset-0 bg-slate-900/35 z-40 transition-opacity no-print"></div>
+  <aside id="settingsDrawer" class="fixed top-0 right-0 h-full w-full max-w-[375px] bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col no-print" aria-label="Figure Settings">
+    <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Figure &amp; Export Studio</h2>
+        <p class="text-[11px] text-slate-500">Applies live to screen, Print, 300-DPI PNG &amp; Vector SVG</p>
+      </div>
+      <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer transition" aria-label="Close Settings">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+      <!-- Visual Theme -->
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Visual Theme</label>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-theme="web" class="theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Web</button>
+          <button type="button" data-theme="viva" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Viva Slide</button>
+          <button type="button" data-theme="journal" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Journal Print</button>
+        </div>
+        <p class="text-[10.5px] text-slate-500">Journal Print uses Okabe-Ito colorblind-safe colors, grayscale-safe dashes &amp; a crisp 4-sided black plot box.</p>
+      </div>
+
+      <!-- Data Labels -->
+      <div class="space-y-1.5 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Chart Labels</label>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-labelmode="off" class="labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Off</button>
+          <button type="button" data-labelmode="milestones" class="labelmode-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Key Points</button>
+          <button type="button" data-labelmode="all" class="labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">All Values</button>
+        </div>
+      </div>
+
+      <!-- Flow Display Units -->
+      <div class="space-y-1.5 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Mass Flow Display Units</label>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-unit="kgh" class="unit-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">kg/h (HBD)</button>
+          <button type="button" data-unit="kgs" class="unit-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">kg/s (SI)</button>
+          <button type="button" data-unit="th" class="unit-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">t/h</button>
+        </div>
+      </div>
+
+      <!-- Interactive Callouts (Parity Plot V1B) -->
+      <div class="space-y-2 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Draggable Callouts (V1B Parity)</label>
+        <label class="flex items-center justify-between py-1 cursor-pointer select-none">
+          <span class="font-medium text-slate-700">Show Draggable Callouts</span>
+          <input id="toggleCallouts" type="checkbox" checked class="w-4 h-4 rounded text-blue-600 cursor-pointer" />
+        </label>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btnAddCallout" type="button" class="flex-1 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 font-semibold text-[11px] hover:bg-blue-100 cursor-pointer transition">+ Add Callout</button>
+          <button id="btnResetCallouts" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium text-[11px] hover:bg-slate-50 cursor-pointer transition">Reset</button>
+        </div>
+
+        <form id="addCalloutForm" class="hidden p-2.5 rounded-lg border border-blue-200 bg-blue-50/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[11px] text-blue-900">New Parity Callout (V1B)</span>
+            <button id="btnCancelAddCallout" type="button" class="text-slate-500 hover:text-slate-900 text-xs font-bold cursor-pointer">&times;</button>
+          </div>
+          <select id="newCalloutParam" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-semibold"></select>
+          <input id="newCalloutTitle" type="text" placeholder="Title (double-click later to edit)" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px]" />
+          <input id="newCalloutDetail" type="text" placeholder="Detail text (monospace)" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-mono" />
+          <button type="submit" class="w-full py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] cursor-pointer transition">Place Callout</button>
+        </form>
+      </div>
+
+      <!-- Export Controls -->
+      <div class="space-y-2 pt-3 border-t border-slate-100">
+        <label for="selectExportPreset" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Export Size Preset</label>
+        <select id="selectExportPreset" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer">
+          <option value="thesis-4x3" selected>Thesis 4:3 &middot; 2400&times;1800</option>
+          <option value="slide-16x9">Slide 16:9 &middot; 2560&times;1440</option>
+          <option value="journal-1col">Journal 1-Col 90mm &middot; 1063&times;800</option>
+          <option value="journal-2col">Journal 2-Col 190mm &middot; 2244&times;1120</option>
+        </select>
+
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-sky-200 bg-sky-50/70 cursor-pointer select-none">
+          <input id="toggleJournalClean" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-sky-600 cursor-pointer" />
+          <div>
+            <div class="font-semibold text-sky-950 flex items-center gap-1.5">
+              <span>Journal-Clean Export</span>
+              <span id="journalBadge" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white">ON</span>
+            </div>
+            <div class="text-[10.5px] text-sky-800/80 mt-0.5">ON: Pure figure only (ZERO outer title, takeaway, or footer). OFF: Thesis/Slide frame.</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-slate-200 bg-slate-50 space-y-2">
+      <div class="flex items-center gap-2">
+        <button id="btnDrawerPNG" type="button" class="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">Export PNG</button>
+        <button id="btnDrawerSVG" type="button" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">Export SVG</button>
+      </div>
+      <button id="btnDrawerCSV" type="button" class="w-full py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold cursor-pointer transition">
+        Download Validation Benchmark (CSV)
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="mainWorkspace" class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3 flex-1">
+
+    <!-- Executive Validation Headline Strip (Dynamically Computed from Sheet 15) -->
+    <section id="kpiStrip" class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs viva-hide"></section>
+
+    <!-- Collapsible Single-Row Parameter Inspection Telemetry -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden viva-hide no-print">
+      <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Parameter Audit</span>
+          <span id="auditBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+            Total Energy Input
+          </span>
+          <span id="auditExplain" class="text-[11px] text-slate-600 font-medium"></span>
+        </div>
+        <button id="btnToggleAudit" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded hover:bg-slate-200/70 cursor-pointer transition">Collapse</button>
+      </div>
+      <div id="auditBody" class="px-3.5 py-2">
+        <div id="auditGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-mono tabular-nums"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PRIMARY VALIDATION CARD ==================== -->
+    <section id="primaryCard" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
+
+      <!-- ==================== TAB 1: V1 · DIVERGING ERROR PROFILE & PARITY PLOT ==================== -->
+      <div id="viewTab1" class="p-3 sm:p-4 space-y-3">
+        <!-- Tab 1 Local Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 viva-hide no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Tab 1 Layout">
+              <button type="button" data-t1layout="split" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Split (V1A + V1B)</button>
+              <button type="button" data-t1layout="v1a" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus V1A (Error %)</button>
+              <button type="button" data-t1layout="v1b" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus V1B (Parity)</button>
+            </div>
+
+            <!-- Sort Order for V1A -->
+            <div id="sortWrap" class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+              <button type="button" data-sort="subsystem" class="sort-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Order: Subsystem</button>
+              <button type="button" data-sort="magnitude" class="sort-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Order: |Delta %|</button>
+            </div>
+
+            <!-- Tolerance Band Toggle -->
+            <div class="inline-flex rounded-lg bg-teal-50/80 p-0.5 border border-teal-200">
+              <button type="button" data-tol="5" class="tol-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-teal-900 shadow-xs cursor-pointer transition">&plusmn;5% Band</button>
+              <button type="button" data-tol="10" class="tol-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-teal-800 hover:text-teal-950 cursor-pointer transition">&plusmn;10% Band</button>
+              <button type="button" data-tol="0" class="tol-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-teal-800 hover:text-teal-950 cursor-pointer transition">Off</button>
+            </div>
+          </div>
+
+          <span class="text-[11px] font-mono text-slate-500">Basis: 1 Block &middot; Design Case (P10) vs. IEAGHG HBD</span>
+        </div>
+
+        <div id="gridTab1" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- V1A: Diverging Relative Error Bars -->
+          <div id="wrap-V1A" class="lg:col-span-7 flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span class="text-xs font-bold text-slate-800">V1A &middot; Model Deviation vs. IEAGHG HBD Reference (&Delta; %)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="V1A"></div>
+            </div>
+            <div id="stage-V1A" class="stage-split relative w-full h-[470px] sm:h-[510px]">
+              <canvas id="canvas-V1A"></canvas>
+            </div>
+          </div>
+
+          <!-- V1B: Normalized Parity / Ratio Plot -->
+          <div id="wrap-V1B" class="lg:col-span-5 flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <div class="min-w-0 flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-800">V1B &middot; Log-Scale Parity Plot (Model vs. IEAGHG HBD)</span>
+                <span id="parityR2Tag" class="text-[10.5px] font-mono text-teal-800 hidden sm:inline"></span>
+              </div>
+              <div class="relative shrink-0 no-print" data-showhide-host="V1B"></div>
+            </div>
+            <div id="stage-V1B" class="stage-split relative w-full h-[470px] sm:h-[510px]">
+              <canvas id="canvas-V1B"></canvas>
+              <svg id="svg-V1B" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+              <div id="layer-V1B" class="absolute inset-0 pointer-events-none z-20"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: V2 · SUBSYSTEM SIDE-BY-SIDE BENCHMARKS ==================== -->
+      <div id="viewTab2" class="hidden p-3 sm:p-4 space-y-3">
+        <!-- 3-Card Engineering Discrepancy Explanation Strip -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs viva-hide">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-800">1. Pure-CH<sub>4</sub> LHV Cancellation</div>
+            <div class="text-xs font-bold text-slate-900 mt-0.5">Fuel &minus;7.1% &times; LHV +7.5% &rarr; Q<sub>in</sub> &minus;0.05%</div>
+            <div class="text-[10.5px] text-emerald-900/85 mt-0.5">Pure CH<sub>4</sub> (50,009 kJ/kg) vs. HBD natural gas (46,502 kJ/kg) cancels out on total heat input (767.8 vs. 768.2 MW) and O<sub>2</sub> demand (&minus;0.14%).</div>
+          </div>
+          <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-sky-800">2. Exact Upstream Pressure &amp; TIT Lock</div>
+            <div class="text-xs font-bold text-slate-900 mt-0.5">305 &rarr; 303 &rarr; 300 bar &middot; 1,150 / 720 / 400 &deg;C</div>
+            <div class="text-[10.5px] text-sky-900/85 mt-0.5">All 3 high-pressure stations and all 3 combustor/coolant inlet temperatures match IEAGHG HBD to &le;0.04% (&Delta; = 0.0% on 5 of 6).</div>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800">3. Cooling Flow &rarr; Exhaust Coupling</div>
+            <div class="text-xs font-bold text-slate-900 mt-0.5">Cooling &minus;29.4% &rarr; Exh &minus;4.8% &middot; T<sub>exh</sub> +4.7%</div>
+            <div class="text-[10.5px] text-amber-900/85 mt-0.5">Model uses 7.6% cooling ratio (102.3 kg/s) vs. HBD 10.3% (144.9 kg/s), explaining 63% of the exhaust flow gap and warmer T<sub>exh</sub> (775 vs. 740 &deg;C).</div>
+          </div>
+        </div>
+
+        <!-- Tab 2 Local Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100 viva-hide no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Tab 2 Layout">
+              <button type="button" data-t2layout="split" class="t2layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Split (V2A + V2B)</button>
+              <button type="button" data-t2layout="v2a" class="t2layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus V2A (T &amp; P)</button>
+              <button type="button" data-t2layout="v2b" class="t2layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus V2B (Flows)</button>
+            </div>
+
+            <!-- V2A Mode: Temperatures vs Pressures -->
+            <div id="v2aModeWrap" class="inline-flex rounded-lg bg-rose-50/80 p-0.5 border border-rose-200">
+              <button type="button" data-v2amode="temp" class="v2amode-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-rose-900 shadow-xs cursor-pointer transition">V2A: Temps (&deg;C)</button>
+              <button type="button" data-v2amode="press" class="v2amode-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-rose-800 hover:text-rose-950 cursor-pointer transition">V2A: Pressures (bar)</button>
+            </div>
+
+            <!-- V2B Mode: Main Loop vs Auxiliary/Reactants -->
+            <div id="v2bModeWrap" class="inline-flex rounded-lg bg-blue-50/80 p-0.5 border border-blue-200">
+              <button type="button" data-v2bmode="main" class="v2bmode-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-blue-900 shadow-xs cursor-pointer transition">V2B: Main &amp; ASU Flows</button>
+              <button type="button" data-v2bmode="aux" class="v2bmode-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-blue-800 hover:text-blue-950 cursor-pointer transition">V2B: Fuel, O<sub>2</sub> &amp; Cooling</button>
+            </div>
+          </div>
+
+          <span id="v2UnitNote" class="text-[11px] font-mono text-slate-500">Flow unit: kg/h (switch in Settings)</span>
+        </div>
+
+        <div id="gridTab2" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div id="wrap-V2A" class="flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span id="titleV2A" class="text-xs font-bold text-slate-800">V2A &middot; Cycle Temperatures: Model vs. IEAGHG HBD (&deg;C)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="V2A"></div>
+            </div>
+            <div id="stage-V2A" class="stage-split relative w-full h-[430px] sm:h-[470px]">
+              <canvas id="canvas-V2A"></canvas>
+            </div>
+          </div>
+
+          <div id="wrap-V2B" class="flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span id="titleV2B" class="text-xs font-bold text-slate-800">V2B &middot; Main Loop &amp; ASU Mass Flows: Model vs. IEAGHG HBD</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="V2B"></div>
+            </div>
+            <div id="stage-V2B" class="stage-split relative w-full h-[430px] sm:h-[470px]">
+              <canvas id="canvas-V2B"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: V3 · VALIDATION TABLE & LATEX EXPORT ==================== -->
+      <div id="viewTab3" class="hidden p-3 sm:p-4 space-y-3">
+        <!-- Filters & Export Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 no-print">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mr-1">Filter:</span>
+            <button type="button" data-cat="all" class="cat-btn px-2.5 py-1 rounded-md border border-blue-300 bg-blue-50 text-blue-900 font-semibold text-[11px] cursor-pointer transition">All (16)</button>
+            <button type="button" data-cat="energy" class="cat-btn px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 font-medium text-[11px] hover:bg-slate-50 cursor-pointer transition">Fuel &amp; Energy (3)</button>
+            <button type="button" data-cat="temp" class="cat-btn px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 font-medium text-[11px] hover:bg-slate-50 cursor-pointer transition">Temperatures (4)</button>
+            <button type="button" data-cat="press" class="cat-btn px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 font-medium text-[11px] hover:bg-slate-50 cursor-pointer transition">Pressures (4)</button>
+            <button type="button" data-cat="flow" class="cat-btn px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 font-medium text-[11px] hover:bg-slate-50 cursor-pointer transition">Mass Flows (5)</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnDownloadCSV" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">Download CSV</button>
+            <button id="btnCopyCSV" type="button" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold cursor-pointer transition">Copy CSV</button>
+            <button id="btnCopyLatex" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition">Copy LaTeX (booktabs)</button>
+            <button id="btnDownloadTex" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer transition">Download .tex</button>
+          </div>
+        </div>
+
+        <!-- Validation Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-[11.5px]">
+            <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 font-sans">
+              <tr>
+                <th class="py-2 px-2.5 font-bold">Parameter</th>
+                <th class="py-2 px-2 font-bold">Subsystem</th>
+                <th class="py-2 px-2 font-bold text-center">Unit</th>
+                <th class="py-2 px-2.5 font-bold text-right">Allam Model</th>
+                <th class="py-2 px-2.5 font-bold text-right">IEAGHG HBD</th>
+                <th class="py-2 px-2.5 font-bold text-right">&Delta; (Abs.)</th>
+                <th class="py-2 px-2.5 font-bold text-right">&Delta; (%)</th>
+                <th class="py-2 px-2 font-bold text-center">Status</th>
+                <th class="py-2 px-2.5 font-bold">Physical / Modeling Basis</th>
+              </tr>
+            </thead>
+            <tbody id="valTbody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+
+        <!-- Collapsible Live LaTeX Booktabs Preview -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden no-print">
+          <div class="px-3 py-2 border-b border-slate-200/80 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Live LaTeX <code>booktabs</code> Validation Table (Matches Active Filter &amp; Units)</span>
+            <button id="btnToggleLatexPreview" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Show Preview</button>
+          </div>
+          <pre id="latexPreview" class="hidden p-3 text-[10.5px] font-mono text-slate-800 bg-white overflow-x-auto max-h-[260px] leading-relaxed select-all"></pre>
+        </div>
+      </div>
+
+      <!-- Editable Auto-Resizing Takeaway Strip (Tabs 1 & 2) -->
+      <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
+        <div class="flex items-center justify-between gap-2 mb-1 no-print">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+            Editable Takeaway <span class="font-normal normal-case text-slate-400">(included in PNG/SVG ONLY when Journal-Clean Export is OFF)</span>
+          </span>
+          <button id="btnResetTakeaway" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer no-print">Reset</button>
+        </div>
+        <textarea id="takeawayInput" rows="2" class="takeaway-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 transition"></textarea>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
+    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      <span id="toastText">Done</span>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. EXACT VERIFIED DATASET FROM SHEET 15: BOUNDARY VALUES COMPARISON (1 BLOCK)
+      // =========================================================================
+      const RAW_VALIDATION = [
+        { id: 'qin',       name: 'Total Energy Input',              short: 'Energy Input',     cat: 'energy', catLabel: 'Fuel & Energy', unit: 'MW',    isFlow: false, model: 767.780,     hbd: 768.187,  note: 'Matches HBD within 0.05%; higher CH₄ LHV offsets lower fuel mass flow.' },
+        { id: 'lhv',       name: 'Fuel LHV',                        short: 'Fuel LHV',         cat: 'energy', catLabel: 'Fuel & Energy', unit: 'kJ/kg', isFlow: false, model: 50009.0,     hbd: 46502.0,  note: 'Pure CH₄ basis (50,009 kJ/kg) vs. IEAGHG natural gas mixture (46,502 kJ/kg).' },
+        { id: 'fuel',      name: 'Fuel Mass Flow',                  short: 'Fuel Flow',        cat: 'energy', catLabel: 'Fuel & Energy', unit: 'kg/h',  isFlow: true,  model: 55270.228,   hbd: 59470.0,  note: 'Lower mass flow by −7.1% directly compensates for +7.5% higher pure-CH₄ LHV.' },
+
+        { id: 'tin',       name: 'Turbine Inlet Temperature',       short: 'Turbine Tin',      cat: 'temp',   catLabel: 'Temperatures',  unit: '°C',    isFlow: false, model: 1149.515,    hbd: 1150.0,   note: 'Exact 1,150 °C TIT design ceiling match (−0.485 °C numerical solver residual).' },
+        { id: 'tdil',      name: 'Combustion Coolant (Diluent) T',  short: 'Diluent Tdil',     cat: 'temp',   catLabel: 'Temperatures',  unit: '°C',    isFlow: false, model: 720.0,       hbd: 720.0,    note: 'Exact 720 °C recuperated diluent boundary match (0.00% deviation).' },
+        { id: 'tcool',     name: 'Turbine Cooling Temperature',     short: 'Cooling Temp',     cat: 'temp',   catLabel: 'Temperatures',  unit: '°C',    isFlow: false, model: 400.0,       hbd: 400.0,    note: 'Exact 400 °C (673.15 K) blade coolant boundary match (0.00% deviation).' },
+        { id: 'texh',      name: 'Turbine Exhaust Temperature',     short: 'Turbine Texh',     cat: 'temp',   catLabel: 'Temperatures',  unit: '°C',    isFlow: false, model: 775.0,       hbd: 740.0,    note: 'Warmer by +35 °C (+4.7%) due to lower 400 °C cooling flow and pure-CO₂ working fluid.' },
+
+        { id: 'pmax',      name: 'NG Compressor Discharge P',       short: 'NG Comp. Pmax',    cat: 'press',  catLabel: 'Pressures',     unit: 'bar',   isFlow: false, model: 305.0,       hbd: 305.0,    note: 'Exact 305 bar high-pressure discharge match (+5 bar above turbine inlet).' },
+        { id: 'pcc',       name: 'Combustion Inlet Pressure',       short: 'Combustor Pin',    cat: 'press',  catLabel: 'Pressures',     unit: 'bar',   isFlow: false, model: 303.0,       hbd: 303.0,    note: 'Exact 303 bar combustor inlet match (2 bar header drop from 305 bar).' },
+        { id: 'pin',       name: 'Turbine Inlet Pressure',          short: 'Turbine Pin',      cat: 'press',  catLabel: 'Pressures',     unit: 'bar',   isFlow: false, model: 300.0,       hbd: 300.0,    note: 'Exact 300 bar turbine inlet design boundary match (3 bar combustor ΔP).' },
+        { id: 'pexh',      name: 'Turbine Exhaust Pressure',        short: 'Turbine Pexh',     cat: 'press',  catLabel: 'Pressures',     unit: 'bar',   isFlow: false, model: 31.213,      hbd: 34.0,     note: '−2.79 bar (−8.2%) from 6-stage turbine pressure-ratio & flow-coefficient calibration.' },
+
+        { id: 'o2',        name: 'Oxygen Flow',                     short: 'O₂ Flow',          cat: 'flow',   catLabel: 'Mass Flows',    unit: 'kg/h',  isFlow: true,  model: 221080.913,  hbd: 221390.0, note: 'Near-exact −0.14% match; stoichiometric O₂/CH₄ = 4.00 aligns with HBD heat release.' },
+        { id: 'combgas',   name: 'Combustion Gas from Combustor',   short: 'Combustor Gas',    cat: 'flow',   catLabel: 'Mass Flows',    unit: 'kg/h',  isFlow: true,  model: 4461044.873, hbd: 4552820.0,note: 'Within −2.0% of IEAGHG HBD; reflects pure-CO₂ enthalpy balance at 1,150 °C TIT.' },
+        { id: 'air',       name: 'Air Flow (ASU)',                  short: 'ASU Air Flow',     cat: 'flow',   catLabel: 'Mass Flows',    unit: 'kg/h',  isFlow: true,  model: 961221.363,  hbd: 994250.0, note: 'Within −3.3% of HBD; tracks O₂ recovery efficiency assumed in ASU block.' },
+        { id: 'exh',       name: 'Total Turbine Exhaust Flow',      short: 'Exhaust Flow',     cat: 'flow',   catLabel: 'Mass Flows',    unit: 'kg/h',  isFlow: true,  model: 4829366.297, hbd: 5074570.0,note: 'Within −4.8%; 63% of the gap stems directly from the lower turbine cooling flow.' },
+        { id: 'cool',      name: 'Turbine Cooling Flow',            short: 'Cooling Flow',     cat: 'flow',   catLabel: 'Mass Flows',    unit: 'kg/h',  isFlow: true,  model: 368321.424,  hbd: 521750.0, note: 'Model fixes 7.6% cooling-to-exhaust ratio vs. 10.3% in HBD (largest single offset).' }
+      ];
+
+      const VAL_DATA = RAW_VALIDATION.map(r => {
+        const absDiff = r.model - r.hbd;
+        const pctDiff = ((r.model - r.hbd) / r.hbd) * 100;
+        const absPct = Math.abs(pctDiff);
+        let tier = 'exact'; // <= 1%
+        if (absPct > 10) tier = 'outlier';
+        else if (absPct > 5) tier = 'moderate';
+        else if (absPct > 1) tier = 'close';
+        return { ...r, absDiff, pctDiff, absPct, tier, ratioPct: (r.model / r.hbd) * 100 };
+      });
+
+      // Precompute Validation Summary Statistics
+      const STATS = (() => {
+        const n = VAL_DATA.length;
+        const exactCount = VAL_DATA.filter(d => d.absPct <= 1.0).length;
+        const within5Count = VAL_DATA.filter(d => d.absPct <= 5.0).length;
+        const within10Count = VAL_DATA.filter(d => d.absPct <= 10.0).length;
+        const mapeAll = VAL_DATA.reduce((a, d) => a + d.absPct, 0) / n;
+        const noCool = VAL_DATA.filter(d => d.id !== 'cool');
+        const mapeNoCool = noCool.reduce((a, d) => a + d.absPct, 0) / noCool.length;
+        const sortedAbs = VAL_DATA.map(d => d.absPct).sort((a, b) => a - b);
+        const medianAbs = (sortedAbs[Math.floor((n - 1) / 2)] + sortedAbs[Math.ceil((n - 1) / 2)]) / 2;
+
+        // Log10 parity R^2 across all 16 parameters
+        const lx = VAL_DATA.map(d => Math.log10(d.hbd));
+        const ly = VAL_DATA.map(d => Math.log10(d.model));
+        const my = ly.reduce((a, v) => a + v, 0) / n;
+        const ssTot = ly.reduce((a, v) => a + (v - my) ** 2, 0);
+        const ssRes = ly.reduce((a, v, i) => a + (v - lx[i]) ** 2, 0);
+        const r2Log = 1 - ssRes / ssTot;
+
+        return { n, exactCount, within5Count, within10Count, mapeAll, mapeNoCool, medianAbs, r2Log };
+      })();
+
+      // =========================================================================
+      // 2. SPOTLESS PER-CHART SHOW / HIDE SCHEMA
+      // =========================================================================
+      const SHOW_HIDE_SCHEMA = {
+        V1A: {
+          series: [
+            { key: 'energy', label: 'Fuel & Energy (3)',  def: true },
+            { key: 'temp',   label: 'Temperatures (4)',   def: true },
+            { key: 'press',  label: 'Pressures (4)',      def: true },
+            { key: 'flow',   label: 'Mass Flows (5)',     def: true },
+            { key: 'cool',   label: 'Include Cooling Flow (−29.4%)', def: true }
+          ],
+          elements: [
+            { key: 'tolBand', label: 'Tolerance Shaded Band', def: true },
+            { key: 'valTag',  label: 'Model vs. HBD Values on Bars', def: true }
+          ]
+        },
+        V1B: {
+          series: [
+            { key: 'energy', label: 'Fuel & Energy Points', def: true },
+            { key: 'temp',   label: 'Temperature Points',   def: true },
+            { key: 'press',  label: 'Pressure Points',      def: true },
+            { key: 'flow',   label: 'Mass Flow Points',     def: true }
+          ],
+          elements: [
+            { key: 'legend',   label: 'Legend',                    def: true },
+            { key: 'identity', label: '1:1 Identity & Error Cones', def: true },
+            { key: 'callouts', label: 'Draggable Callouts',         def: true }
+          ]
+        },
+        V2A: {
+          series: [
+            { key: 'model', label: 'Allam Cycle Calculator (Model)', def: true },
+            { key: 'hbd',   label: 'IEAGHG HBD Reference',           def: true }
+          ],
+          elements: [
+            { key: 'legend', label: 'Legend', def: true },
+            { key: 'deltaBadge', label: 'Delta % Tags Above Pairs', def: true }
+          ]
+        },
+        V2B: {
+          series: [
+            { key: 'model', label: 'Allam Cycle Calculator (Model)', def: true },
+            { key: 'hbd',   label: 'IEAGHG HBD Reference',           def: true }
+          ],
+          elements: [
+            { key: 'legend', label: 'Legend', def: true },
+            { key: 'deltaBadge', label: 'Delta % Tags Above Pairs', def: true }
+          ]
+        }
+      };
+
+      function buildDefaultVisibility() {
+        const vis = {};
+        Object.keys(SHOW_HIDE_SCHEMA).forEach(ck => {
+          vis[ck] = { series: {}, elements: {} };
+          SHOW_HIDE_SCHEMA[ck].series.forEach(s => { vis[ck].series[s.key] = s.def; });
+          SHOW_HIDE_SCHEMA[ck].elements.forEach(e => { vis[ck].elements[e.key] = e.def; });
+        });
+        return vis;
+      }
+
+      const THEMES = {
+        web: {
+          exact: '#059669', close: '#0284c7', moderate: '#d97706', outlier: '#e11d48',
+          modelBar: '#1d4ed8', hbdBar: '#64748b',
+          catColors: { energy: '#d97706', temp: '#dc2626', press: '#4338ca', flow: '#0284c7' },
+          tolFill: 'rgba(16, 185, 129, 0.10)', tolLine: '#059669',
+          spine: '#334155', grid: '#e2e8f0', zeroGrid: '#0f172a',
+          axisTitle: '#1e3a8a', lineW: 2.2, ptR: 5.5, fontBump: 1.0, plotBox: false
+        },
+        viva: {
+          exact: '#047857', close: '#0369a1', moderate: '#b45309', outlier: '#be123c',
+          modelBar: '#1e40af', hbdBar: '#475569',
+          catColors: { energy: '#b45309', temp: '#b91c1c', press: '#3730a3', flow: '#0369a1' },
+          tolFill: 'rgba(16, 185, 129, 0.13)', tolLine: '#047857',
+          spine: '#0f172a', grid: '#cbd5e1', zeroGrid: '#0f172a',
+          axisTitle: '#0f172a', lineW: 2.8, ptR: 6.5, fontBump: 1.12, plotBox: false
+        },
+        journal: {
+          exact: '#009E73', close: '#0072B2', moderate: '#E69F00', outlier: '#D55E00',
+          modelBar: '#0072B2', hbdBar: '#595959',
+          catColors: { energy: '#E69F00', temp: '#D55E00', press: '#332288', flow: '#0072B2' },
+          tolFill: 'rgba(0, 158, 115, 0.08)', tolLine: '#000000',
+          spine: '#000000', grid: '#d4d4d8', zeroGrid: '#000000',
+          axisTitle: '#000000', lineW: 2.1, ptR: 5.0, fontBump: 1.0, plotBox: true
+        }
+      };
+
+      const EXPORT_PRESETS = {
+        'thesis-4x3':   { width: 2400, height: 1800, scale: 2.15, tag: 'Thesis_4x3_300DPI' },
+        'slide-16x9':   { width: 2560, height: 1440, scale: 2.05, tag: 'Slide_16x9_QHD' },
+        'journal-1col': { width: 1063, height: 800,  scale: 1.15, tag: 'Journal_1Col_90mm_300DPI' },
+        'journal-2col': { width: 2244, height: 1120, scale: 1.80, tag: 'Journal_2Col_190mm_300DPI' }
+      };
+
+      const DEFAULT_TAKEAWAYS = {
+        tab1: 'Validated against the IEAGHG HBD 1-block reference across 16 boundary parameters, 8 parameters match within ±0.15% (including Total Energy Input −0.05%, O₂ Flow −0.14%, TIT 1,149.5 vs. 1,150 °C, and all three upstream pressures 305/303/300 bar) and 12 of 16 lie within ±5% (median |Δ| = 1.08%, MAPE = 2.53% excluding cooling flow).',
+        tab2: 'Subsystem comparison isolates the exact physical reasons for the remaining deviations: pure CH₄ LHV (+7.5%) vs. natural gas cancels fuel mass flow (−7.1%) to keep combustor heat input matched (−0.05%), while fixing a 7.6% turbine cooling ratio (vs. 10.3% in HBD, −29.4%) accounts for 63% of the total exhaust flow gap (−4.8%) and contributes to the +35 °C warmer turbine exhaust (775 vs. 740 °C).'
+      };
+
+      const DEFAULT_CALLOUTS = [
+        { id: 'cV1B-1', chartKey: 'V1B', paramId: 'cool', title: 'Cooling Flow (−29.4%)', detail: '7.6% model vs. 10.3% HBD ratio', accent: '#e11d48', x: 0.44, y: 0.56 },
+        { id: 'cV1B-2', chartKey: 'V1B', paramId: 'qin',  title: 'Heat Input (−0.05%)',   detail: '767.8 vs. 768.2 MW (LHV/Fuel cancel)', accent: '#059669', x: 0.10, y: 0.22 },
+        { id: 'cV1B-3', chartKey: 'V1B', paramId: 'pexh', title: 'Pexh (−8.2%) & Texh (+4.7%)', detail: '31.2 vs. 34 bar · 775 vs. 740 °C', accent: '#d97706', x: 0.36, y: 0.78 }
+      ];
+
+      // =========================================================================
+      // 3. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        activeTab: 'tab1',
+        tab1Layout: 'split',     // 'split' | 'v1a' | 'v1b'
+        tab2Layout: 'split',     // 'split' | 'v2a' | 'v2b'
+        sortMode: 'subsystem',   // 'subsystem' | 'magnitude'
+        tolPct: 5,               // 5 | 10 | 0
+        flowUnit: 'kgh',         // 'kgh' | 'kgs' | 'th'
+        v2aMode: 'temp',         // 'temp' | 'press'
+        v2bMode: 'main',         // 'main' | 'aux'
+        tableCat: 'all',         // 'all' | 'energy' | 'temp' | 'press' | 'flow'
+        latexPreviewOpen: false,
+        theme: 'web',
+        labelMode: 'milestones', // 'off' | 'milestones' | 'all'
+        showCallouts: true,
+        journalClean: true,
+        exportPreset: 'thesis-4x3',
+        vivaMode: false,
+        auditCollapsed: false,
+        activeParamId: 'qin',
+        openDropdown: null,
+        vis: buildDefaultVisibility(),
+        takeaways: { ...DEFAULT_TAKEAWAYS },
+        callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })),
+        nextCalloutId: 90
+      };
+
+      const charts = { V1A: null, V1B: null, V2A: null, V2B: null };
+
+      Chart.defaults.font.family = "'Inter', system-ui, -apple-system, sans-serif";
+      Chart.defaults.font.size = 11;
+      Chart.defaults.color = '#334155';
+      Chart.defaults.devicePixelRatio = Math.max(window.devicePixelRatio || 1, 2);
+
+      const getTheme = () => THEMES[state.theme] || THEMES.web;
+
+      // Unit Conversion Helper for Mass Flows
+      function convertVal(row, rawVal) {
+        if (!row.isFlow) return rawVal;
+        if (state.flowUnit === 'kgs') return rawVal / 3600;
+        if (state.flowUnit === 'th') return rawVal / 1000;
+        return rawVal;
+      }
+
+      function displayUnit(row) {
+        if (!row.isFlow) return row.unit;
+        if (state.flowUnit === 'kgs') return 'kg/s';
+        if (state.flowUnit === 'th') return 't/h';
+        return 'kg/h';
+      }
+
+      function fmtVal(row, rawVal) {
+        const v = convertVal(row, rawVal);
+        if (row.isFlow) {
+          if (state.flowUnit === 'kgs') return v.toFixed(2);
+          if (state.flowUnit === 'th') return v.toFixed(1);
+          return Math.round(v).toLocaleString();
+        }
+        if (row.unit === 'kJ/kg') return Math.round(v).toLocaleString();
+        if (Math.abs(v - Math.round(v)) < 1e-4) return Math.round(v).toLocaleString();
+        return Number(v.toFixed(2)).toLocaleString();
+      }
+
+      function isCalloutVisible(c) {
+        if (!state.showCallouts) return false;
+        const cv = state.vis[c.chartKey];
+        if (!cv || !cv.elements.callouts) return false;
+        const row = VAL_DATA.find(r => r.id === c.paramId);
+        if (row && cv.series[row.cat] === false) return false;
+        return true;
+      }
+
+      // =========================================================================
+      // 4. SPOTLESS "SHOW / HIDE ▾" DROPDOWN UI ENGINE
+      // =========================================================================
+      function countHiddenItems(chartKey) {
+        const schema = SHOW_HIDE_SCHEMA[chartKey], cv = state.vis[chartKey];
+        let h = 0;
+        schema.series.forEach(s => { if (s.def && !cv.series[s.key]) h++; });
+        schema.elements.forEach(e => { if (e.def && !cv.elements[e.key]) h++; });
+        return h;
+      }
+
+      function renderShowHideMenu(chartKey) {
+        const host = document.querySelector(`[data-showhide-host="${chartKey}"]`);
+        if (!host) return;
+        const schema = SHOW_HIDE_SCHEMA[chartKey], cv = state.vis[chartKey];
+        const hiddenCount = countHiddenItems(chartKey);
+        const isOpen = state.openDropdown === chartKey;
+
+        host.innerHTML = `
+          <button type="button" data-sh-toggle="${chartKey}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+            hiddenCount > 0 ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }">
+            <span>Show / Hide${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}</span>
+            <span class="text-[9px] leading-none">&#9662;</span>
+          </button>
+          <div class="showhide-popover ${isOpen ? '' : 'hidden'} absolute right-0 mt-1.5 w-[265px] bg-white rounded-xl shadow-xl border border-slate-200 z-50 p-3 text-xs">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Data Series / Groups</div>
+            <div class="space-y-1.5 mb-3">
+              ${schema.series.map(s => `
+                <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 hover:text-slate-950">
+                  <input type="checkbox" data-sh-type="series" data-sh-chart="${chartKey}" data-sh-key="${s.key}" ${cv.series[s.key] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer shrink-0" />
+                  <span class="leading-tight text-[11.5px]">${s.label}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 pt-2 border-t border-slate-100">Chart Elements</div>
+            <div class="space-y-1.5 mb-3">
+              ${schema.elements.map(e => `
+                <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 hover:text-slate-950">
+                  <input type="checkbox" data-sh-type="elements" data-sh-chart="${chartKey}" data-sh-key="${e.key}" ${cv.elements[e.key] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-indigo-600 cursor-pointer shrink-0" />
+                  <span class="leading-tight text-[11.5px]">${e.label}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <button type="button" data-sh-reset="${chartKey}" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset / Show All</button>
+              <button type="button" data-sh-close="1" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Done</button>
+            </div>
+          </div>
+        `;
+
+        host.querySelector(`[data-sh-toggle="${chartKey}"]`).addEventListener('click', e => {
+          e.stopPropagation();
+          state.openDropdown = state.openDropdown === chartKey ? null : chartKey;
+          renderAllShowHideMenus();
+        });
+        host.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener('change', e => {
+            e.stopPropagation();
+            state.vis[chartKey][cb.dataset.shType][cb.dataset.shKey] = cb.checked;
+            renderShowHideMenu(chartKey);
+            rebuildCharts();
+          });
+        });
+        host.querySelector(`[data-sh-reset="${chartKey}"]`).addEventListener('click', e => {
+          e.stopPropagation();
+          SHOW_HIDE_SCHEMA[chartKey].series.forEach(s => { state.vis[chartKey].series[s.key] = s.def; });
+          SHOW_HIDE_SCHEMA[chartKey].elements.forEach(el => { state.vis[chartKey].elements[el.key] = el.def; });
+          renderShowHideMenu(chartKey);
+          rebuildCharts();
+          showToast(`Reset ${chartKey} visibility`);
+        });
+        host.querySelector('[data-sh-close="1"]').addEventListener('click', e => {
+          e.stopPropagation(); state.openDropdown = null; renderAllShowHideMenus();
+        });
+        host.querySelector('.showhide-popover').addEventListener('click', e => e.stopPropagation());
+      }
+
+      function renderAllShowHideMenus() { Object.keys(SHOW_HIDE_SCHEMA).forEach(renderShowHideMenu); }
+
+      // =========================================================================
+      // 5. CUSTOM CHART.JS PLUGINS
+      // =========================================================================
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const rad = typeof r === 'number' ? { tl: r, tr: r, br: r, bl: r } : r;
+        ctx.beginPath();
+        ctx.moveTo(x + rad.tl, y);
+        ctx.lineTo(x + w - rad.tr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad.tr);
+        ctx.lineTo(x + w, y + h - rad.br);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad.br, y + h);
+        ctx.lineTo(x + rad.bl, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad.bl);
+        ctx.lineTo(x, y + rad.tl);
+        ctx.quadraticCurveTo(x, y, x + rad.tl, y);
+        ctx.closePath();
+      }
+
+      const whiteBgPlugin = {
+        id: 'whiteBg',
+        beforeDraw(chart) {
+          const { ctx, width, height } = chart;
+          ctx.save(); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height); ctx.restore();
+        }
+      };
+
+      // Plugin A: V1A Tolerance Band & Diverging Bar Labels
+      const errorBarPlugin = {
+        id: 'errorBar',
+        beforeDatasetsDraw(chart, args, opts) {
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea, scales } = chart;
+          const x = scales.x;
+          if (!chartArea || !x) return;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+
+          ctx.save();
+          if (opts.tolPct > 0 && opts.showTol) {
+            const xL = Math.max(chartArea.left, x.getPixelForValue(-opts.tolPct));
+            const xR = Math.min(chartArea.right, x.getPixelForValue(opts.tolPct));
+            ctx.fillStyle = th.tolFill;
+            ctx.fillRect(xL, chartArea.top, xR - xL, chartArea.bottom - chartArea.top);
+
+            ctx.strokeStyle = th.tolLine; ctx.lineWidth = 1.2 * sf; ctx.setLineDash([4 * sf, 3 * sf]);
+            ctx.beginPath();
+            ctx.moveTo(xL, chartArea.top); ctx.lineTo(xL, chartArea.bottom);
+            ctx.moveTo(xR, chartArea.top); ctx.lineTo(xR, chartArea.bottom);
+            ctx.stroke(); ctx.setLineDash([]);
+
+            ctx.font = `700 ${(8.5 * sf * th.fontBump).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.fillStyle = th.tolLine; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            ctx.fillText(`±${opts.tolPct}% Tolerance`, (xL + xR) / 2, chartArea.top + 4 * sf);
+          }
+          ctx.restore();
+        },
+        afterDatasetsDraw(chart, args, opts) {
+          chart.$resolvedLabels = [];
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea } = chart;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+          const rows = opts.rows || [];
+          const meta = chart.getDatasetMeta(0);
+
+          ctx.save();
+          if (th.plotBox) {
+            ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.2 * sf;
+            ctx.strokeRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+          }
+
+          if (state.labelMode !== 'off' && meta && meta.data) {
+            const fontSize = 8.9 * sf * th.fontBump;
+            ctx.font = `600 ${fontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+            ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+            ctx.lineWidth = 3 * sf; ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+
+            meta.data.forEach((bar, i) => {
+              const r = rows[i];
+              if (!r) return;
+              const p = bar.getProps(['x', 'y', 'base'], true);
+              const pctStr = r.absPct < 0.05 ? '0.0%' : `${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(1)}%`;
+              const valDetail = opts.showVals ? ` (${fmtVal(r, r.model)} vs ${fmtVal(r, r.hbd)})` : '';
+              const txt = `${pctStr}${valDetail}`;
+              const tw = ctx.measureText(txt).width;
+
+              let tx, align;
+              if (r.pctDiff >= 0) {
+                if (p.x + 6 * sf + tw <= chartArea.right - 2 * sf) { tx = p.x + 6 * sf; align = 'left'; }
+                else { tx = p.x - 6 * sf; align = 'right'; }
+              } else {
+                if (p.x - 6 * sf - tw >= chartArea.left + 2 * sf) { tx = p.x - 6 * sf; align = 'right'; }
+                else { tx = p.x + 6 * sf; align = 'left'; }
+              }
+              const insideBar = (r.pctDiff >= 0.5 && align === 'right') || (r.pctDiff <= -0.5 && align === 'left');
+              const col = insideBar ? '#ffffff' : (r.tier === 'exact' ? th.exact : (r.tier === 'outlier' ? th.outlier : '#0f172a'));
+              ctx.textAlign = align;
+              if (!insideBar) ctx.strokeText(txt, tx, p.y);
+              ctx.fillStyle = col;
+              ctx.fillText(txt, tx, p.y);
+              chart.$resolvedLabels.push({ text: txt, x: tx, y: p.y, align, color: col, halo: !insideBar, fontSize });
+            });
+          }
+          ctx.restore();
+        }
+      };
+
+      // Plugin B: V1B Log-Scale Parity Guides (1:1 Identity Line, ±5%/±10% Cones & Smart Point Tags)
+      const parityDecorPlugin = {
+        id: 'parityDecor',
+        beforeDatasetsDraw(chart, args, opts) {
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea, scales } = chart;
+          const x = scales.x, y = scales.y;
+          if (!chartArea || !x || !y) return;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+          ctx.clip();
+
+          if (opts.showIdentity) {
+            const vMin = x.min, vMax = x.max;
+            const tol = opts.tolPct > 0 ? opts.tolPct / 100 : 0.05;
+
+            // Shaded ±tol% cone in log space (parallel diagonal band!)
+            if (opts.tolPct > 0) {
+              const p1 = { x: x.getPixelForValue(vMin), y: y.getPixelForValue(vMin * (1 + tol)) };
+              const p2 = { x: x.getPixelForValue(vMax), y: y.getPixelForValue(vMax * (1 + tol)) };
+              const p3 = { x: x.getPixelForValue(vMax), y: y.getPixelForValue(vMax * (1 - tol)) };
+              const p4 = { x: x.getPixelForValue(vMin), y: y.getPixelForValue(vMin * (1 - tol)) };
+              ctx.fillStyle = th.tolFill;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
+              ctx.closePath(); ctx.fill();
+
+              ctx.strokeStyle = th.tolLine; ctx.lineWidth = 1.1 * sf; ctx.setLineDash([4 * sf, 3 * sf]);
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+              ctx.moveTo(p4.x, p4.y); ctx.lineTo(p3.x, p3.y);
+              ctx.stroke(); ctx.setLineDash([]);
+            }
+
+            // Solid 1:1 Identity line (y = x)
+            ctx.strokeStyle = th.zeroGrid; ctx.lineWidth = 1.5 * sf;
+            ctx.beginPath();
+            ctx.moveTo(x.getPixelForValue(vMin), y.getPixelForValue(vMin));
+            ctx.lineTo(x.getPixelForValue(vMax), y.getPixelForValue(vMax));
+            ctx.stroke();
+
+            ctx.font = `700 ${(8.5 * sf * th.fontBump).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.fillStyle = '#334155'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+            ctx.fillText(`1:1 Identity${opts.tolPct > 0 ? ` (±${opts.tolPct}%)` : ''}`, chartArea.right - 8 * sf, chartArea.top + 16 * sf);
+          }
+
+          ctx.restore();
+        },
+        afterDatasetsDraw(chart, args, opts) {
+          chart.$resolvedLabels = [];
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea } = chart;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+
+          ctx.save();
+          if (th.plotBox) {
+            ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.2 * sf;
+            ctx.strokeRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+          }
+
+          const keyIds = new Set(['pexh', 'pin', 'tin', 'texh', 'qin', 'fuel', 'cool', 'exh']);
+          const placed = [], overlaps = (a, b) => !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
+          const fontSize = 8.4 * sf * th.fontBump;
+          ctx.font = `600 ${fontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+          ctx.lineWidth = 2.8 * sf; ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+
+          chart.data.datasets.forEach((ds, dsIdx) => {
+            const meta = chart.getDatasetMeta(dsIdx);
+            if (!meta || !meta.data) return;
+            meta.data.forEach((pt, i) => {
+              const raw = ds.data[i];
+              if (!raw || !raw.row) return;
+              const r = raw.row;
+
+              // Highlight active inspected parameter
+              if (!opts.isExport && r.id === state.activeParamId) {
+                ctx.beginPath(); ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.4 * sf;
+                ctx.arc(pt.x, pt.y, (th.ptR + 4) * sf, 0, Math.PI * 2); ctx.stroke();
+              }
+
+              if (state.labelMode === 'off') return;
+              if (state.labelMode === 'milestones' && !keyIds.has(r.id)) return;
+
+              const txt = r.short;
+              const tw = ctx.measureText(txt).width, lh = fontSize * 1.15;
+              const cands = r.pctDiff < -5 ? [[26, 12], [0, 14], [-26, 12], [0, -13]] : [[-24, -12], [0, -13], [24, -12], [0, 14]];
+              let best = null, bestPen = Infinity;
+              for (let c = 0; c < cands.length; c++) {
+                const tx = Math.max(chartArea.left + tw / 2 + 4 * sf, Math.min(chartArea.right - tw / 2 - 4 * sf, pt.x + cands[c][0] * sf));
+                const ty = Math.max(chartArea.top + lh / 2 + 3 * sf, Math.min(chartArea.bottom - lh / 2 - 3 * sf, pt.y + cands[c][1] * sf));
+                const box = { x1: tx - tw / 2 - 2 * sf, y1: ty - lh / 2 - 2 * sf, x2: tx + tw / 2 + 2 * sf, y2: ty + lh / 2 + 2 * sf };
+                let pen = c * 0.5;
+                for (let p = 0; p < placed.length; p++) if (overlaps(box, placed[p])) pen += 100;
+                if (pen < bestPen) { bestPen = pen; best = { tx, ty, box }; if (pen < 1) break; }
+              }
+              if (best) {
+                ctx.strokeText(txt, best.tx, best.ty); ctx.fillStyle = '#0f172a'; ctx.fillText(txt, best.tx, best.ty);
+                placed.push(best.box);
+                chart.$resolvedLabels.push({ text: txt, x: best.tx, y: best.ty, align: 'center', color: '#0f172a', halo: true, fontSize });
+              }
+            });
+          });
+
+          ctx.restore();
+        }
+      };
+
+      // Plugin C: Grouped Bar Value & Delta % Pair Badges (V2A & V2B)
+      const groupedPairLabelsPlugin = {
+        id: 'groupedPairLabels',
+        afterDatasetsDraw(chart, args, opts) {
+          chart.$resolvedLabels = [];
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea } = chart;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+          const rows = opts.rows || [];
+
+          ctx.save();
+          if (th.plotBox) {
+            ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.2 * sf;
+            ctx.strokeRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+          }
+
+          if (state.labelMode !== 'off') {
+            const fontSize = 8.8 * sf * th.fontBump;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+
+            // Inside-bar white values for tall bars
+            chart.data.datasets.forEach((ds, dsIdx) => {
+              const meta = chart.getDatasetMeta(dsIdx);
+              if (!meta || !meta.data) return;
+              meta.data.forEach((bar, i) => {
+                const r = rows[i];
+                if (!r) return;
+                const p = bar.getProps(['x', 'y', 'base', 'width'], true);
+                const bh = Math.abs(p.base - p.y);
+                const rawVal = ds._isModel ? r.model : r.hbd;
+                const txt = fmtVal(r, rawVal);
+                ctx.font = `700 ${fontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+                const tw = ctx.measureText(txt).width;
+                if (bh >= 22 * sf && tw <= p.width + 6 * sf) {
+                  const ty = Math.min(p.base - 9 * sf, p.y + 12 * sf);
+                  ctx.fillStyle = '#ffffff'; ctx.fillText(txt, p.x, ty);
+                  chart.$resolvedLabels.push({ text: txt, x: p.x, y: ty, align: 'center', color: '#ffffff', halo: false, bold: true, fontSize });
+                } else if (state.labelMode === 'all') {
+                  const ty = Math.max(chartArea.top + 10 * sf, p.y - 9 * sf);
+                  ctx.lineWidth = 3 * sf; ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+                  ctx.strokeText(txt, p.x, ty); ctx.fillStyle = '#0f172a'; ctx.fillText(txt, p.x, ty);
+                  chart.$resolvedLabels.push({ text: txt, x: p.x, y: ty, align: 'center', color: '#0f172a', halo: true, bold: false, fontSize });
+                }
+              });
+            });
+
+            // Delta % pill badge centered above each bar pair
+            if (opts.showDeltaBadge && chart.data.datasets.length > 0) {
+              const m0 = chart.getDatasetMeta(0), m1 = chart.data.datasets.length > 1 ? chart.getDatasetMeta(1) : null;
+              const badgeFont = 9.0 * sf * th.fontBump;
+              ctx.font = `700 ${badgeFont.toFixed(1)}px "JetBrains Mono", monospace`;
+
+              rows.forEach((r, i) => {
+                const b0 = m0 && m0.data[i], b1 = m1 && m1.data[i];
+                if (!b0 && !b1) return;
+                const cx = (b0 && b1) ? (b0.x + b1.x) / 2 : (b0 || b1).x;
+                const topY = Math.min(b0 ? b0.y : chartArea.bottom, b1 ? b1.y : chartArea.bottom);
+                const txt = r.absPct < 0.05 ? 'Δ 0.0%' : `Δ ${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(1)}%`;
+                const col = r.tier === 'exact' ? th.exact : (r.tier === 'close' ? th.close : (r.tier === 'moderate' ? th.moderate : th.outlier));
+                const ty = Math.max(chartArea.top + 11 * sf, topY - (state.labelMode === 'all' ? 22 : 12) * sf);
+                ctx.lineWidth = 3.2 * sf; ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+                ctx.strokeText(txt, cx, ty); ctx.fillStyle = col; ctx.fillText(txt, cx, ty);
+                chart.$resolvedLabels.push({ text: txt, x: cx, y: ty, align: 'center', color: col, halo: true, bold: true, fontSize: badgeFont });
+              });
+            }
+          }
+          ctx.restore();
+        }
+      };
+
+      Chart.register(whiteBgPlugin, errorBarPlugin, parityDecorPlugin, groupedPairLabelsPlugin);
+
+      // =========================================================================
+      // 6. CHART CONFIG FACTORIES (V1A, V1B, V2A, V2B)
+      // =========================================================================
+      const tooltipBase = {
+        backgroundColor: 'rgba(15, 23, 42, 0.94)',
+        titleColor: '#f8fafc', bodyColor: '#e2e8f0', borderColor: '#334155', borderWidth: 1,
+        padding: 10, cornerRadius: 8, usePointStyle: true,
+        titleFont: { size: 11.5, weight: '700' },
+        bodyFont: { size: 11, family: "'JetBrains Mono', monospace" }
+      };
+
+      function getV1ARows() {
+        const cv = state.vis.V1A;
+        let rows = VAL_DATA.filter(r => {
+          if (!cv.series[r.cat]) return false;
+          if (r.id === 'cool' && !cv.series.cool) return false;
+          return true;
+        });
+        if (state.sortMode === 'magnitude') {
+          rows = [...rows].sort((a, b) => b.absPct - a.absPct);
+        }
+        return rows;
+      }
+
+      // --- V1A · Diverging Relative Error Profile (%) ---
+      function buildV1AConfig(sf = 1, isExport = false) {
+        const th = getTheme(), fb = th.fontBump, cv = state.vis.V1A;
+        const rows = getV1ARows();
+        const maxAbs = rows.reduce((m, r) => Math.max(m, r.absPct), 10);
+        const xMax = Math.max(15, Math.ceil((maxAbs * 1.45) / 5) * 5);
+        const xMin = -Math.max(15, Math.ceil((maxAbs * 1.45) / 5) * 5);
+
+        return {
+          type: 'bar',
+          data: {
+            labels: rows.map(r => r.name),
+            datasets: [{
+              label: 'Relative Error vs. IEAGHG HBD (%)',
+              data: rows.map(r => Number(r.pctDiff.toFixed(2))),
+              backgroundColor: rows.map(r => th[r.tier]),
+              borderRadius: 3 * sf,
+              barPercentage: 0.72,
+              categoryPercentage: 0.84
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            onHover: isExport ? undefined : (evt, els) => {
+              if (els && els.length > 0) setActiveParam(rows[els[0].index].id);
+            },
+            onClick: isExport ? undefined : (evt, els) => {
+              if (els && els.length > 0) setActiveParam(rows[els[0].index].id);
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  title: items => rows[items[0].dataIndex].name,
+                  label: item => {
+                    const r = rows[item.dataIndex];
+                    return [
+                      ` Model: ${fmtVal(r, r.model)} ${displayUnit(r)}`,
+                      ` IEAGHG HBD: ${fmtVal(r, r.hbd)} ${displayUnit(r)}`,
+                      ` Relative Error: ${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}%`
+                    ];
+                  }
+                }
+              },
+              errorBar: { enabled: true, rows, tolPct: state.tolPct, showTol: cv.elements.tolBand, showVals: cv.elements.valTag, scaleFactor: sf }
+            },
+            scales: {
+              x: {
+                min: xMin, max: xMax,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Relative Deviation vs. IEAGHG HBD: (Model − HBD) / HBD (%)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.axisTitle },
+                grid: {
+                  color: c => (c.tick && c.tick.value === 0 ? th.zeroGrid : th.grid),
+                  lineWidth: c => ((c.tick && c.tick.value === 0 ? 1.6 : 1) * sf),
+                  drawTicks: true, tickLength: 5 * sf, tickColor: th.spine
+                },
+                ticks: { color: '#0f172a', font: { size: 9.6 * sf * fb }, callback: v => `${v > 0 ? '+' : ''}${v}%` }
+              },
+              y: {
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                grid: { display: false },
+                ticks: { color: '#0f172a', font: { size: 9.5 * sf * fb, weight: '600' } }
+              }
+            }
+          }
+        };
+      }
+
+      // --- V1B · Log-Scale Parity Plot (Model vs. IEAGHG HBD) ---
+      function buildV1BConfig(sf = 1, isExport = false) {
+        const th = getTheme(), fb = th.fontBump, cv = state.vis.V1B;
+        const catDefs = [
+          { key: 'energy', label: 'Fuel & Energy', style: 'rectRot' },
+          { key: 'temp',   label: 'Temperatures',  style: 'circle' },
+          { key: 'press',  label: 'Pressures',     style: 'triangle' },
+          { key: 'flow',   label: 'Mass Flows',    style: 'rect' }
+        ];
+        const datasets = [];
+        catDefs.forEach(cd => {
+          if (!cv.series[cd.key]) return;
+          const pts = VAL_DATA.filter(r => r.cat === cd.key).map(r => ({ x: r.hbd, y: r.model, row: r }));
+          datasets.push({
+            _catKey: cd.key,
+            label: cd.label,
+            data: pts,
+            backgroundColor: th.catColors[cd.key],
+            borderColor: '#ffffff',
+            borderWidth: 1.5 * sf,
+            pointStyle: cd.style,
+            pointRadius: (th.ptR + 0.5) * sf,
+            pointHoverRadius: (th.ptR + 2.5) * sf
+          });
+        });
+
+        const logTick = v => {
+          const exp = Math.round(Math.log10(v));
+          if (Math.abs(Math.log10(v) - exp) > 0.01) return '';
+          return `10^${exp}`;
+        };
+
+        return {
+          type: 'scatter',
+          data: { datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            onHover: isExport ? undefined : (evt, els) => {
+              if (els && els.length > 0) {
+                const raw = datasets[els[0].datasetIndex].data[els[0].index];
+                if (raw && raw.row) setActiveParam(raw.row.id);
+              }
+            },
+            onClick: isExport ? undefined : (evt, els) => {
+              if (els && els.length > 0) {
+                const raw = datasets[els[0].datasetIndex].data[els[0].index];
+                if (raw && raw.row) setActiveParam(raw.row.id);
+              }
+            },
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  title: items => datasets[items[0].datasetIndex].data[items[0].dataIndex].row.name,
+                  label: item => {
+                    const r = datasets[item.datasetIndex].data[item.dataIndex].row;
+                    return [
+                      ` Model: ${fmtVal(r, r.model)} ${displayUnit(r)}`,
+                      ` IEAGHG HBD: ${fmtVal(r, r.hbd)} ${displayUnit(r)}`,
+                      ` Deviation: ${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}%`
+                    ];
+                  }
+                }
+              },
+              parityDecor: { enabled: true, showIdentity: cv.elements.identity, tolPct: state.tolPct, scaleFactor: sf, isExport }
+            },
+            scales: {
+              x: {
+                type: 'logarithmic', min: 10, max: 1e7,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'IEAGHG HBD Reference Value (Log₁₀ Scale)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.axisTitle },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { color: '#0f172a', font: { size: 9.5 * sf * fb }, callback: logTick }
+              },
+              y: {
+                type: 'logarithmic', min: 10, max: 1e7,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Allam Cycle Model Value (Log₁₀ Scale)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.axisTitle },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { color: '#0f172a', font: { size: 9.5 * sf * fb }, callback: logTick }
+              }
+            }
+          }
+        };
+      }
+
+      // --- V2A · Temperatures (°C) or Pressures (bar) Side-by-Side ---
+      function buildV2AConfig(sf = 1, isExport = false) {
+        const th = getTheme(), fb = th.fontBump, cv = state.vis.V2A;
+        const isTemp = state.v2aMode === 'temp';
+        const rows = VAL_DATA.filter(r => r.cat === (isTemp ? 'temp' : 'press'));
+        const datasets = [];
+        if (cv.series.model) {
+          datasets.push({
+            _isModel: true, label: 'Allam Cycle Model', data: rows.map(r => r.model),
+            backgroundColor: th.modelBar, borderRadius: 3 * sf, barPercentage: 0.84, categoryPercentage: 0.68
+          });
+        }
+        if (cv.series.hbd) {
+          datasets.push({
+            _isModel: false, label: 'IEAGHG HBD Reference', data: rows.map(r => r.hbd),
+            backgroundColor: th.hbdBar, borderRadius: 3 * sf, barPercentage: 0.84, categoryPercentage: 0.68
+          });
+        }
+
+        return {
+          type: 'bar',
+          data: { labels: rows.map(r => r.short), datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false },
+            onHover: isExport ? undefined : (evt, els) => { if (els && els.length) setActiveParam(rows[els[0].index].id); },
+            onClick: isExport ? undefined : (evt, els) => { if (els && els.length) setActiveParam(rows[els[0].index].id); },
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  title: items => rows[items[0].dataIndex].name,
+                  afterBody: items => {
+                    const r = rows[items[0].dataIndex];
+                    return `\nDeviation: ${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}% (${r.absDiff >= 0 ? '+' : ''}${r.absDiff.toFixed(2)} ${r.unit})`;
+                  }
+                }
+              },
+              groupedPairLabels: { enabled: true, rows, showDeltaBadge: cv.elements.deltaBadge, scaleFactor: sf }
+            },
+            scales: {
+              x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine }, ticks: { font: { size: 10 * sf * fb, weight: '600' }, color: '#0f172a' } },
+              y: {
+                display: datasets.length > 0, min: 0, max: isTemp ? 1350 : 360,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: isTemp ? 'Temperature (°C)' : 'Pressure (bar)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.axisTitle },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { stepSize: isTemp ? 225 : 60, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toLocaleString() }
+              }
+            }
+          }
+        };
+      }
+
+      // --- V2B · Mass Flows Side-by-Side (Main Loop + ASU  OR  Fuel + O2 + Cooling) ---
+      function buildV2BConfig(sf = 1, isExport = false) {
+        const th = getTheme(), fb = th.fontBump, cv = state.vis.V2B;
+        const isMain = state.v2bMode === 'main';
+        const ids = isMain ? ['exh', 'combgas', 'air'] : ['cool', 'o2', 'fuel'];
+        const rows = ids.map(id => VAL_DATA.find(r => r.id === id));
+        const unitStr = displayUnit(rows[0]);
+
+        const datasets = [];
+        if (cv.series.model) {
+          datasets.push({
+            _isModel: true, label: `Allam Cycle Model (${unitStr})`, data: rows.map(r => convertVal(r, r.model)),
+            backgroundColor: th.modelBar, borderRadius: 3 * sf, barPercentage: 0.84, categoryPercentage: 0.66
+          });
+        }
+        if (cv.series.hbd) {
+          datasets.push({
+            _isModel: false, label: `IEAGHG HBD Reference (${unitStr})`, data: rows.map(r => convertVal(r, r.hbd)),
+            backgroundColor: th.hbdBar, borderRadius: 3 * sf, barPercentage: 0.84, categoryPercentage: 0.66
+          });
+        }
+
+        const maxVal = rows.reduce((m, r) => Math.max(m, convertVal(r, r.model), convertVal(r, r.hbd)), 1);
+        const yMax = maxVal * 1.18;
+
+        return {
+          type: 'bar',
+          data: { labels: rows.map(r => r.short), datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false },
+            onHover: isExport ? undefined : (evt, els) => { if (els && els.length) setActiveParam(rows[els[0].index].id); },
+            onClick: isExport ? undefined : (evt, els) => { if (els && els.length) setActiveParam(rows[els[0].index].id); },
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  title: items => rows[items[0].dataIndex].name,
+                  label: item => {
+                    const r = rows[item.dataIndex];
+                    const raw = item.dataset._isModel ? r.model : r.hbd;
+                    return ` ${item.dataset.label.split(' (')[0]}: ${fmtVal(r, raw)} ${unitStr}`;
+                  },
+                  afterBody: items => {
+                    const r = rows[items[0].dataIndex];
+                    return `\nDeviation: ${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}%`;
+                  }
+                }
+              },
+              groupedPairLabels: { enabled: true, rows, showDeltaBadge: cv.elements.deltaBadge, scaleFactor: sf }
+            },
+            scales: {
+              x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine }, ticks: { font: { size: 10 * sf * fb, weight: '600' }, color: '#0f172a' } },
+              y: {
+                display: datasets.length > 0, min: 0, suggestedMax: yMax,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: `Mass Flow Rate (${unitStr})`, font: { size: 10.5 * sf * fb, weight: '700' }, color: th.axisTitle },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toLocaleString() }
+              }
+            }
+          }
+        };
+      }
+
+      const CONFIG_BUILDERS = { V1A: buildV1AConfig, V1B: buildV1BConfig, V2A: buildV2AConfig, V2B: buildV2BConfig };
+
+      function rebuildCharts() {
+        Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+
+        if (state.activeTab === 'tab1') {
+          if (state.tab1Layout !== 'v1b') charts.V1A = new Chart(document.getElementById('canvas-V1A'), buildV1AConfig(1, false));
+          if (state.tab1Layout !== 'v1a') charts.V1B = new Chart(document.getElementById('canvas-V1B'), buildV1BConfig(1, false));
+          requestAnimationFrame(() => { if (charts.V1B) renderStageCallouts('V1B'); });
+        } else if (state.activeTab === 'tab2') {
+          if (state.tab2Layout !== 'v2b') charts.V2A = new Chart(document.getElementById('canvas-V2A'), buildV2AConfig(1, false));
+          if (state.tab2Layout !== 'v2a') charts.V2B = new Chart(document.getElementById('canvas-V2B'), buildV2BConfig(1, false));
+        }
+      }
+
+      // =========================================================================
+      // 7. INTERACTIVE DRAGGABLE CALLOUTS ENGINE (V1B PARITY PLOT)
+      // =========================================================================
+      function getCalloutAnchor(c, chart) {
+        if (!chart || !chart.scales || !chart.scales.x || !chart.scales.y) return null;
+        const row = VAL_DATA.find(r => r.id === c.paramId);
+        if (!row) return null;
+        const ax = chart.scales.x.getPixelForValue(row.hbd);
+        const ay = chart.scales.y.getPixelForValue(row.model);
+        return (Number.isFinite(ax) && Number.isFinite(ay)) ? { x: ax, y: ay } : null;
+      }
+
+      function renderStageCallouts(chartKey) {
+        const stage = document.getElementById(`stage-${chartKey}`);
+        const layer = document.getElementById(`layer-${chartKey}`);
+        const svg = document.getElementById(`svg-${chartKey}`);
+        if (!stage || !layer || !svg) return;
+        layer.innerHTML = ''; svg.innerHTML = '';
+        const ch = charts[chartKey];
+        if (!ch || stage.offsetParent === null) return;
+        const sw = stage.clientWidth, sh = stage.clientHeight;
+        if (sw < 10 || sh < 10) return;
+
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          if (!getCalloutAnchor(c, ch)) return;
+          const card = document.createElement('div');
+          card.id = `callout-${c.id}`;
+          card.className = 'drag-callout absolute pointer-events-auto bg-white/95 rounded-lg border border-slate-300 shadow-sm px-2.5 py-1.5 max-w-[235px]';
+          card.style.borderLeftWidth = '3.5px'; card.style.borderLeftColor = c.accent;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="c-title text-[10.5px] font-bold text-slate-900 leading-tight">${c.title}</span>
+              <button type="button" class="c-del text-[12px] text-slate-400 hover:text-rose-600 font-bold leading-none px-0.5 cursor-pointer" title="Remove callout">&times;</button>
+            </div>
+            <div class="c-detail text-[10px] font-mono text-slate-600 leading-tight mt-0.5">${c.detail}</div>
+          `;
+          layer.appendChild(card);
+
+          const lx = Math.max(4, Math.min(c.x * sw, sw - card.offsetWidth - 4));
+          const ty = Math.max(4, Math.min(c.y * sh, sh - card.offsetHeight - 4));
+          card.style.left = `${lx}px`; card.style.top = `${ty}px`;
+
+          card.querySelector('.c-del').addEventListener('click', e => {
+            e.stopPropagation(); state.callouts = state.callouts.filter(item => item.id !== c.id); renderStageCallouts(chartKey);
+          });
+          ['c-title', 'c-detail'].forEach(cls => {
+            const el = card.querySelector(`.${cls}`);
+            el.addEventListener('dblclick', e => { e.stopPropagation(); el.contentEditable = 'true'; el.focus(); });
+            el.addEventListener('blur', () => {
+              el.contentEditable = 'false';
+              if (cls === 'c-title') c.title = el.textContent.trim() || c.title;
+              else c.detail = el.textContent.trim() || c.detail;
+              redrawStageLeaderLines(chartKey);
+            });
+            el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+          });
+
+          let sx = 0, sy = 0, ol = 0, ot = 0, active = false;
+          card.addEventListener('pointerdown', e => {
+            if (e.target.isContentEditable || e.target.closest('.c-del')) return;
+            e.preventDefault(); active = true; card.classList.add('is-dragging'); card.setPointerCapture(e.pointerId);
+            sx = e.clientX; sy = e.clientY; ol = parseFloat(card.style.left) || 0; ot = parseFloat(card.style.top) || 0;
+          });
+          card.addEventListener('pointermove', e => {
+            if (!active) return;
+            const curW = stage.clientWidth, curH = stage.clientHeight;
+            const nl = Math.max(4, Math.min(ol + (e.clientX - sx), curW - card.offsetWidth - 4));
+            const nt = Math.max(4, Math.min(ot + (e.clientY - sy), curH - card.offsetHeight - 4));
+            card.style.left = `${nl}px`; card.style.top = `${nt}px`;
+            c.x = nl / Math.max(1, curW); c.y = nt / Math.max(1, curH);
+            redrawStageLeaderLines(chartKey);
+          });
+          const stop = e => { if (!active) return; active = false; card.classList.remove('is-dragging'); try { card.releasePointerCapture(e.pointerId); } catch (_) {} };
+          card.addEventListener('pointerup', stop); card.addEventListener('pointercancel', stop);
+        });
+        redrawStageLeaderLines(chartKey);
+      }
+
+      function redrawStageLeaderLines(chartKey) {
+        const svg = document.getElementById(`svg-${chartKey}`), ch = charts[chartKey];
+        if (!svg) return;
+        svg.innerHTML = '';
+        if (!ch) return;
+        const ns = 'http://www.w3.org/2000/svg';
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          const card = document.getElementById(`callout-${c.id}`), anchor = getCalloutAnchor(c, ch);
+          if (!card || !anchor) return;
+          const bx = parseFloat(card.style.left) || 0, by = parseFloat(card.style.top) || 0;
+          const cx = Math.max(bx + 6, Math.min(anchor.x, bx + card.offsetWidth - 6));
+          const cy = Math.max(by + 4, Math.min(anchor.y, by + card.offsetHeight - 4));
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', cx); line.setAttribute('y1', cy); line.setAttribute('x2', anchor.x); line.setAttribute('y2', anchor.y);
+          line.setAttribute('stroke', c.accent); line.setAttribute('stroke-width', '1.6'); line.setAttribute('stroke-dasharray', '4 3');
+          svg.appendChild(line);
+          const dot = document.createElementNS(ns, 'circle');
+          dot.setAttribute('cx', anchor.x); dot.setAttribute('cy', anchor.y); dot.setAttribute('r', '4');
+          dot.setAttribute('fill', c.accent); dot.setAttribute('stroke', '#ffffff'); dot.setAttribute('stroke-width', '1.5');
+          svg.appendChild(dot);
+        });
+      }
+
+      // =========================================================================
+      // 8. KPI STRIP, PARAMETER AUDIT BAR, VALIDATION TABLE & LATEX EXPORTER
+      // =========================================================================
+      function renderKPIs() {
+        document.getElementById('parityR2Tag').textContent = `Log-Parity R² = ${STATS.r2Log.toFixed(4)} (n = ${STATS.n})`;
+        document.getElementById('kpiStrip').innerHTML = `
+          <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-800">Exact Matches (&le; 1%)</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.exactCount} / ${STATS.n} Parameters</div>
+            <div class="text-[10.5px] text-emerald-900/80 mt-0.5">Q<sub>in</sub> (&minus;0.05%), O<sub>2</sub> (&minus;0.14%), TIT, 305/303/300 bar</div>
+          </div>
+          <div class="bg-white rounded-xl border border-sky-200 bg-sky-50/50 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-sky-800">Within &plusmn;5% Band</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.within5Count} / ${STATS.n} (${Math.round((STATS.within5Count / STATS.n) * 100)}%)</div>
+            <div class="text-[10.5px] text-sky-900/80 mt-0.5">${STATS.within10Count} / ${STATS.n} within &plusmn;10% (incl. CH<sub>4</sub> LHV pair)</div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Median |Delta %|</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.medianAbs.toFixed(2)}%</div>
+            <div class="text-[10.5px] text-slate-500 mt-0.5">Tight central benchmark alignment</div>
+          </div>
+          <div class="bg-white rounded-xl border border-indigo-200 bg-indigo-50/50 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-indigo-800">Mean Abs. Error (MAPE)</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.mapeNoCool.toFixed(2)}% <span class="text-[10.5px] font-normal text-slate-600">(excl. cooling)</span></div>
+            <div class="text-[10.5px] font-mono text-indigo-900/80 mt-0.5">${STATS.mapeAll.toFixed(2)}% across all 16 parameters</div>
+          </div>
+          <div class="bg-white rounded-xl border border-rose-200 bg-rose-50/50 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-rose-800">Largest Single Offset</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">Cooling Flow &minus;29.4%</div>
+            <div class="text-[10.5px] text-rose-900/80 mt-0.5">7.6% model ratio vs. 10.3% IEAGHG HBD</div>
+          </div>
+        `;
+      }
+
+      function setActiveParam(id) {
+        if (id === state.activeParamId) return;
+        state.activeParamId = id;
+        renderAuditBar();
+        if (charts.V1B) charts.V1B.draw();
+        if (state.activeTab === 'tab3') renderValidationTable();
+      }
+
+      function renderAuditBar() {
+        const r = VAL_DATA.find(item => item.id === state.activeParamId) || VAL_DATA[0];
+        const tierBadges = {
+          exact:    { cls: 'bg-emerald-100 text-emerald-900 border-emerald-300', lbl: 'Exact Match (≤ 1%)' },
+          close:    { cls: 'bg-sky-100 text-sky-900 border-sky-300',             lbl: 'Within ±5%' },
+          moderate: { cls: 'bg-amber-100 text-amber-900 border-amber-300',       lbl: 'Moderate (5–10%)' },
+          outlier:  { cls: 'bg-rose-100 text-rose-900 border-rose-300',          lbl: 'Structural Offset (>10%)' }
+        };
+        const tb = tierBadges[r.tier];
+        const badge = document.getElementById('auditBadge');
+        badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold border ${tb.cls}`;
+        badge.textContent = `${r.name} · ${tb.lbl}`;
+        document.getElementById('auditExplain').textContent = r.note;
+
+        const u = displayUnit(r);
+        const absConv = convertVal(r, r.absDiff);
+        const absStr = `${absConv >= 0 ? '+' : ''}${fmtVal(r, Math.abs(r.absDiff))}`;
+        const pctStr = r.absPct < 0.05 ? '0.00%' : `${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}%`;
+
+        document.getElementById('auditGrid').innerHTML = `
+          <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5">
+            <div class="text-[10px] font-sans font-semibold uppercase text-slate-500">Allam Cycle Model</div>
+            <div class="text-xs sm:text-[13px] font-bold text-blue-700 mt-0.5">${fmtVal(r, r.model)} ${u}</div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5">
+            <div class="text-[10px] font-sans font-semibold uppercase text-slate-500">IEAGHG HBD Ref.</div>
+            <div class="text-xs sm:text-[13px] font-bold text-slate-800 mt-0.5">${fmtVal(r, r.hbd)} ${u}</div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5">
+            <div class="text-[10px] font-sans font-semibold uppercase text-slate-500">Absolute Delta</div>
+            <div class="text-xs sm:text-[13px] font-bold text-slate-900 mt-0.5">${absStr} ${u}</div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5">
+            <div class="text-[10px] font-sans font-semibold uppercase text-slate-500">Relative Error</div>
+            <div class="text-xs sm:text-[13px] font-bold ${r.tier === 'exact' ? 'text-emerald-700' : (r.tier === 'outlier' ? 'text-rose-700' : 'text-amber-700')} mt-0.5">${pctStr}</div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5">
+            <div class="text-[10px] font-sans font-semibold uppercase text-slate-500">Model / HBD Ratio</div>
+            <div class="text-xs sm:text-[13px] font-bold text-indigo-800 mt-0.5">${r.ratioPct.toFixed(2)}%</div>
+          </div>
+        `;
+      }
+
+      function getFilteredTableRows() {
+        return state.tableCat === 'all' ? VAL_DATA : VAL_DATA.filter(r => r.cat === state.tableCat);
+      }
+
+      function renderValidationTable() {
+        const rows = getFilteredTableRows();
+        const statusPills = {
+          exact:    '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Exact</span>',
+          close:    '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">≤ 5%</span>',
+          moderate: '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">5–10%</span>',
+          outlier:  '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">> 10%</span>'
+        };
+
+        document.getElementById('valTbody').innerHTML = rows.map(r => {
+          const isAct = r.id === state.activeParamId;
+          const u = displayUnit(r);
+          const absConv = convertVal(r, r.absDiff);
+          const absStr = Math.abs(absConv) < 1e-4 ? '0' : `${absConv > 0 ? '+' : '−'}${fmtVal(r, Math.abs(r.absDiff))}`;
+          const pctStr = r.absPct < 0.05 ? '0.00%' : `${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}%`;
+          return `
+            <tr data-pid="${r.id}" class="${isAct ? 'bg-blue-50/90' : 'hover:bg-slate-50'} cursor-pointer transition">
+              <td class="py-2 px-2.5 font-semibold text-slate-900 whitespace-nowrap">${r.name}</td>
+              <td class="py-2 px-2 text-slate-500 text-[11px] whitespace-nowrap">${r.catLabel}</td>
+              <td class="py-2 px-2 text-center font-mono text-slate-600">${u}</td>
+              <td class="py-2 px-2.5 text-right font-mono font-semibold text-blue-900 whitespace-nowrap">${fmtVal(r, r.model)}</td>
+              <td class="py-2 px-2.5 text-right font-mono text-slate-700 whitespace-nowrap">${fmtVal(r, r.hbd)}</td>
+              <td class="py-2 px-2.5 text-right font-mono text-slate-700 whitespace-nowrap">${absStr}</td>
+              <td class="py-2 px-2.5 text-right font-mono font-bold ${r.tier === 'exact' ? 'text-emerald-700' : (r.tier === 'outlier' ? 'text-rose-700' : 'text-slate-900')} whitespace-nowrap">${pctStr}</td>
+              <td class="py-2 px-2 text-center whitespace-nowrap">${statusPills[r.tier]}</td>
+              <td class="py-2 px-2.5 text-[11px] text-slate-600 min-w-[260px]">${r.note}</td>
+            </tr>
+          `;
+        }).join('');
+
+        document.querySelectorAll('#valTbody tr').forEach(tr => {
+          tr.addEventListener('click', () => setActiveParam(tr.dataset.pid));
+        });
+        document.getElementById('latexPreview').textContent = generateLatexBooktabs();
+      }
+
+      function generateCSVString() {
+        const rows = getFilteredTableRows();
+        const header = '"Parameter","Subsystem","Unit","Allam Cycle Model","IEAGHG HBD","Absolute Delta","Delta (%)","Status","Engineering Basis"';
+        const lines = rows.map(r => [
+          `"${r.name}"`, `"${r.catLabel}"`, `"${displayUnit(r)}"`,
+          convertVal(r, r.model).toFixed(3), convertVal(r, r.hbd).toFixed(3),
+          convertVal(r, r.absDiff).toFixed(3), r.pctDiff.toFixed(2),
+          `"${r.tier}"`, `"${r.note}"`
+        ].join(','));
+        return [header, ...lines].join('\n');
+      }
+
+      function generateLatexBooktabs() {
+        const rows = getFilteredTableRows();
+        const escTex = s => String(s).replace(/%/g, '\\%').replace(/°C/g, '$^\\circ$C').replace(/₂/g, '$_2$').replace(/₄/g, '$_4$').replace(/−/g, '$-$');
+        const body = rows.map(r => {
+          const pct = r.absPct < 0.05 ? '0.00\\%' : `${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}\\%`;
+          return `    ${escTex(r.name)} & ${escTex(displayUnit(r))} & ${fmtVal(r, r.model)} & ${fmtVal(r, r.hbd)} & ${pct} \\\\`;
+        });
+        return [
+          '% Requires \\usepackage{booktabs} in preamble',
+          '\\begin{table}[htbp]',
+          '  \\centering',
+          '  \\caption{Allam cycle design-point boundary validation against the IEAGHG HBD reference (1-block basis; median $|\\Delta| = 1.08\\%$, MAPE $= 2.53\\%$ excluding turbine cooling flow).}',
+          '  \\label{tab:ieaghg_hbd_validation}',
+          '  \\footnotesize',
+          '  \\begin{tabular}{lcrrr}',
+          '    \\toprule',
+          '    Boundary Parameter & Unit & Allam Model & IEAGHG HBD & $\\Delta$ (\\%) \\\\',
+          '    \\midrule',
+          ...body,
+          '    \\bottomrule',
+          '  \\end{tabular}',
+          '\\end{table}'
+        ].join('\n');
+      }
+
+      // Safe iframe-compatible clipboard helper using document.execCommand('copy')
+      function copyToClipboard(text, okMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+          document.body.appendChild(ta); ta.focus(); ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(okMsg);
+        } catch (err) {
+          console.error('Copy error:', err);
+          showToast('Copy failed — use Download button');
+        }
+      }
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${filename}`);
+      }
+
+      // =========================================================================
+      // 9. VERIFIED NON-BLANK 300-DPI PNG & DIRECT VECTOR SVG EXPORT ENGINE
+      // =========================================================================
+      function getActiveExportPlan() {
+        if (state.activeTab === 'tab1') {
+          if (state.tab1Layout === 'v1a') return { keys: ['V1A'], mode: 'single', tag: 'V1A_Deviation_Profile', title: 'V1A. Allam Cycle Model Deviation vs. IEAGHG HBD Reference (Δ %)', sub: `1-block design basis: ${STATS.exactCount}/16 exact (≤1%), ${STATS.within5Count}/16 within ±5%, median |Δ| = ${STATS.medianAbs.toFixed(2)}%.` };
+          if (state.tab1Layout === 'v1b') return { keys: ['V1B'], mode: 'single', tag: 'V1B_Parity_Plot', title: 'V1B. Log-Scale Parity Plot: Allam Model vs. IEAGHG HBD Reference', sub: `Log-parity R² = ${STATS.r2Log.toFixed(4)} across 6 orders of magnitude (16 boundary parameters).` };
+          return { keys: ['V1A', 'V1B'], mode: 'side', tag: 'V1_Validation_Error_Parity', title: 'V1. IEAGHG HBD Boundary Validation — Deviation Profile & Log-Scale Parity', sub: `1-block design benchmark: ${STATS.exactCount}/16 exact matches (≤1%), ${STATS.within5Count}/16 within ±5%, log-parity R² = ${STATS.r2Log.toFixed(4)}.` };
+        }
+        const m2a = state.v2aMode === 'temp' ? 'Temperatures' : 'Pressures';
+        const m2b = state.v2bMode === 'main' ? 'MainFlows' : 'ReactantCoolingFlows';
+        if (state.tab2Layout === 'v2a') return { keys: ['V2A'], mode: 'single', tag: `V2A_${m2a}`, title: `V2A. Cycle ${m2a}: Allam Model vs. IEAGHG HBD`, sub: 'Direct boundary comparison across thermal and high-pressure cycle stations.' };
+        if (state.tab2Layout === 'v2b') return { keys: ['V2B'], mode: 'single', tag: `V2B_${m2b}`, title: `V2B. Mass Flow Benchmark (${m2b}): Model vs. IEAGHG HBD`, sub: `Flow basis: ${state.flowUnit === 'kgs' ? 'kg/s' : (state.flowUnit === 'th' ? 't/h' : 'kg/h')}.` };
+        return { keys: ['V2A', 'V2B'], mode: 'side', tag: `V2_Subsystems_${m2a}_${m2b}`, title: 'V2. Subsystem Benchmarks: Allam Cycle Model vs. IEAGHG HBD', sub: 'Side-by-side comparison of thermal/pressure boundaries and cycle mass flow rates.' };
+      }
+
+      function wrapText(ctx, text, maxW) {
+        const words = text.split(/\s+/), lines = [];
+        let cur = '';
+        words.forEach(w => {
+          const test = cur ? `${cur} ${w}` : w;
+          if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+          else cur = test;
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function computeExportLayout(preset, mCtx) {
+        const W = preset.width, H = preset.height, sf = preset.scale;
+        const padX = Math.round(28 * sf), padTop = Math.round(18 * sf);
+        const contentW = W - padX * 2, jc = state.journalClean;
+
+        let topY = padTop, header = null;
+        if (!jc) {
+          header = { titleY: topY, subY: topY + Math.round(21 * sf), ruleY: topY + Math.round(37 * sf) };
+          topY += Math.round(46 * sf);
+        }
+
+        let takeawayLines = [], takeawayH = 0;
+        if (!jc) {
+          const raw = (state.takeaways[state.activeTab] || '').trim();
+          if (raw) {
+            mCtx.font = `500 ${(9.5 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            takeawayLines = wrapText(mCtx, raw, contentW - 24 * sf);
+            takeawayH = Math.round((14 + takeawayLines.length * 13.5 + 8) * sf);
+          }
+        }
+        const bottomPad = Math.round(14 * sf);
+        const reservedBottom = (takeawayH > 0 ? takeawayH + Math.round(10 * sf) : 0) + bottomPad;
+        const availH = Math.max(240, H - topY - reservedBottom);
+        return { W, H, sf, padX, contentW, topY, availH, header, takeawayLines, takeawayH, bottomPad, jc };
+      }
+
+      function mountOffscreenCanvas(host, w, h) {
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h; cv.style.width = `${w}px`; cv.style.height = `${h}px`;
+        host.appendChild(cv);
+        return cv;
+      }
+
+      function buildExportSlots(plan, padX, topY, contentW, availH, sf) {
+        if (plan.mode === 'single') return [{ key: plan.keys[0], x: padX, y: topY, w: contentW, h: availH }];
+        const gap = Math.round(22 * sf);
+        const fracL = plan.keys[0] === 'V1A' ? 0.56 : 0.50;
+        const wL = Math.floor((contentW - gap) * fracL), wR = contentW - gap - wL;
+        return [
+          { key: plan.keys[0], x: padX, y: topY, w: wL, h: availH },
+          { key: plan.keys[1], x: padX + wL + gap, y: topY, w: wR, h: availH }
+        ];
+      }
+
+      function drawCalloutsOnCanvas(ctx, chartKey, offChart, ox, oy, drawW, drawH, sf) {
+        if (chartKey !== 'V1B') return;
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          const anchor = getCalloutAnchor(c, offChart);
+          if (!anchor) return;
+          const ax = ox + anchor.x, ay = oy + anchor.y;
+          ctx.save();
+          ctx.font = `700 ${(9.8 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+          const tW = ctx.measureText(c.title).width;
+          ctx.font = `500 ${(9 * sf).toFixed(1)}px "JetBrains Mono", monospace`;
+          const dW = ctx.measureText(c.detail).width;
+          const bw = Math.max(tW, dW) + 18 * sf, bh = 32 * sf;
+          const bx = ox + Math.max(4 * sf, Math.min(c.x * drawW, drawW - bw - 4 * sf));
+          const by = oy + Math.max(4 * sf, Math.min(c.y * drawH, drawH - bh - 4 * sf));
+          const cx = Math.max(bx + 6 * sf, Math.min(ax, bx + bw - 6 * sf));
+          const cy = Math.max(by + 4 * sf, Math.min(ay, by + bh - 4 * sf));
+
+          ctx.beginPath(); ctx.strokeStyle = c.accent; ctx.lineWidth = 1.6 * sf;
+          ctx.setLineDash([4 * sf, 3 * sf]); ctx.moveTo(cx, cy); ctx.lineTo(ax, ay); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.fillStyle = c.accent; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5 * sf;
+          ctx.arc(ax, ay, 4 * sf, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1 * sf;
+          drawRoundRect(ctx, bx, by, bw, bh, 6 * sf); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = c.accent;
+          drawRoundRect(ctx, bx, by, 3.5 * sf, bh, { tl: 6 * sf, bl: 6 * sf, tr: 0, br: 0 }); ctx.fill();
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.fillStyle = '#0f172a'; ctx.font = `700 ${(9.8 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+          ctx.fillText(c.title, bx + 9 * sf, by + 5.5 * sf);
+          ctx.fillStyle = '#475569'; ctx.font = `500 ${(9 * sf).toFixed(1)}px "JetBrains Mono", monospace`;
+          ctx.fillText(c.detail, bx + 9 * sf, by + 18 * sf);
+          ctx.restore();
+        });
+      }
+
+      function appendCalloutsToSvg(out, mCtx, chartKey, offChart, drawW, drawH, sf, f, esc) {
+        if (chartKey !== 'V1B') return;
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          const anchor = getCalloutAnchor(c, offChart);
+          if (!anchor) return;
+          mCtx.font = `700 ${(9.8 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+          const tW = mCtx.measureText(c.title).width;
+          mCtx.font = `500 ${(9 * sf).toFixed(1)}px "JetBrains Mono", monospace`;
+          const dW = mCtx.measureText(c.detail).width;
+          const bw = Math.max(tW, dW) + 18 * sf, bh = 32 * sf;
+          const bx = Math.max(4 * sf, Math.min(c.x * drawW, drawW - bw - 4 * sf));
+          const by = Math.max(4 * sf, Math.min(c.y * drawH, drawH - bh - 4 * sf));
+          const cx = Math.max(bx + 6 * sf, Math.min(anchor.x, bx + bw - 6 * sf));
+          const cy = Math.max(by + 4 * sf, Math.min(anchor.y, by + bh - 4 * sf));
+
+          out.push(`<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(anchor.x)}" y2="${f(anchor.y)}" stroke="${c.accent}" stroke-width="${f(1.6 * sf)}" stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"/>`);
+          out.push(`<circle cx="${f(anchor.x)}" cy="${f(anchor.y)}" r="${f(4 * sf)}" fill="${c.accent}" stroke="#ffffff" stroke-width="${f(1.5 * sf)}"/>`);
+          out.push(`<rect x="${f(bx)}" y="${f(by)}" width="${f(bw)}" height="${f(bh)}" rx="${f(6 * sf)}" fill="#ffffff" stroke="#cbd5e1" stroke-width="${f(1 * sf)}"/>`);
+          out.push(`<rect x="${f(bx)}" y="${f(by)}" width="${f(3.5 * sf)}" height="${f(bh)}" rx="${f(2 * sf)}" fill="${c.accent}"/>`);
+          out.push(`<text x="${f(bx + 9 * sf)}" y="${f(by + 14 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf)}" font-weight="700" fill="#0f172a">${esc(c.title)}</text>`);
+          out.push(`<text x="${f(bx + 9 * sf)}" y="${f(by + 26 * sf)}" font-family="JetBrains Mono, monospace" font-size="${f(9 * sf)}" font-weight="500" fill="#475569">${esc(c.detail)}</text>`);
+        });
+      }
+
+      function exportPNG() {
+        if (state.activeTab === 'tab3') {
+          showToast('Switch to Tab 1 or Tab 2 to export chart PNG (use CSV/LaTeX on Tab 3)');
+          return;
+        }
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(host);
+        const tempCharts = [];
+
+        try {
+          const preset = EXPORT_PRESETS[state.exportPreset] || EXPORT_PRESETS['thesis-4x3'];
+          const plan = getActiveExportPlan();
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = preset.width; outCanvas.height = preset.height;
+          const ctx = outCanvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, preset.width, preset.height);
+
+          const layout = computeExportLayout(preset, ctx);
+          const { W, H, sf, padX, contentW, topY, availH, header, takeawayLines, takeawayH, bottomPad, jc } = layout;
+
+          if (!jc && header) {
+            ctx.fillStyle = '#0d9488'; ctx.fillRect(0, 0, W, Math.round(4 * sf));
+            ctx.fillStyle = '#0f172a'; ctx.font = `700 ${(15 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            ctx.fillText(plan.title, padX, header.titleY);
+            ctx.fillStyle = '#475569'; ctx.font = `400 ${(9.5 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.fillText(plan.sub, padX, header.subY);
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1 * sf;
+            ctx.beginPath(); ctx.moveTo(padX, header.ruleY); ctx.lineTo(W - padX, header.ruleY); ctx.stroke();
+          }
+
+          const slots = buildExportSlots(plan, padX, topY, contentW, availH, sf);
+          slots.forEach(s => {
+            const cv = mountOffscreenCanvas(host, s.w, s.h);
+            const ch = new Chart(cv.getContext('2d'), CONFIG_BUILDERS[s.key](sf, true));
+            ch.update('none'); ch.draw();
+            tempCharts.push(ch);
+            ctx.drawImage(cv, s.x, s.y, s.w, s.h);
+            drawCalloutsOnCanvas(ctx, s.key, ch, s.x, s.y, s.w, s.h, sf);
+          });
+
+          if (!jc && takeawayLines.length > 0) {
+            const boxY = H - bottomPad - takeawayH;
+            ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1 * sf;
+            drawRoundRect(ctx, padX, boxY, contentW, takeawayH, 6 * sf); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#0d9488'; drawRoundRect(ctx, padX, boxY, 3.5 * sf, takeawayH, { tl: 6 * sf, bl: 6 * sf, tr: 0, br: 0 }); ctx.fill();
+            ctx.fillStyle = '#0f172a'; ctx.font = `500 ${(9.5 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            takeawayLines.forEach((line, i) => ctx.fillText(line, padX + 12 * sf, boxY + (8 + i * 13.5) * sf));
+          }
+
+          const fname = `sCO2_Studio4_${plan.tag}_${jc ? 'JournalClean' : 'ThesisSlide'}_${preset.tag}.png`;
+          const a = document.createElement('a');
+          a.download = fname; a.href = outCanvas.toDataURL('image/png', 1.0);
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          showToast(`Exported ${fname}`);
+        } catch (err) {
+          console.error('PNG export error:', err);
+          showToast('PNG export failed — see console');
+        } finally {
+          tempCharts.forEach(c => { try { c.destroy(); } catch (_) {} });
+          if (host.parentNode) host.parentNode.removeChild(host);
+        }
+      }
+
+      // Direct Programmatic Vector SVG Serializer
+      function svgMarker(out, style, x, y, r, fill, stroke, sw, f) {
+        if (style === 'rect') out.push(`<rect x="${f(x - r)}" y="${f(y - r)}" width="${f(r * 2)}" height="${f(r * 2)}" fill="${fill}" stroke="${stroke}" stroke-width="${f(sw)}"/>`);
+        else if (style === 'rectRot') out.push(`<polygon points="${f(x)},${f(y - r * 1.15)} ${f(x + r * 1.15)},${f(y)} ${f(x)},${f(y + r * 1.15)} ${f(x - r * 1.15)},${f(y)}" fill="${fill}" stroke="${stroke}" stroke-width="${f(sw)}"/>`);
+        else if (style === 'triangle') out.push(`<polygon points="${f(x)},${f(y - r * 1.15)} ${f(x - r)},${f(y + r * 0.85)} ${f(x + r)},${f(y + r * 0.85)}" fill="${fill}" stroke="${stroke}" stroke-width="${f(sw)}"/>`);
+        else out.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" stroke="${stroke}" stroke-width="${f(sw)}"/>`);
+      }
+
+      function serializeChartSVG(out, mCtx, ch, chartKey, ox, oy, w, h, sf, f, esc) {
+        const { chartArea, scales } = ch;
+        if (!chartArea || !scales.x || !scales.y) return;
+        const xS = scales.x, yS = scales.y, th = getTheme(), fb = th.fontBump, opts = ch.options;
+
+        out.push(`<g transform="translate(${ox} ${oy})">`);
+
+        // --- V1A: DIVERGING ERROR BARS ---
+        if (chartKey === 'V1A') {
+          const eOpts = opts.plugins.errorBar;
+          if (eOpts.tolPct > 0 && eOpts.showTol) {
+            const xL = Math.max(chartArea.left, xS.getPixelForValue(-eOpts.tolPct));
+            const xR = Math.min(chartArea.right, xS.getPixelForValue(eOpts.tolPct));
+            out.push(`<rect x="${f(xL)}" y="${f(chartArea.top)}" width="${f(xR - xL)}" height="${f(chartArea.bottom - chartArea.top)}" fill="${th.tolFill}"/>`);
+            out.push(`<line x1="${f(xL)}" y1="${f(chartArea.top)}" x2="${f(xL)}" y2="${f(chartArea.bottom)}" stroke="${th.tolLine}" stroke-width="${f(1.2 * sf)}" stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"/>`);
+            out.push(`<line x1="${f(xR)}" y1="${f(chartArea.top)}" x2="${f(xR)}" y2="${f(chartArea.bottom)}" stroke="${th.tolLine}" stroke-width="${f(1.2 * sf)}" stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"/>`);
+            out.push(`<text x="${f((xL + xR) / 2)}" y="${f(chartArea.top + 12 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(8.5 * sf * fb)}" font-weight="700" fill="${th.tolLine}">±${eOpts.tolPct}% Tolerance</text>`);
+          }
+          xS.ticks.forEach(tk => {
+            const px = xS.getPixelForValue(tk.value), isZ = tk.value === 0;
+            out.push(`<line x1="${f(px)}" y1="${f(chartArea.top)}" x2="${f(px)}" y2="${f(chartArea.bottom)}" stroke="${isZ ? th.zeroGrid : th.grid}" stroke-width="${f((isZ ? 1.6 : 1) * sf)}"/>`);
+          });
+          const ds = ch.data.datasets[0], meta = ch.getDatasetMeta(0);
+          meta.data.forEach((bar, i) => {
+            const p = bar.getProps(['x', 'y', 'base', 'height'], true);
+            const left = Math.min(p.x, p.base), bw = Math.abs(p.x - p.base);
+            if (bw < 0.2) return;
+            const fill = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[i] : ds.backgroundColor;
+            out.push(`<rect x="${f(left)}" y="${f(p.y - p.height / 2)}" width="${f(bw)}" height="${f(p.height)}" rx="${f(2.5 * sf)}" fill="${fill}"/>`);
+          });
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.bottom)}" x2="${f(chartArea.right)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.top)}" x2="${f(chartArea.left)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+          if (th.plotBox) out.push(`<rect x="${f(chartArea.left)}" y="${f(chartArea.top)}" width="${f(chartArea.right - chartArea.left)}" height="${f(chartArea.bottom - chartArea.top)}" fill="none" stroke="#000000" stroke-width="${f(1.2 * sf)}"/>`);
+
+          xS.ticks.forEach(tk => {
+            const px = xS.getPixelForValue(tk.value), lbl = `${tk.value > 0 ? '+' : ''}${tk.value}%`;
+            out.push(`<line x1="${f(px)}" y1="${f(chartArea.bottom)}" x2="${f(px)}" y2="${f(chartArea.bottom + 5 * sf)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<text x="${f(px)}" y="${f(chartArea.bottom + 15.5 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(9.6 * sf * fb)}" fill="#0f172a">${esc(lbl)}</text>`);
+          });
+          ch.data.labels.forEach((lbl, i) => {
+            const py = yS.getPixelForValue(i);
+            out.push(`<text x="${f(chartArea.left - 8 * sf)}" y="${f(py + 3.5 * sf)}" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="${f(9.5 * sf * fb)}" font-weight="600" fill="#0f172a">${esc(lbl)}</text>`);
+          });
+          out.push(`<text x="${f((chartArea.left + chartArea.right) / 2)}" y="${f(h - 4 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.2 * sf * fb)}" font-weight="700" fill="${th.axisTitle}">${esc(opts.scales.x.title.text)}</text>`);
+        }
+
+        // --- V1B: LOG-SCALE PARITY PLOT ---
+        else if (chartKey === 'V1B') {
+          const pOpts = opts.plugins.parityDecor;
+          const clipId = `clip_v1b_${ox}`;
+          out.push(`<defs><clipPath id="${clipId}"><rect x="${f(chartArea.left)}" y="${f(chartArea.top)}" width="${f(chartArea.right - chartArea.left)}" height="${f(chartArea.bottom - chartArea.top)}"/></clipPath></defs>`);
+          yS.ticks.forEach(tk => { const py = yS.getPixelForValue(tk.value); out.push(`<line x1="${f(chartArea.left)}" y1="${f(py)}" x2="${f(chartArea.right)}" y2="${f(py)}" stroke="${th.grid}" stroke-width="${f(1 * sf)}"/>`); });
+          xS.ticks.forEach(tk => { const px = xS.getPixelForValue(tk.value); out.push(`<line x1="${f(px)}" y1="${f(chartArea.top)}" x2="${f(px)}" y2="${f(chartArea.bottom)}" stroke="${th.grid}" stroke-width="${f(1 * sf)}"/>`); });
+
+          if (pOpts.showIdentity) {
+            const vMin = xS.min, vMax = xS.max, tol = pOpts.tolPct > 0 ? pOpts.tolPct / 100 : 0.05;
+            out.push(`<g clip-path="url(#${clipId})">`);
+            if (pOpts.tolPct > 0) {
+              const p1 = `${f(xS.getPixelForValue(vMin))},${f(yS.getPixelForValue(vMin * (1 + tol)))}`;
+              const p2 = `${f(xS.getPixelForValue(vMax))},${f(yS.getPixelForValue(vMax * (1 + tol)))}`;
+              const p3 = `${f(xS.getPixelForValue(vMax))},${f(yS.getPixelForValue(vMax * (1 - tol)))}`;
+              const p4 = `${f(xS.getPixelForValue(vMin))},${f(yS.getPixelForValue(vMin * (1 - tol)))}`;
+              out.push(`<polygon points="${p1} ${p2} ${p3} ${p4}" fill="${th.tolFill}"/>`);
+              out.push(`<line x1="${f(xS.getPixelForValue(vMin))}" y1="${f(yS.getPixelForValue(vMin * (1 + tol)))}" x2="${f(xS.getPixelForValue(vMax))}" y2="${f(yS.getPixelForValue(vMax * (1 + tol)))}" stroke="${th.tolLine}" stroke-width="${f(1.1 * sf)}" stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"/>`);
+              out.push(`<line x1="${f(xS.getPixelForValue(vMin))}" y1="${f(yS.getPixelForValue(vMin * (1 - tol)))}" x2="${f(xS.getPixelForValue(vMax))}" y2="${f(yS.getPixelForValue(vMax * (1 - tol)))}" stroke="${th.tolLine}" stroke-width="${f(1.1 * sf)}" stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"/>`);
+            }
+            out.push(`<line x1="${f(xS.getPixelForValue(vMin))}" y1="${f(yS.getPixelForValue(vMin))}" x2="${f(xS.getPixelForValue(vMax))}" y2="${f(yS.getPixelForValue(vMax))}" stroke="${th.zeroGrid}" stroke-width="${f(1.5 * sf)}"/>`);
+            out.push(`</g>`);
+            out.push(`<text x="${f(chartArea.right - 8 * sf)}" y="${f(chartArea.top + 14 * sf)}" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="${f(8.5 * sf * fb)}" font-weight="700" fill="#334155">1:1 Identity${pOpts.tolPct > 0 ? ` (±${pOpts.tolPct}%)` : ''}</text>`);
+          }
+
+          if (opts.plugins.legend && opts.plugins.legend.display && ch.data.datasets.length > 0) {
+            let lx = chartArea.left, ly = 13 * sf;
+            const lf = 9.8 * sf * fb;
+            mCtx.font = `500 ${lf.toFixed(1)}px Inter, system-ui, sans-serif`;
+            ch.data.datasets.forEach(ds => {
+              const iw = mCtx.measureText(ds.label).width + 24 * sf;
+              if (lx > chartArea.left && lx + iw > chartArea.right) { lx = chartArea.left; ly += 14 * sf; }
+              svgMarker(out, ds.pointStyle, lx + 4 * sf, ly, 4 * sf, ds.backgroundColor, '#ffffff', 1 * sf, f);
+              out.push(`<text x="${f(lx + 12 * sf)}" y="${f(ly + lf * 0.34)}" font-family="Inter, system-ui, sans-serif" font-size="${f(lf)}" font-weight="500" fill="#0f172a">${esc(ds.label)}</text>`);
+              lx += iw;
+            });
+          }
+
+          ch.data.datasets.forEach((ds, dsIdx) => {
+            ch.getDatasetMeta(dsIdx).data.forEach(pt => {
+              svgMarker(out, ds.pointStyle, pt.x, pt.y, ds.pointRadius || 5.5 * sf, ds.backgroundColor, '#ffffff', 1.5 * sf, f);
+            });
+          });
+
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.bottom)}" x2="${f(chartArea.right)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.top)}" x2="${f(chartArea.left)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+          if (th.plotBox) out.push(`<rect x="${f(chartArea.left)}" y="${f(chartArea.top)}" width="${f(chartArea.right - chartArea.left)}" height="${f(chartArea.bottom - chartArea.top)}" fill="none" stroke="#000000" stroke-width="${f(1.2 * sf)}"/>`);
+
+          [1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7].forEach((val, idx) => {
+            const lbl = `10^${idx + 1}`;
+            const px = xS.getPixelForValue(val), py = yS.getPixelForValue(val);
+            out.push(`<line x1="${f(px)}" y1="${f(chartArea.bottom)}" x2="${f(px)}" y2="${f(chartArea.bottom + 5 * sf)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<text x="${f(px)}" y="${f(chartArea.bottom + 15.5 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(9.5 * sf * fb)}" fill="#0f172a">${lbl}</text>`);
+            out.push(`<line x1="${f(chartArea.left - 5 * sf)}" y1="${f(py)}" x2="${f(chartArea.left)}" y2="${f(py)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<text x="${f(chartArea.left - 8 * sf)}" y="${f(py + 3.5 * sf)}" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="${f(9.5 * sf * fb)}" fill="#0f172a">${lbl}</text>`);
+          });
+          const lyMid = (chartArea.top + chartArea.bottom) / 2;
+          out.push(`<text x="${f((chartArea.left + chartArea.right) / 2)}" y="${f(h - 4 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.2 * sf * fb)}" font-weight="700" fill="${th.axisTitle}">${esc(opts.scales.x.title.text)}</text>`);
+          out.push(`<text x="${f(13 * sf)}" y="${f(lyMid)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.2 * sf * fb)}" font-weight="700" fill="${th.axisTitle}" transform="rotate(-90 ${f(13 * sf)} ${f(lyMid)})">${esc(opts.scales.y.title.text)}</text>`);
+        }
+
+        // --- V2A & V2B: VERTICAL GROUPED COMPARISON BARS ---
+        else {
+          yS.ticks.forEach(tk => {
+            const py = yS.getPixelForValue(tk.value);
+            out.push(`<line x1="${f(chartArea.left)}" y1="${f(py)}" x2="${f(chartArea.right)}" y2="${f(py)}" stroke="${th.grid}" stroke-width="${f(1 * sf)}"/>`);
+          });
+          if (opts.plugins.legend && opts.plugins.legend.display && ch.data.datasets.length > 0) {
+            let lx = chartArea.left, ly = 13 * sf;
+            const lf = 10.2 * sf * fb;
+            mCtx.font = `500 ${lf.toFixed(1)}px Inter, system-ui, sans-serif`;
+            ch.data.datasets.forEach(ds => {
+              out.push(`<rect x="${f(lx)}" y="${f(ly - 4 * sf)}" width="${f(10 * sf)}" height="${f(8 * sf)}" rx="${f(1.5 * sf)}" fill="${ds.backgroundColor}"/>`);
+              out.push(`<text x="${f(lx + 15 * sf)}" y="${f(ly + lf * 0.34)}" font-family="Inter, system-ui, sans-serif" font-size="${f(lf)}" font-weight="500" fill="#0f172a">${esc(ds.label)}</text>`);
+              lx += mCtx.measureText(ds.label).width + 26 * sf;
+            });
+          }
+          ch.data.datasets.forEach((ds, dsIdx) => {
+            ch.getDatasetMeta(dsIdx).data.forEach(bar => {
+              const p = bar.getProps(['x', 'y', 'base', 'width'], true);
+              const top = Math.min(p.y, p.base), bh = Math.abs(p.base - p.y);
+              if (bh < 0.2) return;
+              out.push(`<rect x="${f(p.x - p.width / 2)}" y="${f(top)}" width="${f(p.width)}" height="${f(bh)}" rx="${f(2.5 * sf)}" fill="${ds.backgroundColor}"/>`);
+            });
+          });
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.bottom)}" x2="${f(chartArea.right)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.top)}" x2="${f(chartArea.left)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+          if (th.plotBox) out.push(`<rect x="${f(chartArea.left)}" y="${f(chartArea.top)}" width="${f(chartArea.right - chartArea.left)}" height="${f(chartArea.bottom - chartArea.top)}" fill="none" stroke="#000000" stroke-width="${f(1.2 * sf)}"/>`);
+
+          ch.data.labels.forEach((lbl, i) => {
+            const px = xS.getPixelForValue(i);
+            out.push(`<line x1="${f(px)}" y1="${f(chartArea.bottom)}" x2="${f(px)}" y2="${f(chartArea.bottom + 5 * sf)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<text x="${f(px)}" y="${f(chartArea.bottom + 15.5 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10 * sf * fb)}" font-weight="600" fill="#0f172a">${esc(lbl)}</text>`);
+          });
+          yS.ticks.forEach(tk => {
+            const py = yS.getPixelForValue(tk.value);
+            out.push(`<line x1="${f(chartArea.left - 5 * sf)}" y1="${f(py)}" x2="${f(chartArea.left)}" y2="${f(py)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<text x="${f(chartArea.left - 8 * sf)}" y="${f(py + 3.5 * sf)}" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf * fb)}" fill="#0f172a">${esc(Number(tk.value).toLocaleString())}</text>`);
+          });
+          const lyMid = (chartArea.top + chartArea.bottom) / 2;
+          out.push(`<text x="${f(13 * sf)}" y="${f(lyMid)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.5 * sf * fb)}" font-weight="700" fill="${th.axisTitle}" transform="rotate(-90 ${f(13 * sf)} ${f(lyMid)})">${esc(opts.scales.y.title.text)}</text>`);
+        }
+
+        // Shared Resolved Labels + Parity Callouts
+        (ch.$resolvedLabels || []).forEach(lbl => {
+          const anch = lbl.align === 'right' ? 'end' : (lbl.align === 'left' ? 'start' : 'middle');
+          const wgt = lbl.bold ? '700' : '600';
+          if (lbl.halo) out.push(`<text x="${f(lbl.x)}" y="${f(lbl.y + lbl.fontSize * 0.35)}" text-anchor="${anch}" font-family="JetBrains Mono, monospace" font-size="${f(lbl.fontSize)}" font-weight="${wgt}" fill="none" stroke="#ffffff" stroke-width="${f(3 * sf)}" stroke-linejoin="round">${esc(lbl.text)}</text>`);
+          out.push(`<text x="${f(lbl.x)}" y="${f(lbl.y + lbl.fontSize * 0.35)}" text-anchor="${anch}" font-family="JetBrains Mono, monospace" font-size="${f(lbl.fontSize)}" font-weight="${wgt}" fill="${lbl.color}">${esc(lbl.text)}</text>`);
+        });
+
+        appendCalloutsToSvg(out, mCtx, chartKey, ch, w, h, sf, f, esc);
+        out.push(`</g>`);
+      }
+
+      function exportSVG() {
+        if (state.activeTab === 'tab3') {
+          showToast('Switch to Tab 1 or Tab 2 to export Vector SVG (use CSV/LaTeX on Tab 3)');
+          return;
+        }
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(host);
+        const tempCharts = [];
+
+        try {
+          const preset = EXPORT_PRESETS[state.exportPreset] || EXPORT_PRESETS['thesis-4x3'];
+          const plan = getActiveExportPlan();
+          const mCtx = document.createElement('canvas').getContext('2d');
+          const layout = computeExportLayout(preset, mCtx);
+          const { W, H, sf, padX, contentW, topY, availH, header, takeawayLines, takeawayH, bottomPad, jc } = layout;
+          const f = n => Number.isFinite(n) ? Number(n.toFixed(2)) : 0;
+          const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          const out = [];
+
+          out.push(`<?xml version="1.0" encoding="UTF-8"?>`);
+          out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+          out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`);
+
+          if (!jc && header) {
+            out.push(`<rect x="0" y="0" width="${W}" height="${f(4 * sf)}" fill="#0d9488"/>`);
+            out.push(`<text x="${padX}" y="${f(header.titleY + 13 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(15 * sf)}" font-weight="700" fill="#0f172a">${esc(plan.title)}</text>`);
+            out.push(`<text x="${padX}" y="${f(header.subY + 8.5 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.5 * sf)}" fill="#475569">${esc(plan.sub)}</text>`);
+            out.push(`<line x1="${padX}" y1="${header.ruleY}" x2="${W - padX}" y2="${header.ruleY}" stroke="#e2e8f0" stroke-width="${f(1 * sf)}"/>`);
+          }
+
+          const slots = buildExportSlots(plan, padX, topY, contentW, availH, sf);
+          slots.forEach(s => {
+            const cv = mountOffscreenCanvas(host, s.w, s.h);
+            const ch = new Chart(cv.getContext('2d'), CONFIG_BUILDERS[s.key](sf, true));
+            ch.update('none'); ch.draw();
+            tempCharts.push(ch);
+            serializeChartSVG(out, mCtx, ch, s.key, s.x, s.y, s.w, s.h, sf, f, esc);
+          });
+
+          if (!jc && takeawayLines.length > 0) {
+            const boxY = H - bottomPad - takeawayH;
+            out.push(`<rect x="${padX}" y="${boxY}" width="${contentW}" height="${takeawayH}" rx="${f(6 * sf)}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<rect x="${padX}" y="${boxY}" width="${f(3.5 * sf)}" height="${takeawayH}" rx="${f(2 * sf)}" fill="#0d9488"/>`);
+            takeawayLines.forEach((line, i) => {
+              out.push(`<text x="${f(padX + 12 * sf)}" y="${f(boxY + (16 + i * 13.5) * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.5 * sf)}" font-weight="500" fill="#0f172a">${esc(line)}</text>`);
+            });
+          }
+
+          out.push(`</svg>`);
+
+          const fname = `sCO2_Studio4_${plan.tag}_${jc ? 'JournalClean' : 'ThesisSlide'}_${preset.tag}.svg`;
+          downloadFile(out.join('\n'), fname, 'image/svg+xml;charset=utf-8');
+        } catch (err) {
+          console.error('SVG export error:', err);
+          showToast('SVG export failed — see console');
+        } finally {
+          tempCharts.forEach(c => { try { c.destroy(); } catch (_) {} });
+          if (host.parentNode) host.parentNode.removeChild(host);
+        }
+      }
+
+      // =========================================================================
+      // 10. UI HELPERS & EVENT BINDINGS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2500);
+      }
+
+      function autoResize(el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }
+
+      function syncTakeawayInput() {
+        const wrap = document.getElementById('takeawayWrap');
+        wrap.classList.toggle('hidden', state.activeTab === 'tab3');
+        if (state.activeTab !== 'tab3') {
+          const ta = document.getElementById('takeawayInput');
+          ta.value = state.takeaways[state.activeTab] || '';
+          autoResize(ta);
+        }
+      }
+
+      function applyTab1Layout() {
+        const l = state.tab1Layout;
+        const wA = document.getElementById('wrap-V1A'), wB = document.getElementById('wrap-V1B');
+        const grid = document.getElementById('gridTab1');
+        wA.classList.toggle('hidden', l === 'v1b');
+        wB.classList.toggle('hidden', l === 'v1a');
+        document.getElementById('sortWrap').classList.toggle('hidden', l === 'v1b');
+
+        if (l === 'split') {
+          grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-4';
+          wA.className = 'lg:col-span-7 flex flex-col';
+          wB.className = 'lg:col-span-5 flex flex-col';
+        } else {
+          grid.className = 'grid grid-cols-1 gap-4';
+          if (l === 'v1a') wA.className = 'flex flex-col';
+          else wB.className = 'flex flex-col';
+        }
+        const cls = l === 'split' ? 'stage-split relative w-full h-[470px] sm:h-[510px]' : 'stage-single relative w-full h-[500px] sm:h-[550px]';
+        document.getElementById('stage-V1A').className = cls;
+        document.getElementById('stage-V1B').className = cls;
+
+        document.querySelectorAll('.t1layout-btn').forEach(b => {
+          const act = b.dataset.t1layout === l;
+          b.className = act
+            ? 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+      }
+
+      function applyTab2Layout() {
+        const l = state.tab2Layout;
+        document.getElementById('wrap-V2A').classList.toggle('hidden', l === 'v2b');
+        document.getElementById('wrap-V2B').classList.toggle('hidden', l === 'v2a');
+        document.getElementById('v2aModeWrap').classList.toggle('hidden', l === 'v2b');
+        document.getElementById('v2bModeWrap').classList.toggle('hidden', l === 'v2a');
+        document.getElementById('gridTab2').className = l === 'split' ? 'grid grid-cols-1 lg:grid-cols-2 gap-4' : 'grid grid-cols-1 gap-4';
+
+        const cls = l === 'split' ? 'stage-split relative w-full h-[430px] sm:h-[470px]' : 'stage-single relative w-full h-[470px] sm:h-[520px]';
+        document.getElementById('stage-V2A').className = cls;
+        document.getElementById('stage-V2B').className = cls;
+
+        document.querySelectorAll('.t2layout-btn').forEach(b => {
+          const act = b.dataset.t2layout === l;
+          b.className = act
+            ? 't2layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 't2layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+      }
+
+      function setActiveTab(tab) {
+        if (tab === state.activeTab) return;
+        state.activeTab = tab;
+        state.openDropdown = null;
+        renderAllShowHideMenus();
+
+        ['tab1', 'tab2', 'tab3'].forEach(t => {
+          document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const act = b.dataset.tab === tab;
+          b.className = act
+            ? 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+        syncTakeawayInput();
+        if (tab === 'tab3') renderValidationTable();
+        else requestAnimationFrame(rebuildCharts);
+      }
+
+      function setTheme(theme) {
+        state.theme = theme;
+        document.querySelectorAll('.theme-pill').forEach(b => {
+          const act = b.dataset.theme === theme;
+          b.className = act
+            ? 'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+        if (state.activeTab !== 'tab3') rebuildCharts();
+      }
+
+      function setVivaMode(on) {
+        state.vivaMode = on;
+        document.body.classList.toggle('viva-mode', on);
+        if (on) closeDrawer();
+        requestAnimationFrame(() => {
+          Object.values(charts).forEach(ch => { if (ch) ch.resize(); });
+          if (state.activeTab === 'tab1' && charts.V1B) setTimeout(() => renderStageCallouts('V1B'), 90);
+        });
+      }
+
+      function openDrawer() { document.getElementById('drawerBackdrop').classList.remove('hidden'); document.getElementById('settingsDrawer').classList.remove('translate-x-full'); }
+      function closeDrawer() { document.getElementById('drawerBackdrop').classList.add('hidden'); document.getElementById('settingsDrawer').classList.add('translate-x-full'); }
+
+      function bindEvents() {
+        document.addEventListener('click', () => {
+          if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHideMenus(); }
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setActiveTab(b.dataset.tab)));
+        document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+
+        // Tab 1 Controls
+        document.querySelectorAll('.t1layout-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            if (b.dataset.t1layout === state.tab1Layout) return;
+            state.tab1Layout = b.dataset.t1layout;
+            applyTab1Layout();
+            requestAnimationFrame(rebuildCharts);
+          });
+        });
+
+        document.querySelectorAll('.sort-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.sortMode = b.dataset.sort;
+            document.querySelectorAll('.sort-btn').forEach(btn => {
+              const act = btn.dataset.sort === state.sortMode;
+              btn.className = act
+                ? 'sort-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+                : 'sort-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+            });
+            if (state.activeTab === 'tab1') rebuildCharts();
+          });
+        });
+
+        document.querySelectorAll('.tol-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.tolPct = Number(b.dataset.tol);
+            document.querySelectorAll('.tol-btn').forEach(btn => {
+              const act = Number(btn.dataset.tol) === state.tolPct;
+              btn.className = act
+                ? 'tol-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-teal-900 shadow-xs cursor-pointer transition'
+                : 'tol-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-teal-800 hover:text-teal-950 cursor-pointer transition';
+            });
+            if (state.activeTab === 'tab1') rebuildCharts();
+          });
+        });
+
+        // Tab 2 Controls
+        document.querySelectorAll('.t2layout-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            if (b.dataset.t2layout === state.tab2Layout) return;
+            state.tab2Layout = b.dataset.t2layout;
+            applyTab2Layout();
+            requestAnimationFrame(rebuildCharts);
+          });
+        });
+
+        document.querySelectorAll('.v2amode-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.v2aMode = b.dataset.v2amode;
+            document.querySelectorAll('.v2amode-btn').forEach(btn => {
+              const act = btn.dataset.v2amode === state.v2aMode;
+              btn.className = act
+                ? 'v2amode-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-rose-900 shadow-xs cursor-pointer transition'
+                : 'v2amode-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-rose-800 hover:text-rose-950 cursor-pointer transition';
+            });
+            document.getElementById('titleV2A').innerHTML = state.v2aMode === 'temp'
+              ? 'V2A &middot; Cycle Temperatures: Model vs. IEAGHG HBD (&deg;C)'
+              : 'V2A &middot; Cycle Pressures: Model vs. IEAGHG HBD (bar)';
+            if (state.activeTab === 'tab2') rebuildCharts();
+          });
+        });
+
+        document.querySelectorAll('.v2bmode-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.v2bMode = b.dataset.v2bmode;
+            document.querySelectorAll('.v2bmode-btn').forEach(btn => {
+              const act = btn.dataset.v2bmode === state.v2bMode;
+              btn.className = act
+                ? 'v2bmode-btn px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-blue-900 shadow-xs cursor-pointer transition'
+                : 'v2bmode-btn px-2 py-0.5 rounded-md text-[10.5px] font-medium text-blue-800 hover:text-blue-950 cursor-pointer transition';
+            });
+            document.getElementById('titleV2B').innerHTML = state.v2bMode === 'main'
+              ? 'V2B &middot; Main Loop &amp; ASU Mass Flows: Model vs. IEAGHG HBD'
+              : 'V2B &middot; Fuel, O<sub>2</sub> &amp; Turbine Cooling Flows: Model vs. IEAGHG HBD';
+            if (state.activeTab === 'tab2') rebuildCharts();
+          });
+        });
+
+        // Flow Units
+        document.querySelectorAll('.unit-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.flowUnit = b.dataset.unit;
+            document.querySelectorAll('.unit-btn').forEach(btn => {
+              const act = btn.dataset.unit === state.flowUnit;
+              btn.className = act
+                ? 'unit-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+                : 'unit-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+            });
+            const uTxt = state.flowUnit === 'kgs' ? 'kg/s' : (state.flowUnit === 'th' ? 't/h' : 'kg/h');
+            document.getElementById('v2UnitNote').textContent = `Flow unit: ${uTxt} (switch in Settings)`;
+            renderAuditBar();
+            renderValidationTable();
+            if (state.activeTab !== 'tab3') rebuildCharts();
+          });
+        });
+
+        // Tab 3 Filters & Exports
+        document.querySelectorAll('.cat-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.tableCat = b.dataset.cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+              const act = btn.dataset.cat === state.tableCat;
+              btn.className = act
+                ? 'cat-btn px-2.5 py-1 rounded-md border border-blue-300 bg-blue-50 text-blue-900 font-semibold text-[11px] cursor-pointer transition'
+                : 'cat-btn px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 font-medium text-[11px] hover:bg-slate-50 cursor-pointer transition';
+            });
+            renderValidationTable();
+          });
+        });
+
+        document.getElementById('btnDownloadCSV').addEventListener('click', () => downloadFile('\uFEFF' + generateCSVString(), 'Allam_IEAGHG_HBD_Validation.csv', 'text/csv;charset=utf-8;'));
+        document.getElementById('btnCopyCSV').addEventListener('click', () => copyToClipboard(generateCSVString(), 'Copied validation CSV'));
+        document.getElementById('btnCopyLatex').addEventListener('click', () => copyToClipboard(generateLatexBooktabs(), 'Copied LaTeX booktabs table'));
+        document.getElementById('btnDownloadTex').addEventListener('click', () => downloadFile(generateLatexBooktabs(), 'Allam_IEAGHG_HBD_Validation.tex', 'application/x-tex;charset=utf-8;'));
+
+        document.getElementById('btnToggleLatexPreview').addEventListener('click', e => {
+          state.latexPreviewOpen = !state.latexPreviewOpen;
+          document.getElementById('latexPreview').classList.toggle('hidden', !state.latexPreviewOpen);
+          e.currentTarget.textContent = state.latexPreviewOpen ? 'Hide Preview' : 'Show Preview';
+        });
+
+        // Drawer Controls: Labels & Callouts
+        document.querySelectorAll('.labelmode-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.labelMode = b.dataset.labelmode;
+            document.querySelectorAll('.labelmode-btn').forEach(btn => {
+              const act = btn.dataset.labelmode === state.labelMode;
+              btn.className = act
+                ? 'labelmode-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+                : 'labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+            });
+            Object.values(charts).forEach(ch => { if (ch) ch.draw(); });
+          });
+        });
+
+        document.getElementById('toggleCallouts').addEventListener('change', e => {
+          state.showCallouts = e.target.checked;
+          if (state.activeTab === 'tab1' && charts.V1B) renderStageCallouts('V1B');
+        });
+        document.getElementById('btnAddCallout').addEventListener('click', () => {
+          document.getElementById('newCalloutParam').value = state.activeParamId;
+          document.getElementById('addCalloutForm').classList.toggle('hidden');
+        });
+        document.getElementById('btnCancelAddCallout').addEventListener('click', () => document.getElementById('addCalloutForm').classList.add('hidden'));
+        document.getElementById('addCalloutForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const pid = document.getElementById('newCalloutParam').value;
+          const r = VAL_DATA.find(item => item.id === pid) || VAL_DATA[0];
+          state.callouts.push({
+            id: `c${state.nextCalloutId++}`, chartKey: 'V1B', paramId: pid,
+            title: document.getElementById('newCalloutTitle').value.trim() || `${r.short} (${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(1)}%)`,
+            detail: document.getElementById('newCalloutDetail').value.trim() || `${fmtVal(r, r.model)} vs. ${fmtVal(r, r.hbd)} ${displayUnit(r)}`,
+            accent: '#0284c7', x: 0.25, y: 0.36
+          });
+          state.showCallouts = true; document.getElementById('toggleCallouts').checked = true;
+          state.vis.V1B.elements.callouts = true; renderShowHideMenu('V1B');
+          document.getElementById('newCalloutTitle').value = ''; document.getElementById('newCalloutDetail').value = '';
+          document.getElementById('addCalloutForm').classList.add('hidden');
+          if (state.activeTab !== 'tab1') setActiveTab('tab1'); else renderStageCallouts('V1B');
+          showToast(`Added callout for ${r.short}`);
+        });
+        document.getElementById('btnResetCallouts').addEventListener('click', () => {
+          state.callouts = DEFAULT_CALLOUTS.map(c => ({ ...c }));
+          if (state.activeTab === 'tab1' && charts.V1B) renderStageCallouts('V1B');
+          showToast('Callouts restored');
+        });
+
+        // Print, Viva Mode, Drawer & Exports
+        document.getElementById('btnPrint').addEventListener('click', () => { state.openDropdown = null; renderAllShowHideMenus(); window.print(); });
+        document.getElementById('btnVivaMode').addEventListener('click', () => setVivaMode(true));
+        document.getElementById('vivaExitPill').addEventListener('click', () => setVivaMode(false));
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHideMenus(); }
+            else if (state.vivaMode) setVivaMode(false);
+            else closeDrawer();
+          }
+        });
+
+        document.getElementById('btnOpenSettings').addEventListener('click', openDrawer);
+        document.getElementById('btnCloseSettings').addEventListener('click', closeDrawer);
+        document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+
+        document.getElementById('selectExportPreset').addEventListener('change', e => { state.exportPreset = e.target.value; });
+        document.getElementById('toggleJournalClean').addEventListener('change', e => {
+          state.journalClean = e.target.checked;
+          const b = document.getElementById('journalBadge');
+          b.textContent = state.journalClean ? 'ON' : 'OFF';
+          b.className = state.journalClean
+            ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white'
+            : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
+        });
+
+        document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+        document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
+        document.getElementById('btnDrawerPNG').addEventListener('click', () => { closeDrawer(); exportPNG(); });
+        document.getElementById('btnDrawerSVG').addEventListener('click', () => { closeDrawer(); exportSVG(); });
+        document.getElementById('btnDrawerCSV').addEventListener('click', () => { closeDrawer(); downloadFile('\uFEFF' + generateCSVString(), 'Allam_IEAGHG_HBD_Validation.csv', 'text/csv;charset=utf-8;'); });
+
+        document.getElementById('btnToggleAudit').addEventListener('click', e => {
+          state.auditCollapsed = !state.auditCollapsed;
+          document.getElementById('auditBody').classList.toggle('hidden', state.auditCollapsed);
+          e.currentTarget.textContent = state.auditCollapsed ? 'Expand' : 'Collapse';
+        });
+
+        const ta = document.getElementById('takeawayInput');
+        ta.addEventListener('input', () => { state.takeaways[state.activeTab] = ta.value; autoResize(ta); });
+        document.getElementById('btnResetTakeaway').addEventListener('click', () => {
+          state.takeaways[state.activeTab] = DEFAULT_TAKEAWAYS[state.activeTab];
+          syncTakeawayInput(); showToast('Takeaway restored');
+        });
+
+        let rTimer = null;
+        window.addEventListener('resize', () => {
+          clearTimeout(rTimer);
+          rTimer = setTimeout(() => { if (state.activeTab === 'tab1' && charts.V1B) renderStageCallouts('V1B'); }, 110);
+        });
+      }
+
+      // =========================================================================
+      // 11. INITIALIZATION
+      // =========================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('newCalloutParam').innerHTML = VAL_DATA.map(r => `<option value="${r.id}">${r.name} (${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(1)}%)</option>`).join('');
+        renderKPIs();
+        renderAuditBar();
+        renderAllShowHideMenus();
+        syncTakeawayInput();
+        applyTab1Layout();
+        applyTab2Layout();
+        renderValidationTable();
+        rebuildCharts();
+        bindEvents();
+      });
+    })();
+  </script>
+</body>
+</html>

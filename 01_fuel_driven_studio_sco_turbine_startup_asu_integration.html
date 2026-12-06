@@ -1,0 +1,2914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 · Fuel-Driven Studio — sCO₂ Turbine Startup &amp; ASU Integration</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js v4.4.3 UMD CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Unified Interactive Draggable Callouts */
+    .drag-callout {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      transition: box-shadow 0.15s ease;
+    }
+    .drag-callout:active, .drag-callout.is-dragging {
+      cursor: grabbing;
+      box-shadow: 0 12px 26px -6px rgba(15, 23, 42, 0.24);
+      z-index: 40;
+    }
+    .drag-callout .c-del {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .drag-callout:hover .c-del,
+    .drag-callout:focus-within .c-del {
+      opacity: 1;
+    }
+    .drag-callout [contenteditable="true"] {
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: text;
+      outline: 1.5px solid #2563eb;
+      border-radius: 3px;
+      padding: 0 3px;
+      background: #ffffff;
+    }
+
+    .takeaway-input { resize: none; overflow: hidden; line-height: 1.45; }
+
+    /* Viva Presentation Mode */
+    body.viva-mode { background-color: #ffffff; }
+    body.viva-mode .viva-hide { display: none !important; }
+    body.viva-mode #vivaExitPill { display: inline-flex !important; }
+    body.viva-mode #mainWorkspace { max-width: 100% !important; padding: 10px 18px !important; }
+    body.viva-mode .stage-single { height: calc(100vh - 145px) !important; min-height: 460px; }
+    body.viva-mode .stage-split { height: calc(100vh - 175px) !important; min-height: 430px; }
+    body.viva-mode .stage-stack { height: calc((100vh - 195px) / 2) !important; min-height: 240px; }
+
+    /* Spotless Print Stylesheet */
+    @media print {
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      .no-print, .showhide-popover { display: none !important; }
+      #mainWorkspace { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      #primaryCard { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+      .drag-callout .c-del { display: none !important; }
+      .takeaway-input { border: none !important; padding-left: 0 !important; background: transparent !important; }
+      canvas { max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+
+  <!-- ==================== SLIM STICKY TOP BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs viva-hide no-print">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Studio Badge & 3 Tabs -->
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          01 &middot; Fuel-Driven Studio
+        </span>
+        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+          <button type="button" data-tab="tab1" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">
+            F2 &middot; Output, Eff. &amp; Willans
+          </button>
+          <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">
+            F3 &middot; Firing &amp; Diluent Temps
+          </button>
+          <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">
+            F1 &middot; Reactants &amp; Loop Bleed
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: PNG, SVG, Print, Viva Mode & Settings Drawer -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnExportPNG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export 300-DPI Offscreen PNG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>PNG</span>
+        </button>
+
+        <button id="btnExportSVG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export Direct Vector SVG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>SVG</span>
+        </button>
+
+        <button id="btnPrint" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer" title="Print spotless figure page (Ctrl+P)">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+          <span class="hidden sm:inline">Print</span>
+        </button>
+
+        <button id="btnVivaMode" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-semibold transition cursor-pointer" title="Full-screen Viva Mode (Esc to exit)">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+          <span class="hidden sm:inline">Viva Mode</span>
+        </button>
+
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FLOATING VIVA EXIT PILL ==================== -->
+  <button id="vivaExitPill" type="button" class="hidden fixed top-3 right-4 z-50 items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg border border-slate-700 cursor-pointer transition no-print">
+    <span>Exit Viva Mode (Esc)</span>
+  </button>
+
+  <!-- ==================== SLIDE-OVER SETTINGS DRAWER ==================== -->
+  <div id="drawerBackdrop" class="hidden fixed inset-0 bg-slate-900/35 z-40 transition-opacity no-print"></div>
+  <aside id="settingsDrawer" class="fixed top-0 right-0 h-full w-full max-w-[375px] bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col no-print" aria-label="Figure Settings">
+    <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Figure &amp; Export Studio</h2>
+        <p class="text-[11px] text-slate-500">Applies live to screen, Print, 300-DPI PNG &amp; Vector SVG</p>
+      </div>
+      <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer transition" aria-label="Close Settings">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+      <!-- Visual Theme -->
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Visual Theme</label>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-theme="web" class="theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Web</button>
+          <button type="button" data-theme="viva" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Viva Slide</button>
+          <button type="button" data-theme="journal" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Journal Print</button>
+        </div>
+        <p class="text-[10.5px] text-slate-500">Journal Print uses Okabe-Ito colorblind-safe colors, grayscale-safe dashes/markers &amp; a 4-sided black plot frame.</p>
+      </div>
+
+      <!-- Y-Value Data Labels -->
+      <div class="space-y-1.5 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Y-Value Data Labels</label>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-labelmode="off" class="labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Off</button>
+          <button type="button" data-labelmode="milestones" class="labelmode-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Key Milestones</button>
+          <button type="button" data-labelmode="all" class="labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">All Points</button>
+        </div>
+      </div>
+
+      <!-- Phase Range Filter -->
+      <div class="space-y-1.5 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Phase Range Filter</label>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-range="all" class="range-btn px-2 py-1.5 rounded-lg border text-[11px] font-semibold bg-blue-50 border-blue-300 text-blue-900 cursor-pointer transition">All (P0–P10)</button>
+          <button type="button" data-range="fired" class="range-btn px-2 py-1.5 rounded-lg border text-[11px] font-medium bg-white border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer transition">Fired (P1–P10)</button>
+          <button type="button" data-range="ramp" class="range-btn px-2 py-1.5 rounded-lg border text-[11px] font-medium bg-white border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer transition">Ramp (P2–P8)</button>
+          <button type="button" data-range="high" class="range-btn px-2 py-1.5 rounded-lg border text-[11px] font-medium bg-white border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer transition">High-Load (P5–P10)</button>
+        </div>
+      </div>
+
+      <!-- Global Overlays & Callouts -->
+      <div class="space-y-2 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Global Overlays &amp; Callouts</label>
+        <label class="flex items-center justify-between py-1 cursor-pointer select-none">
+          <span class="font-medium text-slate-700">Regime Shading</span>
+          <input id="toggleRegimeShading" type="checkbox" checked class="w-4 h-4 rounded text-blue-600 cursor-pointer" />
+        </label>
+        <label class="flex items-center justify-between py-1 cursor-pointer select-none">
+          <span class="font-medium text-slate-700">Global Callouts Master Switch</span>
+          <input id="toggleCallouts" type="checkbox" checked class="w-4 h-4 rounded text-blue-600 cursor-pointer" />
+        </label>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btnAddCallout" type="button" class="flex-1 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 font-semibold text-[11px] hover:bg-blue-100 cursor-pointer transition">+ Add Callout</button>
+          <button id="btnResetCallouts" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium text-[11px] hover:bg-slate-50 cursor-pointer transition">Reset Callouts</button>
+        </div>
+
+        <form id="addCalloutForm" class="hidden p-2.5 rounded-lg border border-blue-200 bg-blue-50/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[11px] text-blue-900">New Draggable Callout</span>
+            <button id="btnCancelAddCallout" type="button" class="text-slate-500 hover:text-slate-900 text-xs font-bold cursor-pointer">&times;</button>
+          </div>
+          <select id="newCalloutChart" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-semibold">
+            <option value="F2A">F2A · Phase Output &amp; Efficiency</option>
+            <option value="F2B">F2B · Willans Line</option>
+            <option value="F3A">F3 · Turbine &amp; Diluent Temperatures</option>
+            <option value="F1B">F1B · Main Loop Flows (Exh vs HP CO₂)</option>
+            <option value="F1A">F1A · Reactants &amp; Loop Mass Bleed</option>
+          </select>
+          <select id="newCalloutPhase" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-mono">
+            <option value="0">P0 · Zero Fuel flow</option>
+            <option value="1">P1 · FSNL</option>
+            <option value="2">P2 · Part-Load Ramp</option>
+            <option value="3">P3 · Part-Load Ramp</option>
+            <option value="4">P4 · Part-Load Ramp</option>
+            <option value="5">P5 · Part-Load Ramp</option>
+            <option value="6">P6 · Part-Load Ramp</option>
+            <option value="7">P7 · Part-Load Ramp</option>
+            <option value="8">P8 · Part-Load Ramp</option>
+            <option value="9">P9 (ASU Decoupled)</option>
+            <option value="10" selected>P10 (Reference Point)</option>
+          </select>
+          <input id="newCalloutTitle" type="text" placeholder="Title (double-click later to edit)" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px]" />
+          <input id="newCalloutDetail" type="text" placeholder="Detail text (monospace)" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-mono" />
+          <button type="submit" class="w-full py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] cursor-pointer transition">Place Callout</button>
+        </form>
+      </div>
+
+      <!-- Export Controls -->
+      <div class="space-y-2 pt-3 border-t border-slate-100">
+        <label for="selectExportPreset" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Export Size Preset</label>
+        <select id="selectExportPreset" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer">
+          <option value="thesis-4x3" selected>Thesis 4:3 &middot; 2400&times;1800</option>
+          <option value="slide-16x9">Slide 16:9 &middot; 2560&times;1440</option>
+          <option value="journal-1col">Journal 1-Col 90mm &middot; 1063&times;800</option>
+          <option value="journal-2col">Journal 2-Col 190mm &middot; 2244&times;1120</option>
+        </select>
+
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-sky-200 bg-sky-50/70 cursor-pointer select-none">
+          <input id="toggleJournalClean" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-sky-600 cursor-pointer" />
+          <div>
+            <div class="font-semibold text-sky-950 flex items-center gap-1.5">
+              <span>Journal-Clean Export</span>
+              <span id="journalBadge" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white">ON</span>
+            </div>
+            <div class="text-[10.5px] text-sky-800/80 mt-0.5">ON: Pure figure + visible callouts only (ZERO outer title, takeaway, or footer). OFF: Thesis/Slide frame.</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center gap-2">
+      <button id="btnDrawerPNG" type="button" class="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">Export PNG</button>
+      <button id="btnDrawerSVG" type="button" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">Export SVG</button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="mainWorkspace" class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3 flex-1">
+
+    <!-- Synchronized P0–P10 Phase Scrubber Bar -->
+    <section class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 no-print">
+      <div id="phaseScrubber" class="flex flex-wrap items-center gap-1.5"></div>
+      <div class="flex items-center gap-2 shrink-0 text-[11px] text-slate-500">
+        <span class="hidden sm:inline">Use <strong class="text-slate-700">Show / Hide &blacktriangledown;</strong> on any chart for spotless print &amp; export</span>
+        <button id="btnClearPin" type="button" class="hidden px-2 py-0.5 rounded-md font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer transition">
+          Clear Pin &times;
+        </button>
+      </div>
+    </section>
+
+    <!-- Collapsible Single-Row Fuel-Driven Live Telemetry Strip -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden viva-hide no-print">
+      <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Fuel-Driven Telemetry</span>
+          <span id="telemetryBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-sky-100 text-sky-900 border border-sky-300">
+            P10 (Reference Point)
+          </span>
+          <span id="telemetryNote" class="text-[11px] text-slate-600 font-medium"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-mono font-semibold">
+            CH<sub>4</sub> LHV = 50,009 kJ/kg &middot; O<sub>2</sub>/Fuel = 4.00 &middot; P9&rarr;P10: T<sub>dil</sub> +40.5 &deg;C (&minus;44.1 MW Q<sub>in</sub>)
+          </span>
+          <button id="btnToggleTelemetry" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded hover:bg-slate-200/70 cursor-pointer transition no-print">Collapse</button>
+        </div>
+      </div>
+      <div id="telemetryBody" class="px-3.5 py-2.5">
+        <div id="telemetryGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs font-mono tabular-nums"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PRIMARY PUBLICATION CHART CARD ==================== -->
+    <section id="primaryCard" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
+
+      <!-- ==================== TAB 1: F2 · OUTPUT, EFFICIENCY & WILLANS LINE ==================== -->
+      <div id="viewTab1" class="p-3 sm:p-4 space-y-3">
+        <!-- Tab 1 Local Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 viva-hide no-print">
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Tab 1 Layout">
+            <button type="button" data-t1layout="split" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Split (F2A + F2B)</button>
+            <button type="button" data-t1layout="f2a" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus F2A (Phase)</button>
+            <button type="button" data-t1layout="f2b" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus F2B (Willans)</button>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">Clean P0–P10 X-axis &middot; Exact CoolProp cached workbook values</span>
+        </div>
+
+        <div id="gridTab1" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- F2A: Phase Output & Efficiency -->
+          <div id="wrap-F2A" class="lg:col-span-7 flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span class="text-xs font-bold text-slate-800">F2A &middot; Gross Electrical Output &amp; Efficiency (P0–P10)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="F2A"></div>
+            </div>
+            <div id="stage-F2A" class="stage-split relative w-full h-[430px] sm:h-[470px]">
+              <canvas id="canvas-F2A"></canvas>
+              <svg id="svg-F2A" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+              <div id="layer-F2A" class="absolute inset-0 pointer-events-none z-20"></div>
+            </div>
+          </div>
+
+          <!-- F2B: Willans Line -->
+          <div id="wrap-F2B" class="lg:col-span-5 flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <div class="min-w-0 flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-800">F2B &middot; Willans Line (Gross Output vs. Fuel Flow)</span>
+                <span id="willansFitTag" class="text-[10.5px] font-mono text-blue-800 hidden sm:inline"></span>
+              </div>
+              <div class="relative shrink-0 no-print" data-showhide-host="F2B"></div>
+            </div>
+            <div id="stage-F2B" class="stage-split relative w-full h-[430px] sm:h-[470px]">
+              <canvas id="canvas-F2B"></canvas>
+              <svg id="svg-F2B" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+              <div id="layer-F2B" class="absolute inset-0 pointer-events-none z-20"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: F3 · TURBINE & DILUENT TEMPERATURE ENVELOPE ==================== -->
+      <div id="viewTab2" class="hidden p-3 sm:p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-1.5 border-b border-slate-100">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="text-xs font-bold uppercase tracking-wide text-slate-800">F3 &middot; Turbine &amp; Diluent Temperature Envelope (&deg;C) — Shaded &Delta;T</span>
+            <span class="text-[11px] font-mono text-slate-500">TIT Ceiling: 1,150 &deg;C &middot; T<sub>dil</sub>: 679.5 (P9) &rarr; 720.0 &deg;C (P10) &middot; &Delta;T: 341.3 &rarr; 374.5 &deg;C</span>
+          </div>
+          <div class="relative shrink-0 no-print" data-showhide-host="F3A"></div>
+        </div>
+
+        <div id="stage-F3A" class="stage-single relative w-full h-[460px] sm:h-[520px]">
+          <canvas id="canvas-F3A"></canvas>
+          <svg id="svg-F3A" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+          <div id="layer-F3A" class="absolute inset-0 pointer-events-none z-20"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: F1 · REACTANTS & LOOP MASS BLEED (EXH − HP CO₂) ==================== -->
+      <div id="viewTab3" class="hidden p-3 sm:p-4 space-y-3">
+        <!-- 4-Card Exact Mass-Balance Closure KPI Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 text-xs viva-hide">
+          <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500">P0–P8 Startup &amp; Ramp</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">Loop Bleed = 0.00 kg/s</div>
+            <div class="text-[10.5px] text-slate-600 mt-0.5">Closed-loop charging; Fuel+O₂ rises 0&rarr;72.93 kg/s</div>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800">P9 &middot; ASU Decoupled</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">81.18 vs. 81.18 kg/s</div>
+            <div class="text-[10.5px] font-mono text-amber-900/80 mt-0.5">Bleed (1,308.91&minus;1,227.73) vs. Fuel+O₂ (exact match)</div>
+          </div>
+          <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-sky-800">P10 &middot; Reference Point</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">76.77 vs. 76.76 kg/s</div>
+            <div class="text-[10.5px] font-mono text-sky-900/80 mt-0.5">Bleed (1,341.49&minus;1,264.73) vs. Fuel+O₂ (&Delta; 0.001 kg/s)</div>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-800">Lumped Pure-CO₂ Assumption</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">O₂ / Fuel = 4.00 (Exact)</div>
+            <div class="text-[10.5px] text-emerald-900/80 mt-0.5">CH₄ LHV = 50,009 kJ/kg &middot; Bleed = Exh &minus; HP CO₂</div>
+          </div>
+        </div>
+
+        <!-- Tab 3 Local Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100 viva-hide no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Tab 3 Layout">
+              <button type="button" data-t3layout="stack" class="t3layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Stacked (F1B + F1A)</button>
+              <button type="button" data-t3layout="f1a" class="t3layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus F1A (Bleed = Fuel+O₂)</button>
+              <button type="button" data-t3layout="f1b" class="t3layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus F1B (Main Loop)</button>
+            </div>
+            <!-- Broken Axis vs Active Zoom Toggle for F1B -->
+            <div id="loopModeWrap" class="inline-flex rounded-lg bg-blue-50/80 p-0.5 border border-blue-200" role="group" aria-label="F1B Scale Mode">
+              <button type="button" data-loopmode="broken" class="loopmode-btn px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-blue-900 shadow-xs cursor-pointer transition">F1B: Broken Axis</button>
+              <button type="button" data-loopmode="zoom" class="loopmode-btn px-2.5 py-0.5 rounded-md text-[10.5px] font-medium text-blue-800 hover:text-blue-950 cursor-pointer transition">F1B: Fired Zoom (1,150–1,360)</button>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">Pure-CO₂ lumped mass-balance model</span>
+        </div>
+
+        <!-- F1B: Main Loop Flows (Broken Axis) -->
+        <div id="wrap-F1B" class="space-y-1">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-700">F1B &middot; Main Loop Flows: Turbine Exhaust vs. HP CO₂ Recycle (kg/s)</span>
+              <span class="text-[11px] font-mono text-slate-500 hidden sm:inline">Identical on P0–P8; split opens at Base Load (P9–P10)</span>
+            </div>
+            <div class="relative shrink-0 no-print" data-showhide-host="F1B"></div>
+          </div>
+          <div id="stage-F1B" class="stage-stack relative w-full h-[245px] sm:h-[265px]">
+            <canvas id="canvas-F1B"></canvas>
+            <svg id="svg-F1B" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+            <div id="layer-F1B" class="absolute inset-0 pointer-events-none z-20"></div>
+          </div>
+        </div>
+
+        <!-- F1A: Reactant Feed (Fuel + O2) vs Loop Mass Bleed / Extraction -->
+        <div id="wrap-F1A" class="space-y-1 pt-0.5">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-700">F1A &middot; Reactants (Fuel + O₂) &amp; Loop Mass Bleed / Extraction (Exh &minus; HP CO₂, kg/s)</span>
+              <span class="text-[11px] font-mono text-slate-500 hidden sm:inline">Diamonds match stack top at P9 (81.18) &amp; P10 (76.77 kg/s)</span>
+            </div>
+            <div class="relative shrink-0 no-print" data-showhide-host="F1A"></div>
+          </div>
+          <div id="stage-F1A" class="stage-stack relative w-full h-[255px] sm:h-[275px]">
+            <canvas id="canvas-F1A"></canvas>
+            <svg id="svg-F1A" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+            <div id="layer-F1A" class="absolute inset-0 pointer-events-none z-20"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editable Auto-Resizing Takeaway Strip -->
+      <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
+        <div class="flex items-center justify-between gap-2 mb-1 no-print">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+            Editable Takeaway <span class="font-normal normal-case text-slate-400">(included in PNG/SVG ONLY when Journal-Clean Export is OFF)</span>
+          </span>
+          <button id="btnResetTakeaway" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer no-print">Reset</button>
+        </div>
+        <textarea id="takeawayInput" rows="2" class="takeaway-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 transition"></textarea>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
+    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      <span id="toastText">Done</span>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. EXACT VERIFIED WORKBOOK DATASET (P0–P10, CoolProp Cached Values)
+      // =========================================================================
+      const RAW_PHASES = [
+        { p: 0,  mode: 'Zero Fuel flow',                regime: 'P0',    cond: '0%',     fuel: 0.000,  o2: 0.000,  tin: 85.268,   pin: 75.000,  texh: 83.464,  pexh: 70.777, grossMW: -2.178,  eff: null, compMW: 2.223,  pumpMW: 0.000,  exhFlow: 313.430,  hpFlow: 313.430,  tDil: 85.268,  qInMW: 0.000,   coolFlow: 25.355,  dilFlow: 288.074,  wFuelCompMW: 0.000, pMax: 80.000  },
+        { p: 1,  mode: 'Full-Speed-No-Load (FSNL)',     regime: 'P1',    cond: '25.6%',  fuel: 3.929,  o2: 15.714, tin: 133.042,  pin: 153.571, texh: 82.145,  pexh: 63.636, grossMW: -0.003,  eff: 0.0,  compMW: 15.647, pumpMW: 11.625, exhFlow: 1187.875, hpFlow: 1187.875, tDil: 58.502,  qInMW: 196.462, coolFlow: 94.506,  dilFlow: 1073.727, wFuelCompMW: 0.571, pMax: 158.571 },
+        { p: 2,  mode: 'Part-Load Ramp',                regime: 'P2-P8', cond: '35%',    fuel: 5.373,  o2: 21.494, tin: 300.208,  pin: 178.744, texh: 212.594, pexh: 63.636, grossMW: 74.296,  eff: 27.6, compMW: 15.743, pumpMW: 15.277, exhFlow: 1195.102, hpFlow: 1195.102, tDil: 125.575, qInMW: 268.723, coolFlow: 94.506,  dilFlow: 1073.729, wFuelCompMW: 0.922, pMax: 183.744 },
+        { p: 3,  mode: 'Part-Load Ramp',                regime: 'P2-P8', cond: '45%',    fuel: 6.909,  o2: 27.635, tin: 478.668,  pin: 209.067, texh: 353.571, pexh: 63.635, grossMW: 148.050, eff: 42.9, compMW: 16.355, pumpMW: 20.318, exhFlow: 1241.544, hpFlow: 1241.544, tDil: 243.217, qInMW: 345.501, coolFlow: 97.642,  dilFlow: 1109.358, wFuelCompMW: 1.373, pMax: 214.067 },
+        { p: 4,  mode: 'Part-Load Ramp',                regime: 'P2-P8', cond: '55%',    fuel: 8.444,  o2: 33.776, tin: 689.542,  pin: 235.959, texh: 523.236, pexh: 63.635, grossMW: 230.914, eff: 54.7, compMW: 16.456, pumpMW: 24.382, exhFlow: 1249.220, hpFlow: 1249.220, tDil: 411.420, qInMW: 422.279, coolFlow: 97.642,  dilFlow: 1109.358, wFuelCompMW: 1.855, pMax: 240.959 },
+        { p: 5,  mode: 'Part-Load Ramp',                regime: 'P2-P8', cond: '65%',    fuel: 9.979,  o2: 39.917, tin: 963.352,  pin: 267.293, texh: 741.898, pexh: 63.635, grossMW: 342.211, eff: 68.6, compMW: 16.558, pumpMW: 28.995, exhFlow: 1256.896, hpFlow: 1256.896, tDil: 657.778, qInMW: 499.057, coolFlow: 97.642,  dilFlow: 1109.358, wFuelCompMW: 2.409, pMax: 272.293 },
+        { p: 6,  mode: 'Part-Load Ramp',                regime: 'P2-P8', cond: '75%',    fuel: 11.515, o2: 46.059, tin: 1022.358, pin: 277.057, texh: 768.344, pexh: 56.025, grossMW: 395.348, eff: 68.7, compMW: 26.062, pumpMW: 30.971, exhFlow: 1281.599, hpFlow: 1281.599, tDil: 679.535, qInMW: 575.835, coolFlow: 99.019,  dilFlow: 1125.006, wFuelCompMW: 2.852, pMax: 282.057 },
+        { p: 7,  mode: 'Part-Load Ramp',                regime: 'P2-P8', cond: '85%',    fuel: 13.050, o2: 52.200, tin: 1064.613, pin: 281.665, texh: 775.967, pexh: 47.131, grossMW: 443.181, eff: 67.9, compMW: 38.519, pumpMW: 31.823, exhFlow: 1289.273, hpFlow: 1289.273, tDil: 679.535, qInMW: 652.613, coolFlow: 99.019,  dilFlow: 1125.005, wFuelCompMW: 3.270, pMax: 286.665 },
+        { p: 8,  mode: 'Part-Load Ramp',                regime: 'P2-P8', cond: '95%',    fuel: 14.585, o2: 58.341, tin: 1106.146, pin: 286.706, texh: 783.402, pexh: 40.034, grossMW: 491.828, eff: 67.4, compMW: 50.447, pumpMW: 32.746, exhFlow: 1296.951, hpFlow: 1296.951, tDil: 679.535, qInMW: 729.391, coolFlow: 99.019,  dilFlow: 1125.006, wFuelCompMW: 3.700, pMax: 291.706 },
+        { p: 9,  mode: 'Base Load - ASU Decoupled',     regime: 'P9',    cond: '105.7%', fuel: 16.236, o2: 64.942, tin: 1150.000, pin: 293.071, texh: 808.694, pexh: 38.262, grossMW: 530.358, eff: 65.3, compMW: 50.773, pumpMW: 31.873, exhFlow: 1308.908, hpFlow: 1227.730, tDil: 679.535, qInMW: 811.922, coolFlow: 102.724, dilFlow: 1125.006, wFuelCompMW: 4.181, pMax: 298.071 },
+        { p: 10, mode: 'Base Load - Reference Point',   regime: 'P10',   cond: '100%',   fuel: 15.353, o2: 61.411, tin: 1149.515, pin: 300.000, texh: 775.000, pexh: 31.213, grossMW: 583.210, eff: 76.0, compMW: 66.467, pumpMW: 33.814, exhFlow: 1341.491, hpFlow: 1264.726, tDil: 720.000, qInMW: 767.780, coolFlow: 102.312, dilFlow: 1162.415, wFuelCompMW: 4.016, pMax: 305.000 }
+      ];
+
+      const DATA = RAW_PHASES.map(r => ({
+        ...r,
+        extraction: Number((r.exhFlow - r.hpFlow).toFixed(3)),
+        reactantTotal: Number((r.fuel + r.o2).toFixed(3)),
+        o2ToFuel: r.fuel > 0 ? Number((r.o2 / r.fuel).toFixed(2)) : null,
+        deltaT: Number((r.tin - r.texh).toFixed(1)),
+        netOfPumpMW: Number((r.grossMW - r.pumpMW).toFixed(3))
+      }));
+
+      // Dynamic Willans Line OLS Fit across P1–P5 (Constant 63.6 bar backpressure ramp)
+      const WILLANS_FIT = (() => {
+        const pts = DATA.filter(d => d.p >= 1 && d.p <= 5);
+        const n = pts.length;
+        const sx = pts.reduce((a, d) => a + d.fuel, 0);
+        const sy = pts.reduce((a, d) => a + d.grossMW, 0);
+        const sxy = pts.reduce((a, d) => a + d.fuel * d.grossMW, 0);
+        const sxx = pts.reduce((a, d) => a + d.fuel * d.fuel, 0);
+        const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+        const intercept = (sy - slope * sx) / n;
+        const meanY = sy / n;
+        const ssTot = pts.reduce((a, d) => a + (d.grossMW - meanY) ** 2, 0);
+        const ssRes = pts.reduce((a, d) => a + (d.grossMW - (slope * d.fuel + intercept)) ** 2, 0);
+        return { slope, intercept, r2: 1 - ssRes / ssTot };
+      })();
+
+      // =========================================================================
+      // 2. SPOTLESS PER-CHART SHOW / HIDE SCHEMA (ZERO GHOST LEGEND ITEMS)
+      // =========================================================================
+      const SHOW_HIDE_SCHEMA = {
+        F2A: {
+          series: [
+            { key: 'gross',   label: 'Gross Turbine Electrical Output (MW)', def: true },
+            { key: 'pump',    label: 'Electrical CO₂ Pump Work (MW)',        def: true },
+            { key: 'eff',     label: 'Turbine Electrical Efficiency (%)',    def: true },
+            { key: 'netPump', label: 'Net of CO₂ Pump (MW)',                 def: false }
+          ],
+          elements: [
+            { key: 'legend',      label: 'Legend',                 def: true },
+            { key: 'regimeStrip', label: 'Regime Strip & Divider', def: true },
+            { key: 'callouts',    label: 'Callouts',               def: true }
+          ]
+        },
+        F2B: {
+          series: [
+            { key: 'traj', label: 'Startup Trajectory (P0→P10)', def: true },
+            { key: 'fit',  label: 'P1–P5 Linear OLS Fit',        def: true }
+          ],
+          elements: [
+            { key: 'legend',   label: 'Legend',                      def: true },
+            { key: 'arrows',   label: 'P9→P10 Integration Arrow',    def: true },
+            { key: 'callouts', label: 'Callouts',                    def: true }
+          ]
+        },
+        F3A: {
+          series: [
+            { key: 'tin',   label: 'Turbine Inlet Temp Tin (°C)',      def: true },
+            { key: 'texh',  label: 'Turbine Exhaust Temp Texh (°C)',   def: true },
+            { key: 'tdil',  label: 'Combustor Diluent Temp Tdil (°C)', def: true },
+            { key: 'dtEnv', label: 'Shaded ΔT Envelope',               def: true }
+          ],
+          elements: [
+            { key: 'legend',      label: 'Legend',                 def: true },
+            { key: 'regimeStrip', label: 'Regime Strip & Divider', def: true },
+            { key: 'refLines',    label: '1,150 °C TIT Ceiling',   def: true },
+            { key: 'callouts',    label: 'Callouts',               def: true }
+          ]
+        },
+        F1B: {
+          series: [
+            { key: 'exh',       label: 'Turbine Exhaust Flow (kg/s)',   def: true },
+            { key: 'hp',        label: 'High-Pressure CO₂ Flow (kg/s)', def: true },
+            { key: 'splitFill', label: 'Base-Load Bleed Split Shading', def: true }
+          ],
+          elements: [
+            { key: 'legend',      label: 'Legend',                 def: true },
+            { key: 'regimeStrip', label: 'Regime Strip & Divider', def: true },
+            { key: 'callouts',    label: 'Callouts',               def: true }
+          ]
+        },
+        F1A: {
+          series: [
+            { key: 'fuel', label: 'Fuel Mass Flow (kg/s)',                       def: true },
+            { key: 'o2',   label: 'Oxygen Mass Flow (kg/s)',                     def: true },
+            { key: 'ext',  label: 'Loop Mass Bleed / Extraction (Exh − HP CO₂)', def: true }
+          ],
+          elements: [
+            { key: 'legend',      label: 'Legend',                 def: true },
+            { key: 'regimeStrip', label: 'Regime Strip & Divider', def: true },
+            { key: 'callouts',    label: 'Callouts',               def: true }
+          ]
+        }
+      };
+
+      function buildDefaultVisibility() {
+        const vis = {};
+        Object.keys(SHOW_HIDE_SCHEMA).forEach(ck => {
+          vis[ck] = { series: {}, elements: {} };
+          SHOW_HIDE_SCHEMA[ck].series.forEach(s => { vis[ck].series[s.key] = s.def; });
+          SHOW_HIDE_SCHEMA[ck].elements.forEach(e => { vis[ck].elements[e.key] = e.def; });
+        });
+        return vis;
+      }
+
+      const RANGE_MAP = { all: [0, 10], fired: [1, 10], ramp: [2, 8], high: [5, 10] };
+      const MILESTONE_PHASES = new Set([0, 1, 5, 6, 9, 10]);
+
+      const REGIMES = [
+        { key: 'P0',    startP: 0,  endP: 0,  shortLabel: 'P0',         fullLabel: 'P0',                                    fill: 'rgba(148, 163, 184, 0.13)', stripBg: '#f1f5f9', stripBorder: '#94a3b8', textColor: '#475569' },
+        { key: 'P1',    startP: 1,  endP: 1,  shortLabel: 'P1',         fullLabel: 'P1 (FSNL)',                             fill: 'rgba(99, 102, 241, 0.10)',  stripBg: '#eef2ff', stripBorder: '#818cf8', textColor: '#4338ca' },
+        { key: 'P2-P8', startP: 2,  endP: 8,  shortLabel: 'P2–P8',      fullLabel: 'P2–P8: Part-Load Ramp (ASU Decoupled)', fill: 'rgba(148, 163, 184, 0.10)', stripBg: '#f1f5f9', stripBorder: '#94a3b8', textColor: '#334155' },
+        { key: 'P9',    startP: 9,  endP: 9,  shortLabel: 'P9 (Dec.)',  fullLabel: 'P9 (ASU Decoupled)',                    fill: 'rgba(250, 204, 21, 0.20)',  stripBg: '#fef9c3', stripBorder: '#eab308', textColor: '#a16207' },
+        { key: 'P10',   startP: 10, endP: 10, shortLabel: 'P10 (Ref.)', fullLabel: 'P10 (Reference Point)',                 fill: 'rgba(14, 165, 233, 0.16)',  stripBg: '#e0f2fe', stripBorder: '#0284c7', textColor: '#0369a1' }
+      ];
+
+      const THEMES = {
+        web: {
+          grossBar: '#1d4ed8', grossP9: '#d97706', grossP10: '#0284c7',
+          pumpBar: '#64748b', effLine: '#059669', netLine: '#0f172a',
+          willansLine: '#1d4ed8', fitLine: '#64748b',
+          tin: '#dc2626', texh: '#d97706', tdil: '#0f766e', dtFill: 'rgba(220, 38, 38, 0.12)',
+          ceilingLine: '#b91c1c',
+          exhLine: '#1e3a8a', hpLine: '#0284c7', splitFill: 'rgba(14, 165, 233, 0.22)',
+          fuelBar: '#d97706', o2Bar: '#0284c7', extLine: '#be123c',
+          spine: '#334155', grid: '#e2e8f0', zeroGrid: '#475569',
+          divider: '#0284c7', dividerText: '#0369a1',
+          axisLeft: '#1d4ed8', axisRight: '#059669', axisT: '#b91c1c',
+          lineW: 2.5, ptR: 5.0, fontBump: 1.0, plotBox: false
+        },
+        viva: {
+          grossBar: '#1e40af', grossP9: '#d97706', grossP10: '#0284c7',
+          pumpBar: '#475569', effLine: '#047857', netLine: '#0f172a',
+          willansLine: '#1e40af', fitLine: '#475569',
+          tin: '#b91c1c', texh: '#b45309', tdil: '#0d9488', dtFill: 'rgba(185, 28, 28, 0.14)',
+          ceilingLine: '#991b1b',
+          exhLine: '#1e3a8a', hpLine: '#0369a1', splitFill: 'rgba(2, 132, 199, 0.24)',
+          fuelBar: '#d97706', o2Bar: '#0284c7', extLine: '#9f1239',
+          spine: '#0f172a', grid: '#cbd5e1', zeroGrid: '#0f172a',
+          divider: '#0284c7', dividerText: '#0369a1',
+          axisLeft: '#1e3a8a', axisRight: '#047857', axisT: '#991b1b',
+          lineW: 3.1, ptR: 6.0, fontBump: 1.12, plotBox: false
+        },
+        journal: {
+          grossBar: '#0072B2', grossP9: '#E69F00', grossP10: '#56B4E9',
+          pumpBar: '#595959', effLine: '#009E73', netLine: '#000000',
+          willansLine: '#0072B2', fitLine: '#404040',
+          tin: '#D55E00', texh: '#E69F00', tdil: '#009E73', dtFill: 'rgba(213, 94, 0, 0.10)',
+          ceilingLine: '#000000',
+          exhLine: '#0072B2', hpLine: '#56B4E9', splitFill: 'rgba(86, 180, 233, 0.22)',
+          fuelBar: '#E69F00', o2Bar: '#56B4E9', extLine: '#CC79A7',
+          spine: '#000000', grid: '#d4d4d8', zeroGrid: '#000000',
+          divider: '#000000', dividerText: '#000000',
+          axisLeft: '#000000', axisRight: '#000000', axisT: '#000000',
+          lineW: 2.3, ptR: 4.7, fontBump: 1.0, plotBox: true
+        }
+      };
+
+      const EXPORT_PRESETS = {
+        'thesis-4x3':   { width: 2400, height: 1800, scale: 2.15, tag: 'Thesis_4x3_300DPI' },
+        'slide-16x9':   { width: 2560, height: 1440, scale: 2.05, tag: 'Slide_16x9_QHD' },
+        'journal-1col': { width: 1063, height: 800,  scale: 1.15, tag: 'Journal_1Col_90mm_300DPI' },
+        'journal-2col': { width: 2244, height: 1120, scale: 1.80, tag: 'Journal_2Col_190mm_300DPI' }
+      };
+
+      const DEFAULT_TAKEAWAYS = {
+        tab1: 'Shifting from P9 (ASU Decoupled) to P10 (Reference Point) lifts gross electrical output by +52.9 MW (+10.0%, 530.4 → 583.2 MW) and boosts turbine efficiency +10.7 pts (65.3% → 76.0%) while cutting fuel mass flow by 5.4% (−0.88 kg/s, −44.1 MW heat input). On the Willans line, P1–P5 climbs linearly (55.6 MW/(kg/s), R² = 0.993) before ASU thermal integration drives an up-and-left jump at P10.',
+        tab2: 'Turbine inlet temperature jumps +273.8 °C between P4 and P5 and reaches its 1,150 °C ceiling at P9 (ASU Decoupled). Crucially, ASU heat integration at P10 (Reference Point) lifts combustor diluent CO₂ temperature by +40.5 °C (679.5 → 720.0 °C), sustaining 1,150 °C TIT on −44.1 MW less fuel while deeper expansion cools exhaust by −33.7 °C (808.7 → 775.0 °C).',
+        tab3: 'Under the pure-CO₂ lumped mass-balance assumption, Loop Mass Bleed / Extraction (Exh − HP CO₂) stays zero across P0–P8 while Fuel + O₂ (O₂/Fuel = 4.00) charges loop inventory up to 72.93 kg/s. At Base Load, loop bleed closes the mass balance exactly on top of the reactant stack: 81.18 vs. 81.18 kg/s at P9 (ASU Decoupled) and 76.77 vs. 76.76 kg/s at P10 (Reference Point).'
+      };
+
+      const DEFAULT_CALLOUTS = [
+        { id: 'cF2A-1', chartKey: 'F2A', seriesKey: 'eff',  phaseP: 6,  yAxisId: 'y1', title: 'P5–P6 · 68.7% Ramp Peak',   detail: '395.3 MW @ P6 (68.6% @ P5)',          accent: '#059669', x: 0.25, y: 0.16 },
+        { id: 'cF2A-2', chartKey: 'F2A', seriesKey: 'eff',  phaseP: 10, yAxisId: 'y1', title: 'P10 · Reference Point',     detail: '+52.9 MW · +10.7 pts vs. P9',         accent: '#0284c7', x: 0.58, y: 0.14 },
+        { id: 'cF2B-1', chartKey: 'F2B', seriesKey: 'fit',  phaseP: 3,  anchorType: 'phase', title: 'P1–P5 Linear Climb', detail: '55.6 MW/(kg/s) · R² = 0.993',         accent: '#1d4ed8', x: 0.44, y: 0.72 },
+        { id: 'cF2B-2', chartKey: 'F2B', seriesKey: 'traj', anchorType: 'xy', axVal: 15.795, ayVal: 556.8, title: 'P9 → P10 ASU Integration', detail: '+52.9 MW on −0.88 kg/s fuel', accent: '#0284c7', x: 0.14, y: 0.14 },
+        { id: 'cF3A-1', chartKey: 'F3A', seriesKey: 'tin',  phaseP: 9,  series: 'tin',  title: '1,150 °C TIT Ceiling',      detail: 'P9→P10: Texh −33.7 °C, ΔT 374.5 °C',  accent: '#dc2626', x: 0.48, y: 0.14 },
+        { id: 'cF3A-2', chartKey: 'F3A', seriesKey: 'tdil', phaseP: 10, series: 'tdil', title: 'ASU Diluent Lift (+40.5 °C)', detail: 'Tdil 679.5 → 720.0 °C (−44.1 MW Qin)', accent: '#0f766e', x: 0.50, y: 0.72 },
+        { id: 'cF1B-1', chartKey: 'F1B', seriesKey: 'exh',  phaseP: 9,  series: 'midFlow', title: 'Base-Load Bleed Split',  detail: 'P9: 81.18 · P10: 76.77 kg/s',         accent: '#0284c7', x: 0.48, y: 0.56 },
+        { id: 'cF1A-1', chartKey: 'F1A', seriesKey: 'ext',  phaseP: 9,  series: 'ext',  title: 'P9 · Exact Closure',        detail: '81.18 vs. 81.18 kg/s feed',           accent: '#d97706', x: 0.34, y: 0.14 },
+        { id: 'cF1A-2', chartKey: 'F1A', seriesKey: 'ext',  phaseP: 10, series: 'ext',  title: 'P10 · Reference Closure',   detail: '76.77 vs. 76.76 kg/s feed',           accent: '#be123c', x: 0.62, y: 0.14 }
+      ];
+
+      // =========================================================================
+      // 3. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        activeTab: 'tab1',         // 'tab1' | 'tab2' | 'tab3'
+        tab1Layout: 'split',       // 'split' | 'f2a' | 'f2b'
+        tab3Layout: 'stack',       // 'stack' | 'f1a' | 'f1b'
+        loopMode: 'broken',        // 'broken' | 'zoom'
+        theme: 'web',              // 'web' | 'viva' | 'journal'
+        labelMode: 'milestones',   // 'off' | 'milestones' | 'all'
+        range: 'all',              // 'all' | 'fired' | 'ramp' | 'high'
+        showRegimeShading: true,
+        showCallouts: true,
+        journalClean: true,
+        exportPreset: 'thesis-4x3',
+        vivaMode: false,
+        telemetryCollapsed: false,
+        hoveredP: null,
+        pinnedP: null,
+        openDropdown: null,
+        vis: buildDefaultVisibility(),
+        takeaways: { ...DEFAULT_TAKEAWAYS },
+        callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })),
+        nextCalloutId: 50
+      };
+
+      const charts = { F2A: null, F2B: null, F3A: null, F1B: null, F1A: null };
+
+      Chart.defaults.font.family = "'Inter', system-ui, -apple-system, sans-serif";
+      Chart.defaults.font.size = 11;
+      Chart.defaults.color = '#334155';
+      Chart.defaults.devicePixelRatio = Math.max(window.devicePixelRatio || 1, 2);
+
+      const getTheme = () => THEMES[state.theme] || THEMES.web;
+      const getVisibleData = () => {
+        const [minP, maxP] = RANGE_MAP[state.range] || [0, 10];
+        return DATA.filter(d => d.p >= minP && d.p <= maxP);
+      };
+      const getActiveP = () => (state.hoveredP !== null ? state.hoveredP : state.pinnedP);
+
+      function isCalloutVisible(c) {
+        if (!state.showCallouts) return false;
+        const cv = state.vis[c.chartKey];
+        if (!cv || !cv.elements.callouts) return false;
+        if (c.seriesKey && cv.series[c.seriesKey] === false) return false;
+        return true;
+      }
+
+      // Broken-axis coordinate mapper for F1B: [0..400] -> [0..400], [1100..1400] -> [500..800]
+      function mapBrokenFlow(val, isZoom, p) {
+        if (isZoom) return p === 0 ? null : val;
+        if (val <= 400) return val;
+        if (val >= 1100) return 500 + (val - 1100);
+        return 400 + ((val - 400) / 700) * 100;
+      }
+
+      // =========================================================================
+      // 4. SPOTLESS "SHOW / HIDE ▾" DROPDOWN UI ENGINE
+      // =========================================================================
+      function countHiddenItems(chartKey) {
+        const schema = SHOW_HIDE_SCHEMA[chartKey], cv = state.vis[chartKey];
+        let hidden = 0;
+        schema.series.forEach(s => { if (s.def && !cv.series[s.key]) hidden++; });
+        schema.elements.forEach(e => { if (e.def && !cv.elements[e.key]) hidden++; });
+        return hidden;
+      }
+
+      function renderShowHideMenu(chartKey) {
+        const host = document.querySelector(`[data-showhide-host="${chartKey}"]`);
+        if (!host) return;
+        const schema = SHOW_HIDE_SCHEMA[chartKey], cv = state.vis[chartKey];
+        const hiddenCount = countHiddenItems(chartKey);
+        const isOpen = state.openDropdown === chartKey;
+
+        host.innerHTML = `
+          <button type="button" data-sh-toggle="${chartKey}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+            hiddenCount > 0 ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }">
+            <span>Show / Hide${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}</span>
+            <span class="text-[9px] leading-none">&#9662;</span>
+          </button>
+          <div class="showhide-popover ${isOpen ? '' : 'hidden'} absolute right-0 mt-1.5 w-[268px] bg-white rounded-xl shadow-xl border border-slate-200 z-50 p-3 text-xs">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Data Series</div>
+            <div class="space-y-1.5 mb-3">
+              ${schema.series.map(s => `
+                <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 hover:text-slate-950">
+                  <input type="checkbox" data-sh-type="series" data-sh-chart="${chartKey}" data-sh-key="${s.key}" ${cv.series[s.key] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer shrink-0" />
+                  <span class="leading-tight text-[11.5px]">${s.label}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 pt-2 border-t border-slate-100">Chart Elements</div>
+            <div class="space-y-1.5 mb-3">
+              ${schema.elements.map(e => `
+                <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 hover:text-slate-950">
+                  <input type="checkbox" data-sh-type="elements" data-sh-chart="${chartKey}" data-sh-key="${e.key}" ${cv.elements[e.key] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-indigo-600 cursor-pointer shrink-0" />
+                  <span class="leading-tight text-[11.5px]">${e.label}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <button type="button" data-sh-reset="${chartKey}" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset / Show All</button>
+              <button type="button" data-sh-close="1" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Done</button>
+            </div>
+          </div>
+        `;
+
+        host.querySelector(`[data-sh-toggle="${chartKey}"]`).addEventListener('click', e => {
+          e.stopPropagation();
+          state.openDropdown = state.openDropdown === chartKey ? null : chartKey;
+          renderAllShowHideMenus();
+        });
+        host.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener('change', e => {
+            e.stopPropagation();
+            state.vis[chartKey][cb.dataset.shType][cb.dataset.shKey] = cb.checked;
+            renderShowHideMenu(chartKey);
+            rebuildCharts();
+          });
+        });
+        host.querySelector(`[data-sh-reset="${chartKey}"]`).addEventListener('click', e => {
+          e.stopPropagation();
+          SHOW_HIDE_SCHEMA[chartKey].series.forEach(s => { state.vis[chartKey].series[s.key] = s.def; });
+          SHOW_HIDE_SCHEMA[chartKey].elements.forEach(el => { state.vis[chartKey].elements[el.key] = el.def; });
+          renderShowHideMenu(chartKey);
+          rebuildCharts();
+          showToast(`Reset ${chartKey} visibility`);
+        });
+        host.querySelector('[data-sh-close="1"]').addEventListener('click', e => {
+          e.stopPropagation(); state.openDropdown = null; renderAllShowHideMenus();
+        });
+        host.querySelector('.showhide-popover').addEventListener('click', e => e.stopPropagation());
+      }
+
+      function renderAllShowHideMenus() { Object.keys(SHOW_HIDE_SCHEMA).forEach(renderShowHideMenu); }
+
+      // =========================================================================
+      // 5. GEOMETRY & STACKED Y-AXIS SYNC HELPERS
+      // =========================================================================
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const rad = typeof r === 'number' ? { tl: r, tr: r, br: r, bl: r } : r;
+        ctx.beginPath();
+        ctx.moveTo(x + rad.tl, y);
+        ctx.lineTo(x + w - rad.tr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad.tr);
+        ctx.lineTo(x + w, y + h - rad.br);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad.br, y + h);
+        ctx.lineTo(x + rad.bl, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad.bl);
+        ctx.lineTo(x, y + rad.tl);
+        ctx.quadraticCurveTo(x, y, x + rad.tl, y);
+        ctx.closePath();
+      }
+
+      function syncStackedAxisWidth(chTop, chBot, sf = 1) {
+        if (!chTop || !chBot || !chTop.scales || !chBot.scales || !chTop.scales.y || !chBot.scales.y) return;
+        delete chTop.options.scales.y.afterFit;
+        delete chBot.options.scales.y.afterFit;
+        chTop.update('none');
+        chBot.update('none');
+        const leftW = Math.ceil(Math.max(chTop.scales.y.width, chBot.scales.y.width) + 4 * sf);
+        chTop.options.scales.y.afterFit = axis => { axis.width = leftW; };
+        chBot.options.scales.y.afterFit = axis => { axis.width = leftW; };
+        chTop.update('none');
+        chBot.update('none');
+      }
+
+      // =========================================================================
+      // 6. CUSTOM CHART.JS PLUGINS
+      // =========================================================================
+      const whiteBgPlugin = {
+        id: 'whiteBg',
+        beforeDraw(chart) {
+          const { ctx, width, height } = chart;
+          ctx.save(); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height); ctx.restore();
+        }
+      };
+
+      const phaseDecorPlugin = {
+        id: 'phaseDecor',
+        beforeDatasetsDraw(chart, args, opts) {
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea, scales } = chart;
+          const x = scales.x, y = scales.y;
+          const vis = opts.visibleData || getVisibleData();
+          if (!chartArea || !x || vis.length === 0) return;
+
+          const sf = opts.scaleFactor || 1, th = getTheme();
+          const step = vis.length > 1 ? (x.getPixelForValue(1) - x.getPixelForValue(0)) : (chartArea.right - chartArea.left);
+          const half = step / 2;
+          const getBand = (sIdx, eIdx) => {
+            const left = Math.max(chartArea.left, x.getPixelForValue(sIdx) - half);
+            const right = Math.min(chartArea.right, x.getPixelForValue(eIdx) + half);
+            return { left, right, width: Math.max(0, right - left) };
+          };
+
+          ctx.save();
+
+          // 1. Regime Shading
+          if (state.showRegimeShading) {
+            REGIMES.forEach(reg => {
+              const sIdx = vis.findIndex(d => d.p >= reg.startP && d.p <= reg.endP);
+              if (sIdx === -1) return;
+              let eIdx = sIdx;
+              for (let i = sIdx; i < vis.length; i++) if (vis[i].p <= reg.endP) eIdx = i;
+              const { left, width } = getBand(sIdx, eIdx);
+              if (width > 0) {
+                ctx.fillStyle = reg.fill;
+                ctx.fillRect(left, chartArea.top, width, chartArea.bottom - chartArea.top);
+              }
+            });
+          }
+
+          // 2. Top 5-Regime Strip
+          if (opts.showTopStrip) {
+            const stripH = 19 * sf, stripY = chartArea.top - stripH - 5 * sf;
+            if (stripY >= 0) {
+              REGIMES.forEach(reg => {
+                const sIdx = vis.findIndex(d => d.p >= reg.startP && d.p <= reg.endP);
+                if (sIdx === -1) return;
+                let eIdx = sIdx;
+                for (let i = sIdx; i < vis.length; i++) if (vis[i].p <= reg.endP) eIdx = i;
+                const { left, width } = getBand(sIdx, eIdx);
+                if (width <= 3 * sf) return;
+                const bx = left + 1.5 * sf, bw = Math.max(2, width - 3 * sf);
+                ctx.fillStyle = reg.stripBg; ctx.strokeStyle = reg.stripBorder; ctx.lineWidth = 1 * sf;
+                drawRoundRect(ctx, bx, stripY, bw, stripH, 4 * sf); ctx.fill(); ctx.stroke();
+
+                ctx.font = `600 ${(9.1 * sf * th.fontBump).toFixed(1)}px Inter, system-ui, sans-serif`;
+                ctx.fillStyle = reg.textColor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                let txt = reg.fullLabel;
+                if (ctx.measureText(txt).width > bw - 6 * sf) txt = reg.shortLabel;
+                if (ctx.measureText(txt).width > bw - 4 * sf) txt = reg.key;
+                if (ctx.measureText(txt).width <= bw - 2 * sf) ctx.fillText(txt, bx + bw / 2, stripY + stripH / 2 + 0.5 * sf);
+              });
+            }
+          }
+
+          // 3. Shaded ΔT Envelope on F3A
+          if (opts.dtEnvelope && y && chart.options.scales.y.display !== false && vis.length >= 2) {
+            ctx.fillStyle = th.dtFill;
+            ctx.beginPath();
+            vis.forEach((d, i) => {
+              const px = x.getPixelForValue(i), py = y.getPixelForValue(d.tin);
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            for (let i = vis.length - 1; i >= 0; i--) {
+              ctx.lineTo(x.getPixelForValue(i), y.getPixelForValue(vis[i].texh));
+            }
+            ctx.closePath(); ctx.fill();
+          }
+
+          // 4. Base-Load Split Polygon on F1B (between Exh & HP CO2 from P8 -> P9 -> P10)
+          if (opts.flowSplit && y && chart.options.scales.y.display !== false && vis.length >= 2) {
+            const isZoom = state.loopMode === 'zoom';
+            const splitPts = [];
+            vis.forEach((d, i) => {
+              if (d.p >= 8) splitPts.push({ i, d });
+            });
+            if (splitPts.length >= 2) {
+              ctx.fillStyle = th.splitFill;
+              ctx.beginPath();
+              splitPts.forEach((item, k) => {
+                const px = x.getPixelForValue(item.i);
+                const py = y.getPixelForValue(mapBrokenFlow(item.d.exhFlow, isZoom, item.d.p));
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              });
+              for (let k = splitPts.length - 1; k >= 0; k--) {
+                const item = splitPts[k];
+                const px = x.getPixelForValue(item.i);
+                const py = y.getPixelForValue(mapBrokenFlow(item.d.hpFlow, isZoom, item.d.p));
+                ctx.lineTo(px, py);
+              }
+              ctx.closePath(); ctx.fill();
+            }
+          }
+
+          // 5. ASU Integration Divider between P9 & P10
+          if (opts.showDivider !== false) {
+            const idx9 = vis.findIndex(d => d.p === 9), idx10 = vis.findIndex(d => d.p === 10);
+            if (idx9 !== -1 && idx10 !== -1) {
+              const divX = (x.getPixelForValue(idx9) + x.getPixelForValue(idx10)) / 2;
+              ctx.beginPath(); ctx.strokeStyle = th.divider; ctx.lineWidth = 1.6 * sf;
+              ctx.setLineDash([5 * sf, 4 * sf]); ctx.moveTo(divX, chartArea.top); ctx.lineTo(divX, chartArea.bottom);
+              ctx.stroke(); ctx.setLineDash([]);
+              if (opts.showTopStrip) {
+                ctx.font = `700 ${(8.5 * sf * th.fontBump).toFixed(1)}px Inter, system-ui, sans-serif`;
+                ctx.fillStyle = th.dividerText; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                ctx.fillText('ASU Integration', Math.min(divX, chartArea.right - 36 * sf), chartArea.top - 26 * sf);
+              }
+            }
+          }
+
+          // 6. Interactive Crosshair
+          if (!opts.isExport) {
+            const activeP = getActiveP();
+            const activeIdx = activeP !== null ? vis.findIndex(d => d.p === activeP) : -1;
+            if (activeIdx !== -1) {
+              const { left, width } = getBand(activeIdx, activeIdx);
+              const cx = x.getPixelForValue(activeIdx);
+              ctx.fillStyle = state.pinnedP === activeP ? 'rgba(37, 99, 235, 0.10)' : 'rgba(15, 23, 42, 0.045)';
+              ctx.fillRect(left, chartArea.top, width, chartArea.bottom - chartArea.top);
+              ctx.beginPath();
+              ctx.strokeStyle = state.pinnedP === activeP ? 'rgba(29, 78, 216, 0.85)' : 'rgba(71, 85, 105, 0.55)';
+              ctx.lineWidth = (state.pinnedP === activeP ? 1.6 : 1.1) * sf;
+              ctx.setLineDash([3 * sf, 3 * sf]); ctx.moveTo(cx, chartArea.top); ctx.lineTo(cx, chartArea.bottom);
+              ctx.stroke(); ctx.setLineDash([]);
+            }
+          }
+
+          ctx.restore();
+        },
+        afterDatasetsDraw(chart, args, opts) {
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea, scales } = chart;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+          ctx.save();
+
+          // Horizontal Reference Line (1,150 °C TIT Ceiling on F3A)
+          if (opts.hRef && scales.y && chart.options.scales.y.display !== false) {
+            const py = scales.y.getPixelForValue(opts.hRef.value);
+            if (py >= chartArea.top && py <= chartArea.bottom) {
+              ctx.beginPath(); ctx.strokeStyle = opts.hRef.color; ctx.lineWidth = 1.45 * sf;
+              ctx.setLineDash([5 * sf, 4 * sf]); ctx.moveTo(chartArea.left, py); ctx.lineTo(chartArea.right, py);
+              ctx.stroke(); ctx.setLineDash([]);
+
+              ctx.font = `600 ${(8.6 * sf * th.fontBump).toFixed(1)}px Inter, system-ui, sans-serif`;
+              const tw = ctx.measureText(opts.hRef.label).width;
+              const bw = tw + 12 * sf, bh = 15.5 * sf;
+              const bx = chartArea.left + 8 * sf, by = py - bh - 4 * sf;
+              ctx.fillStyle = 'rgba(255,255,255,0.93)'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 0.8 * sf;
+              drawRoundRect(ctx, bx, by, bw, bh, 3.5 * sf); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = opts.hRef.color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+              ctx.fillText(opts.hRef.label, bx + 6 * sf, by + bh / 2 + 0.5 * sf);
+            }
+          }
+
+          // Broken Axis Visual Band & "//" Slashes on F1B (400..500 mapped band)
+          if (opts.brokenAxis && scales.y && chart.options.scales.y.display !== false) {
+            const yTop = scales.y.getPixelForValue(500);
+            const yBot = scales.y.getPixelForValue(400);
+            const yMid = (yTop + yBot) / 2;
+            ctx.fillStyle = 'rgba(241, 245, 249, 0.92)';
+            ctx.fillRect(chartArea.left + 1, yTop, chartArea.right - chartArea.left - 2, yBot - yTop);
+
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1 * sf; ctx.setLineDash([3 * sf, 3 * sf]);
+            ctx.beginPath();
+            ctx.moveTo(chartArea.left, yTop); ctx.lineTo(chartArea.right, yTop);
+            ctx.moveTo(chartArea.left, yBot); ctx.lineTo(chartArea.right, yBot);
+            ctx.stroke(); ctx.setLineDash([]);
+
+            // Diagonal "//" break glyphs on left spine
+            ctx.strokeStyle = th.spine; ctx.lineWidth = 1.6 * sf;
+            [-3.5, 3.5].forEach(dy => {
+              ctx.beginPath();
+              ctx.moveTo(chartArea.left - 6 * sf, yMid + (dy + 3) * sf);
+              ctx.lineTo(chartArea.left + 6 * sf, yMid + (dy - 3) * sf);
+              ctx.stroke();
+            });
+
+            ctx.font = `600 ${(8.2 * sf * th.fontBump).toFixed(1)}px "JetBrains Mono", monospace`;
+            ctx.fillStyle = '#64748b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('axis break (400 – 1,100 kg/s omitted)', (chartArea.left + chartArea.right) / 2, yMid);
+          }
+
+          if (th.plotBox) {
+            ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.2 * sf;
+            ctx.strokeRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+          }
+          ctx.restore();
+        }
+      };
+
+      // Collision-Aware Smart Labels Plugin (F2A, F3A, F1B, F1A)
+      const smartLabelsPlugin = {
+        id: 'smartLabels',
+        afterDatasetsDraw(chart, args, opts) {
+          chart.$resolvedLabels = [];
+          if (!opts || !opts.enabled || state.labelMode === 'off') return;
+          const { ctx, chartArea } = chart;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+          const vis = opts.visibleData || getVisibleData();
+          const isM = state.labelMode === 'milestones';
+
+          const placed = [], markers = [];
+          chart.data.datasets.forEach((ds, dsIdx) => {
+            if ((ds.type || chart.config.type) !== 'line') return;
+            const meta = chart.getDatasetMeta(dsIdx);
+            if (!meta || !meta.data) return;
+            meta.data.forEach((pt, idx) => {
+              const v = ds.data[idx];
+              if (v !== null && v !== undefined && !Number.isNaN(v)) markers.push({ x: pt.x, y: pt.y, r: 8 * sf });
+            });
+          });
+
+          const overlaps = (a, b) => !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
+          const hitsMarker = (box, sx, sy) => markers.some(m => {
+            if (Math.abs(m.x - sx) < 1 && Math.abs(m.y - sy) < 1) return false;
+            const cx = Math.max(box.x1, Math.min(m.x, box.x2)), cy = Math.max(box.y1, Math.min(m.y, box.y2));
+            return (m.x - cx) ** 2 + (m.y - cy) ** 2 < m.r * m.r;
+          });
+
+          const fontSize = 9.2 * sf * th.fontBump;
+          ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+          const floating = [];
+
+          // Pass 1: Bold white inside tall bars
+          chart.data.datasets.forEach((ds, dsIdx) => {
+            if (!ds.yLabelCfg) return;
+            const cfg = ds.yLabelCfg, meta = chart.getDatasetMeta(dsIdx);
+            if (!meta || !meta.data) return;
+            const dsType = ds.type || chart.config.type;
+
+            meta.data.forEach((pt, idx) => {
+              const d = vis[idx];
+              if (!d) return;
+              const rawVal = cfg.realValFn ? cfg.realValFn(d) : ds.data[idx];
+              if (rawVal === null || rawVal === undefined || Number.isNaN(rawVal)) return;
+              if (isM && !MILESTONE_PHASES.has(d.p)) return;
+              if (cfg.skipFn && cfg.skipFn(rawVal, d.p, isM)) return;
+
+              const text = cfg.format ? cfg.format(rawVal, d.p) : String(rawVal);
+
+              if (dsType === 'bar' && rawVal > 0 && pt.base !== undefined) {
+                const props = pt.getProps ? pt.getProps(['x', 'y', 'base', 'width'], true) : pt;
+                const barH = Math.abs(props.base - props.y), barW = props.width || 22 * sf;
+                ctx.font = `700 ${fontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+                const tw = ctx.measureText(text).width;
+                if (barH >= 24 * sf && tw <= barW + 4 * sf) {
+                  const ty = cfg.centerBar ? (props.y + props.base) / 2 : Math.min(props.base - 9 * sf, props.y + 12 * sf);
+                  ctx.fillStyle = '#ffffff'; ctx.fillText(text, props.x, ty);
+                  placed.push({ x1: props.x - tw / 2 - 2 * sf, y1: ty - fontSize * 0.6, x2: props.x + tw / 2 + 2 * sf, y2: ty + fontSize * 0.6 });
+                  chart.$resolvedLabels.push({ text, x: props.x, y: ty, color: '#ffffff', halo: false, bold: true, fontSize });
+                  return;
+                }
+                if (cfg.insideOnly) return;
+              }
+              floating.push({ cfg, pt, rawVal, phaseP: d.p, text });
+            });
+          });
+
+          // Optional Stack Totals above stacked bars (F1A Fuel + O2)
+          if (opts.stackTotals) {
+            const barMetas = [];
+            chart.data.datasets.forEach((ds, i) => {
+              if ((ds.type || chart.config.type) === 'bar') barMetas.push({ ds, meta: chart.getDatasetMeta(i) });
+            });
+            if (barMetas.length > 0) {
+              vis.forEach((d, idx) => {
+                if (isM && !MILESTONE_PHASES.has(d.p)) return;
+                let tot = 0, topY = chartArea.bottom, px = null;
+                barMetas.forEach(({ ds, meta }) => {
+                  tot += Number(ds.data[idx] || 0);
+                  if (meta.data[idx]) { topY = Math.min(topY, meta.data[idx].y); px = meta.data[idx].x; }
+                });
+                if (tot <= 0 || px === null) return;
+                floating.push({
+                  cfg: { color: '#0f172a', offsetY: -13, bold: true },
+                  pt: { x: px, y: topY }, rawVal: tot, phaseP: d.p, text: tot.toFixed(1)
+                });
+              });
+            }
+          }
+
+          // Pass 2: Floating labels with 2D BBox & Marker collision avoidance
+          ctx.lineWidth = 3.2 * sf; ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+          floating.forEach(({ cfg, pt, rawVal, phaseP, text }) => {
+            ctx.font = `${cfg.bold ? 700 : 600} ${fontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+            const tw = ctx.measureText(text).width, lh = fontSize * 1.18, pad = 2 * sf;
+            const pref = typeof cfg.offsetFn === 'function' ? cfg.offsetFn(rawVal, phaseP) : (cfg.offsetY !== undefined ? cfg.offsetY : -13);
+            const cands = pref < 0 ? [pref, -pref + 2, pref - 12, -pref + 14, pref - 24] : [pref, -pref - 2, pref + 12, -pref - 14, pref + 24];
+
+            let best = null, bestPen = Infinity;
+            for (let i = 0; i < cands.length; i++) {
+              const tx = Math.max(chartArea.left + tw / 2 + 4 * sf, Math.min(chartArea.right - tw / 2 - 4 * sf, pt.x));
+              const ty = Math.max(chartArea.top + lh / 2 + 3 * sf, Math.min(chartArea.bottom - lh / 2 - 3 * sf, pt.y + cands[i] * sf));
+              const box = { x1: tx - tw / 2 - pad, y1: ty - lh / 2 - pad, x2: tx + tw / 2 + pad, y2: ty + lh / 2 + pad };
+              let pen = i * 0.5;
+              for (let p = 0; p < placed.length; p++) if (overlaps(box, placed[p])) pen += 100;
+              if (hitsMarker(box, pt.x, pt.y)) pen += 50;
+              if (pen < bestPen) { bestPen = pen; best = { tx, ty, box }; if (pen < 1) break; }
+            }
+            if (best) {
+              ctx.strokeText(text, best.tx, best.ty);
+              ctx.fillStyle = cfg.color || '#0f172a';
+              ctx.fillText(text, best.tx, best.ty);
+              placed.push(best.box);
+              chart.$resolvedLabels.push({ text, x: best.tx, y: best.ty, color: cfg.color || '#0f172a', halo: true, bold: !!cfg.bold, fontSize });
+            }
+          });
+
+          ctx.restore();
+        }
+      };
+
+      // Willans Line Scatter Decor Plugin (F2B)
+      const willansDecorPlugin = {
+        id: 'willansDecor',
+        afterDatasetsDraw(chart, args, opts) {
+          chart.$resolvedLabels = [];
+          if (!opts || !opts.enabled) return;
+          const { ctx, chartArea } = chart;
+          const sf = opts.scaleFactor || 1, th = getTheme();
+          const vis = opts.pointsData || getVisibleData();
+          const trajIdx = chart.data.datasets.findIndex(ds => ds._seriesKey === 'traj');
+          const meta = trajIdx !== -1 ? chart.getDatasetMeta(trajIdx) : null;
+
+          ctx.save();
+          if (th.plotBox) {
+            ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.2 * sf;
+            ctx.strokeRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+          }
+
+          if (meta && meta.data) {
+            // Arrow on P9 -> P10 integration jump
+            if (opts.showArrows) {
+              const i9 = vis.findIndex(d => d.p === 9), i10 = vis.findIndex(d => d.p === 10);
+              if (i9 !== -1 && i10 !== -1 && meta.data[i9] && meta.data[i10]) {
+                const p9 = meta.data[i9], p10 = meta.data[i10];
+                const ang = Math.atan2(p10.y - p9.y, p10.x - p9.x), hl = 10 * sf;
+                const tx = p10.x - Math.cos(ang) * (th.ptR * sf + 2.5 * sf);
+                const ty = p10.y - Math.sin(ang) * (th.ptR * sf + 2.5 * sf);
+                ctx.fillStyle = th.divider;
+                ctx.beginPath();
+                ctx.moveTo(tx, ty);
+                ctx.lineTo(tx - hl * Math.cos(ang - 0.42), ty - hl * Math.sin(ang - 0.42));
+                ctx.lineTo(tx - hl * Math.cos(ang + 0.42), ty - hl * Math.sin(ang + 0.42));
+                ctx.closePath(); ctx.fill();
+              }
+            }
+
+            // Active hover/pin highlight ring
+            if (!opts.isExport) {
+              const activeP = getActiveP();
+              const aIdx = activeP !== null ? vis.findIndex(d => d.p === activeP) : -1;
+              if (aIdx !== -1 && meta.data[aIdx]) {
+                const pt = meta.data[aIdx];
+                ctx.beginPath(); ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.4 * sf;
+                ctx.arc(pt.x, pt.y, (th.ptR + 4) * sf, 0, Math.PI * 2); ctx.stroke();
+              }
+            }
+
+            // Collision-aware P0..P10 labels
+            if (state.labelMode !== 'off') {
+              const isM = state.labelMode === 'milestones', fontSize = 9.0 * sf * th.fontBump;
+              const placed = [], overlaps = (a, b) => !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
+              ctx.font = `600 ${fontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+              ctx.lineWidth = 3 * sf; ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+
+              meta.data.forEach((pt, idx) => {
+                const d = vis[idx];
+                if (!d || (isM && !MILESTONE_PHASES.has(d.p))) return;
+                const txt = `P${d.p}`, tw = ctx.measureText(txt).width, lh = fontSize * 1.15;
+                const cands = d.p === 9 ? [[0, 15], [16, 12], [-16, 12], [0, -14]] : [[0, -13], [0, 15], [16, -10], [-16, -10], [16, 12], [-16, 12]];
+                let best = null, bestPen = Infinity;
+                for (let c = 0; c < cands.length; c++) {
+                  const tx = Math.max(chartArea.left + tw / 2 + 4 * sf, Math.min(chartArea.right - tw / 2 - 4 * sf, pt.x + cands[c][0] * sf));
+                  const ty = Math.max(chartArea.top + lh / 2 + 3 * sf, Math.min(chartArea.bottom - lh / 2 - 3 * sf, pt.y + cands[c][1] * sf));
+                  const box = { x1: tx - tw / 2 - 2 * sf, y1: ty - lh / 2 - 2 * sf, x2: tx + tw / 2 + 2 * sf, y2: ty + lh / 2 + 2 * sf };
+                  let pen = c * 0.5;
+                  for (let p = 0; p < placed.length; p++) if (overlaps(box, placed[p])) pen += 100;
+                  if (pen < bestPen) { bestPen = pen; best = { tx, ty, box }; if (pen < 1) break; }
+                }
+                if (best) {
+                  const col = d.p === 10 ? th.dividerText : (d.p === 9 ? '#b45309' : '#0f172a');
+                  ctx.strokeText(txt, best.tx, best.ty); ctx.fillStyle = col; ctx.fillText(txt, best.tx, best.ty);
+                  placed.push(best.box);
+                  chart.$resolvedLabels.push({ text: txt, x: best.tx, y: best.ty, color: col, halo: true, bold: false, fontSize });
+                }
+              });
+            }
+          }
+          ctx.restore();
+        }
+      };
+
+      Chart.register(whiteBgPlugin, phaseDecorPlugin, smartLabelsPlugin, willansDecorPlugin);
+
+      // =========================================================================
+      // 7. DYNAMIC CHART CONFIG FACTORIES (ONLY CHECKED SERIES INCLUDED!)
+      // =========================================================================
+      const tooltipBase = {
+        backgroundColor: 'rgba(15, 23, 42, 0.94)',
+        titleColor: '#f8fafc', bodyColor: '#e2e8f0', borderColor: '#334155', borderWidth: 1,
+        padding: 10, cornerRadius: 8, usePointStyle: true,
+        titleFont: { size: 11.5, weight: '700' },
+        bodyFont: { size: 11, family: "'JetBrains Mono', monospace" }
+      };
+
+      function makePhaseInter(vis) {
+        return {
+          onHover: (evt, els, ch) => {
+            let nextP = null;
+            if (els && els.length > 0) nextP = vis[els[0].index].p;
+            else {
+              try {
+                const pos = Chart.helpers.getRelativePosition(evt, ch);
+                if (pos.x >= ch.chartArea.left && pos.x <= ch.chartArea.right && pos.y >= ch.chartArea.top && pos.y <= ch.chartArea.bottom) {
+                  const idx = ch.scales.x.getValueForPixel(pos.x);
+                  if (idx >= 0 && idx < vis.length) nextP = vis[idx].p;
+                }
+              } catch (_) {}
+            }
+            if (nextP !== state.hoveredP) { state.hoveredP = nextP; syncActivePhaseUI(); }
+          },
+          onClick: (evt, els) => { if (els && els.length > 0) togglePinPhase(vis[els[0].index].p); }
+        };
+      }
+
+      // --- F2A · Phase Output & Efficiency (Synchronized 1:1 Dual Y-Axes) ---
+      function buildF2AConfig(sf = 1, isExport = false) {
+        const vis = getVisibleData(), th = getTheme(), fb = th.fontBump;
+        const cv = state.vis.F2A;
+        const dashSeg = { borderDash: ctx => (vis[ctx.p1DataIndex] && vis[ctx.p1DataIndex].p === 10 ? [6 * sf, 4 * sf] : undefined) };
+        const inter = isExport ? {} : makePhaseInter(vis);
+        const datasets = [];
+
+        if (cv.series.eff) {
+          datasets.push({
+            _seriesKey: 'eff', type: 'line', label: 'Turbine Electrical Efficiency (%)',
+            data: vis.map(d => d.eff), yAxisID: 'y1', order: 0,
+            borderColor: th.effLine, backgroundColor: th.effLine,
+            borderWidth: th.lineW * sf, tension: 0.16, spanGaps: false, segment: dashSeg,
+            pointStyle: 'triangle', pointRadius: th.ptR * sf, pointHoverRadius: (th.ptR + 2) * sf,
+            pointBackgroundColor: '#ffffff', pointBorderColor: th.effLine, pointBorderWidth: 2 * sf,
+            yLabelCfg: { color: th.axisRight, format: v => `${v.toFixed(1)}%`, offsetY: -13 }
+          });
+        }
+        if (cv.series.netPump) {
+          datasets.push({
+            _seriesKey: 'netPump', type: 'line', label: 'Net of CO₂ Pump (MW)',
+            data: vis.map(d => d.netOfPumpMW), yAxisID: 'y', order: 1,
+            borderColor: th.netLine, backgroundColor: th.netLine,
+            borderWidth: 2 * sf, borderDash: [4 * sf, 3 * sf], tension: 0.16,
+            pointStyle: 'rectRot', pointRadius: (th.ptR - 1) * sf, pointHoverRadius: (th.ptR + 1.5) * sf,
+            pointBackgroundColor: '#ffffff', pointBorderColor: th.netLine, pointBorderWidth: 1.8 * sf,
+            yLabelCfg: { color: th.netLine, format: v => `${Math.round(v)}`, offsetY: 14 }
+          });
+        }
+        if (cv.series.gross) {
+          datasets.push({
+            _seriesKey: 'gross', type: 'bar', label: 'Gross Turbine Electrical Output (MW)',
+            data: vis.map(d => d.grossMW), yAxisID: 'y', order: 2,
+            backgroundColor: vis.map(d => d.p === 10 ? th.grossP10 : (d.p === 9 ? th.grossP9 : th.grossBar)),
+            borderRadius: 3 * sf, barPercentage: 0.86, categoryPercentage: 0.72,
+            yLabelCfg: { color: th.axisLeft, format: v => `${Math.round(v)}`, offsetFn: v => (v < 0 ? 14 : -13) }
+          });
+        }
+        if (cv.series.pump) {
+          datasets.push({
+            _seriesKey: 'pump', type: 'bar', label: 'Electrical CO₂ Pump Work (MW)',
+            data: vis.map(d => d.pumpMW), yAxisID: 'y', order: 3,
+            backgroundColor: th.pumpBar, borderRadius: 3 * sf, barPercentage: 0.86, categoryPercentage: 0.72,
+            yLabelCfg: { color: '#475569', format: v => `${Math.round(v)}`, skipFn: (v, p, isM) => isM && v === 0, offsetY: -13 }
+          });
+        }
+
+        const hasY = datasets.some(d => d.yAxisID === 'y');
+        const hasY1 = datasets.some(d => d.yAxisID === 'y1');
+        const hasNeg = (cv.series.gross && vis.some(d => d.grossMW < 0)) || (cv.series.netPump && vis.some(d => d.netOfPumpMW < 0));
+        const pumpOnly = !cv.series.gross && !cv.series.netPump && cv.series.pump;
+        const showStrip = cv.elements.regimeStrip;
+
+        return {
+          type: 'bar',
+          data: { labels: vis.map(d => `P${d.p}`), datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false }, ...inter,
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  title: items => `P${vis[items[0].dataIndex].p} · ${vis[items[0].dataIndex].mode}`,
+                  afterBody: items => {
+                    const d = vis[items[0].dataIndex];
+                    return `\nNet of Pump: ${d.netOfPumpMW.toFixed(1)} MW · Heat Input Qin: ${d.qInMW.toFixed(1)} MW\nFuel: ${d.fuel.toFixed(3)} kg/s · Diluent Tdil: ${d.tDil.toFixed(1)} °C · Fuel Comp: ${d.wFuelCompMW.toFixed(2)} MW`;
+                  }
+                }
+              },
+              phaseDecor: { enabled: true, showTopStrip: showStrip, showDivider: showStrip, visibleData: vis, scaleFactor: sf, isExport },
+              smartLabels: { enabled: true, visibleData: vis, scaleFactor: sf }
+            },
+            scales: {
+              ...(showStrip ? { xTop: { position: 'top', grid: { display: false }, border: { display: false }, ticks: { display: false }, afterFit(a) { a.height = Math.round(36 * sf); } } } : {}),
+              x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine }, ticks: { font: { size: 10.2 * sf * fb, weight: '600' }, color: '#0f172a', maxRotation: 0 } },
+              y: {
+                display: hasY, position: 'left',
+                min: pumpOnly ? 0 : (hasNeg ? -100 : 0),
+                max: pumpOnly ? 50 : (hasY1 ? 900 : 700),
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Electrical Power (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.axisLeft },
+                grid: {
+                  color: c => (c.tick && c.tick.value === 0 ? th.zeroGrid : th.grid),
+                  lineWidth: c => ((c.tick && c.tick.value === 0 ? 1.5 : 1) * sf),
+                  drawTicks: true, tickLength: 5 * sf, tickColor: th.spine
+                },
+                ticks: { stepSize: pumpOnly ? 5 : 100, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toLocaleString() }
+              },
+              y1: {
+                display: hasY1, position: hasY ? 'right' : 'left',
+                min: (hasY && !pumpOnly && hasNeg) ? -10 : 0,
+                max: (hasY && !pumpOnly) ? 90 : 100,
+                border: { display: true, color: th.effLine, width: 1.2 * sf },
+                title: { display: true, text: 'Turbine Electrical Efficiency (%)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.axisRight },
+                grid: { drawOnChartArea: !hasY, color: th.grid, drawTicks: true, tickLength: 5 * sf, tickColor: th.effLine },
+                ticks: { stepSize: 10, color: th.axisRight, font: { size: 9.8 * sf * fb }, callback: v => (v < 0 ? '' : `${v}%`) }
+              }
+            }
+          }
+        };
+      }
+
+      // --- F2B · Willans Line (Gross Output vs Fuel Mass Flow) ---
+      function buildF2BConfig(sf = 1, isExport = false) {
+        const vis = getVisibleData(), th = getTheme(), fb = th.fontBump;
+        const cv = state.vis.F2B;
+        const datasets = [];
+
+        if (cv.series.traj) {
+          datasets.push({
+            _seriesKey: 'traj', label: 'Startup Trajectory (P0→P10)',
+            data: vis.map(d => ({ x: d.fuel, y: d.grossMW, p: d.p })),
+            showLine: true, borderColor: th.willansLine, backgroundColor: th.willansLine,
+            borderWidth: th.lineW * sf, tension: 0,
+            segment: { borderDash: ctx => (vis[ctx.p1DataIndex] && vis[ctx.p1DataIndex].p === 10 ? [6 * sf, 4 * sf] : undefined) },
+            pointRadius: th.ptR * sf, pointHoverRadius: (th.ptR + 2.2) * sf,
+            pointBackgroundColor: vis.map(d => d.p === 10 ? th.grossP10 : (d.p === 9 ? th.grossP9 : (d.p === 1 ? '#4f46e5' : (d.p === 0 ? '#64748b' : th.willansLine)))),
+            pointBorderColor: '#ffffff', pointBorderWidth: 1.5 * sf
+          });
+        }
+        if (cv.series.fit) {
+          datasets.push({
+            _seriesKey: 'fit',
+            label: `P1–P5 OLS Fit (${WILLANS_FIT.slope.toFixed(1)} MW/(kg/s), R²=${WILLANS_FIT.r2.toFixed(3)})`,
+            data: [
+              { x: 3.929, y: WILLANS_FIT.slope * 3.929 + WILLANS_FIT.intercept },
+              { x: 16.5,  y: WILLANS_FIT.slope * 16.5  + WILLANS_FIT.intercept }
+            ],
+            showLine: true, borderColor: th.fitLine, backgroundColor: th.fitLine,
+            borderWidth: 1.6 * sf, borderDash: [5 * sf, 4 * sf], pointRadius: 0, pointHoverRadius: 0
+          });
+        }
+
+        return {
+          type: 'scatter',
+          data: { datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            onHover: isExport ? undefined : (evt, els) => {
+              const nextP = (els && els.length && datasets[els[0].datasetIndex]._seriesKey === 'traj') ? vis[els[0].index].p : null;
+              if (nextP !== state.hoveredP) { state.hoveredP = nextP; syncActivePhaseUI(); }
+            },
+            onClick: isExport ? undefined : (evt, els) => {
+              if (els && els.length && datasets[els[0].datasetIndex]._seriesKey === 'traj') togglePinPhase(vis[els[0].index].p);
+            },
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase, filter: item => datasets[item.datasetIndex]._seriesKey === 'traj',
+                callbacks: {
+                  title: items => `P${vis[items[0].dataIndex].p} · ${vis[items[0].dataIndex].mode}`,
+                  label: item => {
+                    const d = vis[item.dataIndex];
+                    return [
+                      ` Fuel Flow: ${d.fuel.toFixed(3)} kg/s (Qin = ${d.qInMW.toFixed(1)} MW)`,
+                      ` Gross Output: ${d.grossMW.toFixed(1)} MW`,
+                      ` Efficiency: ${d.eff === null ? 'N/A' : d.eff.toFixed(1) + '%'} · Tdil: ${d.tDil.toFixed(1)} °C`
+                    ];
+                  }
+                }
+              },
+              willansDecor: { enabled: true, pointsData: vis, showArrows: cv.elements.arrows, scaleFactor: sf, isExport }
+            },
+            scales: {
+              x: {
+                type: 'linear', min: 0, max: 18,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Fuel Mass Flow (kg/s)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.axisLeft },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { stepSize: 2, color: '#0f172a', font: { size: 9.8 * sf * fb } }
+              },
+              y: {
+                min: -50, max: 680,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Gross Electrical Output (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.axisLeft },
+                grid: {
+                  color: c => (c.tick && c.tick.value === 0 ? th.zeroGrid : th.grid),
+                  lineWidth: c => ((c.tick && c.tick.value === 0 ? 1.4 : 1) * sf),
+                  drawTicks: true, tickLength: 5 * sf, tickColor: th.spine
+                },
+                ticks: { stepSize: 100, color: '#0f172a', font: { size: 9.8 * sf * fb } }
+              }
+            }
+          }
+        };
+      }
+
+      // --- F3A · Turbine & Diluent Temperature Envelope (°C) — Full-Height Single Chart ---
+      function buildF3AConfig(sf = 1, isExport = false) {
+        const vis = getVisibleData(), th = getTheme(), fb = th.fontBump;
+        const cv = state.vis.F3A;
+        const dashSeg = { borderDash: ctx => (vis[ctx.p1DataIndex] && vis[ctx.p1DataIndex].p === 10 ? [6 * sf, 4 * sf] : undefined) };
+        const inter = isExport ? {} : makePhaseInter(vis);
+        const showStrip = cv.elements.regimeStrip;
+        const datasets = [];
+
+        if (cv.series.tin) {
+          datasets.push({
+            _seriesKey: 'tin', label: 'Turbine Inlet Temp Tin (°C)', data: vis.map(d => d.tin),
+            borderColor: th.tin, backgroundColor: th.tin, fill: false,
+            borderWidth: th.lineW * sf, tension: 0.14, segment: dashSeg,
+            pointStyle: 'circle', pointRadius: th.ptR * sf, pointHoverRadius: (th.ptR + 2) * sf,
+            pointBackgroundColor: '#ffffff', pointBorderColor: th.tin, pointBorderWidth: 2 * sf,
+            yLabelCfg: { color: th.tin, format: v => Math.round(v).toLocaleString(), offsetY: -13 }
+          });
+        }
+        if (cv.series.texh) {
+          datasets.push({
+            _seriesKey: 'texh', label: 'Turbine Exhaust Temp Texh (°C)', data: vis.map(d => d.texh),
+            borderColor: th.texh, backgroundColor: th.texh, fill: false,
+            borderWidth: (th.lineW - 0.1) * sf, tension: 0.14,
+            borderDash: state.theme === 'journal' ? [4 * sf, 2 * sf] : undefined, segment: dashSeg,
+            pointStyle: 'rect', pointRadius: th.ptR * sf, pointHoverRadius: (th.ptR + 2) * sf,
+            pointBackgroundColor: '#ffffff', pointBorderColor: th.texh, pointBorderWidth: 2 * sf,
+            yLabelCfg: { color: th.texh, format: v => Math.round(v).toLocaleString(), skipFn: (v, p) => p === 0 && cv.series.tin, offsetY: 14 }
+          });
+        }
+        if (cv.series.tdil) {
+          datasets.push({
+            _seriesKey: 'tdil', label: 'Combustor Diluent CO₂ Temp Tdil (°C)', data: vis.map(d => d.tDil),
+            borderColor: th.tdil, backgroundColor: th.tdil, fill: false,
+            borderWidth: (th.lineW - 0.3) * sf, borderDash: [5 * sf, 3 * sf], tension: 0.14,
+            pointStyle: 'rectRot', pointRadius: (th.ptR - 0.4) * sf, pointHoverRadius: (th.ptR + 1.8) * sf,
+            pointBackgroundColor: '#ffffff', pointBorderColor: th.tdil, pointBorderWidth: 1.9 * sf,
+            yLabelCfg: { color: th.tdil, format: v => Math.round(v).toLocaleString(), skipFn: (v, p) => p === 0 && (cv.series.tin || cv.series.texh), offsetY: 16 }
+          });
+        }
+
+        return {
+          type: 'line',
+          data: { labels: vis.map(d => `P${d.p}`), datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false }, ...inter,
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  title: items => `P${vis[items[0].dataIndex].p} · ${vis[items[0].dataIndex].mode}`,
+                  afterBody: items => {
+                    const d = vis[items[0].dataIndex];
+                    return `\nTurbine ΔT: ${d.deltaT.toFixed(1)} °C · Diluent Tdil: ${d.tDil.toFixed(1)} °C\nHeat Input Qin: ${d.qInMW.toFixed(1)} MW · Coolant Flow: ${d.coolFlow.toFixed(1)} kg/s`;
+                  }
+                }
+              },
+              phaseDecor: {
+                enabled: true, showTopStrip: showStrip, showDivider: showStrip, visibleData: vis, scaleFactor: sf, isExport,
+                dtEnvelope: cv.series.dtEnv && cv.series.tin && cv.series.texh,
+                hRef: cv.elements.refLines ? { value: 1150, color: th.ceilingLine, label: '1,150 °C TIT Ceiling' } : null
+              },
+              smartLabels: { enabled: true, visibleData: vis, scaleFactor: sf }
+            },
+            scales: {
+              ...(showStrip ? { xTop: { position: 'top', grid: { display: false }, border: { display: false }, ticks: { display: false }, afterFit(a) { a.height = Math.round(36 * sf); } } } : {}),
+              x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine }, ticks: { font: { size: 10.2 * sf * fb, weight: '600' }, color: '#0f172a', maxRotation: 0 } },
+              y: {
+                display: datasets.length > 0, min: 0, max: 1350,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Temperature (°C)', font: { size: 10.8 * sf * fb, weight: '700' }, color: th.axisT },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { stepSize: 150, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toLocaleString() }
+              }
+            }
+          }
+        };
+      }
+
+      // --- F1B · Main Loop Flows (Broken Axis or Fired Zoom) ---
+      function buildF1BConfig(sf = 1, isExport = false) {
+        const vis = getVisibleData(), th = getTheme(), fb = th.fontBump;
+        const cv = state.vis.F1B;
+        const isZoom = state.loopMode === 'zoom';
+        const showXLabels = state.tab3Layout === 'f1b';
+        const showStrip = cv.elements.regimeStrip;
+        const dashSeg = { borderDash: ctx => (vis[ctx.p1DataIndex] && vis[ctx.p1DataIndex].p === 10 ? [6 * sf, 4 * sf] : undefined) };
+        const inter = isExport ? {} : makePhaseInter(vis);
+        const datasets = [];
+
+        if (cv.series.exh) {
+          datasets.push({
+            _seriesKey: 'exh', label: 'Turbine Exhaust Flow (kg/s)',
+            data: vis.map(d => mapBrokenFlow(d.exhFlow, isZoom, d.p)),
+            borderColor: th.exhLine, backgroundColor: th.exhLine, fill: false,
+            borderWidth: th.lineW * sf, tension: 0.12, spanGaps: false, segment: dashSeg,
+            pointStyle: 'circle', pointRadius: th.ptR * sf, pointHoverRadius: (th.ptR + 2) * sf,
+            pointBackgroundColor: '#ffffff', pointBorderColor: th.exhLine, pointBorderWidth: 2 * sf,
+            yLabelCfg: { color: th.exhLine, realValFn: d => (isZoom && d.p === 0 ? null : d.exhFlow), format: v => Math.round(v).toLocaleString(), offsetY: -13 }
+          });
+        }
+        if (cv.series.hp) {
+          datasets.push({
+            _seriesKey: 'hp', label: 'High-Pressure CO₂ Flow (kg/s)',
+            data: vis.map(d => mapBrokenFlow(d.hpFlow, isZoom, d.p)),
+            borderColor: th.hpLine, backgroundColor: th.hpLine, fill: false,
+            borderWidth: (th.lineW - 0.2) * sf, tension: 0.12, spanGaps: false,
+            borderDash: state.theme === 'journal' ? [4 * sf, 2 * sf] : undefined, segment: dashSeg,
+            pointStyle: 'rect', pointRadius: (th.ptR - 0.4) * sf, pointHoverRadius: (th.ptR + 1.8) * sf,
+            pointBackgroundColor: th.hpLine, pointBorderColor: '#ffffff', pointBorderWidth: 1.4 * sf,
+            yLabelCfg: { color: th.hpLine, realValFn: d => (isZoom && d.p === 0 ? null : d.hpFlow), format: v => Math.round(v).toLocaleString(), skipFn: (v, p) => p <= 8 && cv.series.exh, offsetY: 14 }
+          });
+        }
+
+        const brokenTickLabel = v => {
+          if (v === 0 || v === 200 || v === 400) return Number(v).toLocaleString();
+          if (v === 500) return '1,100';
+          if (v === 600) return '1,200';
+          if (v === 700) return '1,300';
+          if (v === 800) return '1,400';
+          return '';
+        };
+
+        return {
+          type: 'line',
+          data: { labels: vis.map(d => `P${d.p}`), datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false }, ...inter,
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  title: items => `P${vis[items[0].dataIndex].p} · ${vis[items[0].dataIndex].mode}`,
+                  label: item => {
+                    const d = vis[item.dataIndex];
+                    const realV = item.dataset._seriesKey === 'exh' ? d.exhFlow : d.hpFlow;
+                    return ` ${item.dataset.label}: ${realV.toFixed(1)} kg/s`;
+                  },
+                  afterBody: items => {
+                    const d = vis[items[0].dataIndex];
+                    return `\nLoop Mass Bleed / Extraction: ${d.extraction.toFixed(2)} kg/s · Fuel+O₂: ${d.reactantTotal.toFixed(2)} kg/s\nTurbine Coolant Flow: ${d.coolFlow.toFixed(2)} kg/s`;
+                  }
+                }
+              },
+              phaseDecor: {
+                enabled: true, showTopStrip: showStrip, showDivider: showStrip, visibleData: vis, scaleFactor: sf, isExport,
+                flowSplit: cv.series.splitFill && cv.series.exh && cv.series.hp,
+                brokenAxis: !isZoom
+              },
+              smartLabels: { enabled: true, visibleData: vis, scaleFactor: sf }
+            },
+            scales: {
+              ...(showStrip ? { xTop: { position: 'top', grid: { display: false }, border: { display: false }, ticks: { display: false }, afterFit(a) { a.height = Math.round(36 * sf); } } } : {}),
+              x: {
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                grid: { display: false, drawTicks: showXLabels, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { display: showXLabels, font: { size: 10.2 * sf * fb, weight: '600' }, color: '#0f172a', maxRotation: 0 }
+              },
+              y: isZoom ? {
+                display: datasets.length > 0, min: 1150, max: 1360,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Main Loop Flow (kg/s)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.exhLine },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { stepSize: 35, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toLocaleString() }
+              } : {
+                display: datasets.length > 0, min: 0, max: 800,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Main Loop Flow (kg/s)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.exhLine },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { stepSize: 100, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: brokenTickLabel }
+              }
+            }
+          }
+        };
+      }
+
+      // --- F1A · Reactant Mass Balance (Fuel + O2) vs Loop Mass Bleed / Extraction ---
+      function buildF1AConfig(sf = 1, isExport = false) {
+        const vis = getVisibleData(), th = getTheme(), fb = th.fontBump;
+        const cv = state.vis.F1A;
+        const showTopStrip = state.tab3Layout === 'f1a' && cv.elements.regimeStrip;
+        const inter = isExport ? {} : makePhaseInter(vis);
+        const datasets = [];
+
+        if (cv.series.ext) {
+          datasets.push({
+            _seriesKey: 'ext', type: 'line', label: 'Loop Mass Bleed / Extraction (Exh − HP CO₂, kg/s)',
+            data: vis.map(d => d.extraction), order: 0,
+            borderColor: th.extLine, backgroundColor: th.extLine,
+            borderWidth: (th.lineW - 0.2) * sf, borderDash: [4 * sf, 3 * sf], tension: 0,
+            pointStyle: 'rectRot', pointRadius: (th.ptR + 1.2) * sf, pointHoverRadius: (th.ptR + 3) * sf,
+            pointBackgroundColor: vis.map(d => (d.p >= 9 ? th.extLine : '#ffffff')),
+            pointBorderColor: th.extLine, pointBorderWidth: 2 * sf,
+            yLabelCfg: { color: th.extLine, format: v => `${v.toFixed(1)}`, skipFn: v => v === 0, offsetY: 16 }
+          });
+        }
+        if (cv.series.fuel) {
+          datasets.push({
+            _seriesKey: 'fuel', type: 'bar', label: 'Fuel Mass Flow (kg/s)',
+            data: vis.map(d => d.fuel), stack: 'react', order: 2,
+            backgroundColor: th.fuelBar, barPercentage: 0.72, categoryPercentage: 0.76,
+            yLabelCfg: { format: v => v.toFixed(1), centerBar: true, insideOnly: true }
+          });
+        }
+        if (cv.series.o2) {
+          datasets.push({
+            _seriesKey: 'o2', type: 'bar', label: 'Oxygen Mass Flow (kg/s)',
+            data: vis.map(d => d.o2), stack: 'react', order: 1,
+            backgroundColor: th.o2Bar, borderRadius: { topLeft: 3 * sf, topRight: 3 * sf },
+            barPercentage: 0.72, categoryPercentage: 0.76,
+            yLabelCfg: { format: v => v.toFixed(1), centerBar: true, insideOnly: true }
+          });
+        }
+
+        const hasBars = cv.series.fuel || cv.series.o2;
+
+        return {
+          type: 'bar',
+          data: { labels: vis.map(d => `P${d.p}`), datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false,
+            animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false }, ...inter,
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...tooltipBase,
+                callbacks: {
+                  title: items => `P${vis[items[0].dataIndex].p} · ${vis[items[0].dataIndex].mode}`,
+                  afterBody: items => {
+                    const d = vis[items[0].dataIndex];
+                    return `\nFuel + O₂ Total: ${d.reactantTotal.toFixed(3)} kg/s (O₂/Fuel = ${d.o2ToFuel ? d.o2ToFuel.toFixed(2) : '—'})\nLoop Mass Bleed / Extraction: ${d.extraction.toFixed(3)} kg/s\nCombustor Heat Input Qin: ${d.qInMW.toFixed(2)} MW`;
+                  }
+                }
+              },
+              phaseDecor: { enabled: true, showTopStrip, showDivider: cv.elements.regimeStrip, visibleData: vis, scaleFactor: sf, isExport },
+              smartLabels: { enabled: true, visibleData: vis, scaleFactor: sf, stackTotals: hasBars }
+            },
+            scales: {
+              ...(showTopStrip ? { xTop: { position: 'top', grid: { display: false }, border: { display: false }, ticks: { display: false }, afterFit(a) { a.height = Math.round(36 * sf); } } } : {}),
+              x: { stacked: true, border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine }, ticks: { font: { size: 10.2 * sf * fb, weight: '600' }, color: '#0f172a', maxRotation: 0 } },
+              y: {
+                display: datasets.length > 0, stacked: true, min: 0, max: 100,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Mass Flow (kg/s)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.o2Bar },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { stepSize: 20, color: '#0f172a', font: { size: 9.8 * sf * fb } }
+              }
+            }
+          }
+        };
+      }
+
+      const CONFIG_BUILDERS = { F2A: buildF2AConfig, F2B: buildF2BConfig, F3A: buildF3AConfig, F1B: buildF1BConfig, F1A: buildF1AConfig };
+
+      function rebuildCharts() {
+        Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+
+        if (state.activeTab === 'tab1') {
+          if (state.tab1Layout !== 'f2b') charts.F2A = new Chart(document.getElementById('canvas-F2A'), buildF2AConfig(1, false));
+          if (state.tab1Layout !== 'f2a') charts.F2B = new Chart(document.getElementById('canvas-F2B'), buildF2BConfig(1, false));
+        } else if (state.activeTab === 'tab2') {
+          charts.F3A = new Chart(document.getElementById('canvas-F3A'), buildF3AConfig(1, false));
+        } else if (state.activeTab === 'tab3') {
+          if (state.tab3Layout !== 'f1a') charts.F1B = new Chart(document.getElementById('canvas-F1B'), buildF1BConfig(1, false));
+          if (state.tab3Layout !== 'f1b') charts.F1A = new Chart(document.getElementById('canvas-F1A'), buildF1AConfig(1, false));
+          if (charts.F1B && charts.F1A) syncStackedAxisWidth(charts.F1B, charts.F1A, 1);
+        }
+
+        requestAnimationFrame(renderActiveCallouts);
+      }
+
+      // =========================================================================
+      // 8. UNIFIED INTERACTIVE DRAGGABLE CALLOUTS ENGINE (ALL 5 CHARTS)
+      // =========================================================================
+      function getCalloutAnchor(c, chart, visData) {
+        if (!chart || !chart.scales || !chart.scales.x) return null;
+        const vis = visData || getVisibleData();
+
+        if (c.chartKey === 'F2A') {
+          const idx = vis.findIndex(d => d.p === c.phaseP);
+          if (idx === -1) return null;
+          const d = vis[idx];
+          const useY1 = c.yAxisId === 'y1' && chart.scales.y1 && chart.options.scales.y1.display !== false && d.eff !== null;
+          const scale = useY1 ? chart.scales.y1 : (chart.scales.y && chart.options.scales.y.display !== false ? chart.scales.y : chart.scales.y1);
+          if (!scale) return null;
+          const yVal = scale === chart.scales.y1 ? (d.eff || 0) : d.grossMW;
+          const ax = chart.scales.x.getPixelForValue(idx), ay = scale.getPixelForValue(yVal);
+          return (Number.isFinite(ax) && Number.isFinite(ay)) ? { x: ax, y: ay } : null;
+        }
+
+        if (c.chartKey === 'F2B') {
+          if (!chart.scales.y) return null;
+          let xVal, yVal;
+          if (c.anchorType === 'xy') {
+            if (!vis.some(d => d.p === 9) || !vis.some(d => d.p === 10)) return null;
+            xVal = c.axVal; yVal = c.ayVal;
+          } else {
+            const d = vis.find(item => item.p === c.phaseP);
+            if (!d) return null;
+            xVal = d.fuel; yVal = d.grossMW;
+          }
+          const ax = chart.scales.x.getPixelForValue(xVal), ay = chart.scales.y.getPixelForValue(yVal);
+          return (Number.isFinite(ax) && Number.isFinite(ay)) ? { x: ax, y: ay } : null;
+        }
+
+        if (c.chartKey === 'F3A') {
+          if (!chart.scales.y || chart.options.scales.y.display === false) return null;
+          const idx = vis.findIndex(d => d.p === c.phaseP);
+          if (idx === -1) return null;
+          const d = vis[idx];
+          const yVal = c.series === 'tdil' ? d.tDil : (c.series === 'texh' ? d.texh : d.tin);
+          const ax = chart.scales.x.getPixelForValue(idx), ay = chart.scales.y.getPixelForValue(yVal);
+          return (Number.isFinite(ax) && Number.isFinite(ay)) ? { x: ax, y: ay } : null;
+        }
+
+        if (c.chartKey === 'F1B') {
+          if (!chart.scales.y || chart.options.scales.y.display === false) return null;
+          const idx = vis.findIndex(d => d.p === c.phaseP);
+          if (idx === -1) return null;
+          const d = vis[idx], isZoom = state.loopMode === 'zoom';
+          if (isZoom && d.p === 0) return null;
+          const rawY = c.series === 'midFlow' ? (d.exhFlow + d.hpFlow) / 2 : (c.series === 'hp' ? d.hpFlow : d.exhFlow);
+          const ax = chart.scales.x.getPixelForValue(idx), ay = chart.scales.y.getPixelForValue(mapBrokenFlow(rawY, isZoom, d.p));
+          return (Number.isFinite(ax) && Number.isFinite(ay)) ? { x: ax, y: ay } : null;
+        }
+
+        if (c.chartKey === 'F1A') {
+          if (!chart.scales.y || chart.options.scales.y.display === false) return null;
+          const idx = vis.findIndex(d => d.p === c.phaseP);
+          if (idx === -1) return null;
+          const d = vis[idx];
+          const yVal = c.series === 'ext' ? d.extraction : d.reactantTotal;
+          const ax = chart.scales.x.getPixelForValue(idx), ay = chart.scales.y.getPixelForValue(yVal);
+          return (Number.isFinite(ax) && Number.isFinite(ay)) ? { x: ax, y: ay } : null;
+        }
+
+        return null;
+      }
+
+      function renderStageCallouts(chartKey) {
+        const stage = document.getElementById(`stage-${chartKey}`);
+        const layer = document.getElementById(`layer-${chartKey}`);
+        const svg = document.getElementById(`svg-${chartKey}`);
+        if (!stage || !layer || !svg) return;
+        layer.innerHTML = ''; svg.innerHTML = '';
+        const ch = charts[chartKey];
+        if (!ch || stage.offsetParent === null) return;
+        const sw = stage.clientWidth, sh = stage.clientHeight;
+        if (sw < 10 || sh < 10) return;
+
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          if (!getCalloutAnchor(c, ch)) return;
+          const card = document.createElement('div');
+          card.id = `callout-${c.id}`;
+          card.className = 'drag-callout absolute pointer-events-auto bg-white/95 rounded-lg border border-slate-300 shadow-sm px-2.5 py-1.5 max-w-[235px]';
+          card.style.borderLeftWidth = '3.5px'; card.style.borderLeftColor = c.accent;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="c-title text-[10.5px] font-bold text-slate-900 leading-tight">${c.title}</span>
+              <button type="button" class="c-del text-[12px] text-slate-400 hover:text-rose-600 font-bold leading-none px-0.5 cursor-pointer" title="Remove callout">&times;</button>
+            </div>
+            <div class="c-detail text-[10px] font-mono text-slate-600 leading-tight mt-0.5">${c.detail}</div>
+          `;
+          layer.appendChild(card);
+
+          const lx = Math.max(4, Math.min(c.x * sw, sw - card.offsetWidth - 4));
+          const ty = Math.max(4, Math.min(c.y * sh, sh - card.offsetHeight - 4));
+          card.style.left = `${lx}px`; card.style.top = `${ty}px`;
+
+          card.querySelector('.c-del').addEventListener('click', e => {
+            e.stopPropagation(); state.callouts = state.callouts.filter(item => item.id !== c.id); renderStageCallouts(chartKey);
+          });
+          ['c-title', 'c-detail'].forEach(cls => {
+            const el = card.querySelector(`.${cls}`);
+            el.addEventListener('dblclick', e => { e.stopPropagation(); el.contentEditable = 'true'; el.focus(); });
+            el.addEventListener('blur', () => {
+              el.contentEditable = 'false';
+              if (cls === 'c-title') c.title = el.textContent.trim() || c.title;
+              else c.detail = el.textContent.trim() || c.detail;
+              redrawStageLeaderLines(chartKey);
+            });
+            el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+          });
+
+          let sx = 0, sy = 0, ol = 0, ot = 0, active = false;
+          card.addEventListener('pointerdown', e => {
+            if (e.target.isContentEditable || e.target.closest('.c-del')) return;
+            e.preventDefault(); active = true; card.classList.add('is-dragging'); card.setPointerCapture(e.pointerId);
+            sx = e.clientX; sy = e.clientY; ol = parseFloat(card.style.left) || 0; ot = parseFloat(card.style.top) || 0;
+          });
+          card.addEventListener('pointermove', e => {
+            if (!active) return;
+            const curW = stage.clientWidth, curH = stage.clientHeight;
+            const nl = Math.max(4, Math.min(ol + (e.clientX - sx), curW - card.offsetWidth - 4));
+            const nt = Math.max(4, Math.min(ot + (e.clientY - sy), curH - card.offsetHeight - 4));
+            card.style.left = `${nl}px`; card.style.top = `${nt}px`;
+            c.x = nl / Math.max(1, curW); c.y = nt / Math.max(1, curH);
+            redrawStageLeaderLines(chartKey);
+          });
+          const stop = e => { if (!active) return; active = false; card.classList.remove('is-dragging'); try { card.releasePointerCapture(e.pointerId); } catch (_) {} };
+          card.addEventListener('pointerup', stop); card.addEventListener('pointercancel', stop);
+        });
+        redrawStageLeaderLines(chartKey);
+      }
+
+      function redrawStageLeaderLines(chartKey) {
+        const svg = document.getElementById(`svg-${chartKey}`), ch = charts[chartKey];
+        if (!svg) return;
+        svg.innerHTML = '';
+        if (!ch) return;
+        const ns = 'http://www.w3.org/2000/svg';
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          const card = document.getElementById(`callout-${c.id}`), anchor = getCalloutAnchor(c, ch);
+          if (!card || !anchor) return;
+          const bx = parseFloat(card.style.left) || 0, by = parseFloat(card.style.top) || 0;
+          const cx = Math.max(bx + 6, Math.min(anchor.x, bx + card.offsetWidth - 6));
+          const cy = Math.max(by + 4, Math.min(anchor.y, by + card.offsetHeight - 4));
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', cx); line.setAttribute('y1', cy); line.setAttribute('x2', anchor.x); line.setAttribute('y2', anchor.y);
+          line.setAttribute('stroke', c.accent); line.setAttribute('stroke-width', '1.6'); line.setAttribute('stroke-dasharray', '4 3');
+          svg.appendChild(line);
+          const dot = document.createElementNS(ns, 'circle');
+          dot.setAttribute('cx', anchor.x); dot.setAttribute('cy', anchor.y); dot.setAttribute('r', '4');
+          dot.setAttribute('fill', c.accent); dot.setAttribute('stroke', '#ffffff'); dot.setAttribute('stroke-width', '1.5');
+          svg.appendChild(dot);
+        });
+      }
+
+      function renderActiveCallouts() {
+        if (state.activeTab === 'tab1') { if (charts.F2A) renderStageCallouts('F2A'); if (charts.F2B) renderStageCallouts('F2B'); }
+        else if (state.activeTab === 'tab2') { if (charts.F3A) renderStageCallouts('F3A'); }
+        else if (state.activeTab === 'tab3') { if (charts.F1B) renderStageCallouts('F1B'); if (charts.F1A) renderStageCallouts('F1A'); }
+      }
+
+      // =========================================================================
+      // 9. PHASE SCRUBBER & LIVE TELEMETRY
+      // =========================================================================
+      function renderPhaseScrubber() {
+        const bar = document.getElementById('phaseScrubber');
+        bar.innerHTML = '';
+        const visSet = new Set(getVisibleData().map(d => d.p));
+        const groups = [
+          { ps: [0],             pill: 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200',    wrap: 'bg-slate-50 border-slate-200' },
+          { ps: [1],             pill: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100', wrap: 'bg-indigo-50/40 border-indigo-200/70' },
+          { ps: [2,3,4,5,6,7,8], pill: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100',        wrap: 'bg-slate-100/80 border-slate-200' },
+          { ps: [9],             pill: 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100',     wrap: 'bg-amber-50/60 border-amber-200' },
+          { ps: [10],            pill: 'bg-sky-50 text-sky-900 border-sky-300 hover:bg-sky-100',             wrap: 'bg-sky-50/60 border-sky-200' }
+        ];
+        groups.forEach((grp, gIdx) => {
+          const w = document.createElement('div');
+          w.className = `inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg border ${grp.wrap}`;
+          grp.ps.forEach(p => {
+            const d = DATA[p], isPinned = state.pinnedP === p;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = isPinned
+              ? 'px-2 py-0.5 rounded-md text-[11px] font-bold font-mono bg-blue-600 text-white border border-blue-700 shadow-xs cursor-pointer transition'
+              : `px-2 py-0.5 rounded-md text-[11px] font-semibold font-mono border cursor-pointer transition ${grp.pill} ${visSet.has(p) ? '' : 'opacity-40'}`;
+            const tag = p === 1 ? ' FSNL' : (p === 9 ? ' (ASU Decoupled)' : (p === 10 ? ' (Reference Point)' : ''));
+            btn.textContent = `P${p}${tag}`;
+            btn.title = `P${p} · ${d.mode}`;
+            btn.addEventListener('click', () => togglePinPhase(p));
+            w.appendChild(btn);
+          });
+          bar.appendChild(w);
+          if (gIdx === 3) {
+            const sep = document.createElement('span');
+            sep.className = 'text-sky-600 font-bold text-xs px-0.5 select-none';
+            sep.textContent = '→';
+            bar.appendChild(sep);
+          }
+        });
+        document.getElementById('btnClearPin').classList.toggle('hidden', state.pinnedP === null);
+      }
+
+      function togglePinPhase(p) {
+        state.pinnedP = state.pinnedP === p ? null : p;
+        renderPhaseScrubber();
+        syncActivePhaseUI();
+      }
+
+      function syncActivePhaseUI() {
+        updateTelemetry();
+        Object.keys(charts).forEach(k => { if (charts[k]) charts[k].draw(); });
+      }
+
+      function updateTelemetry() {
+        const activeP = getActiveP();
+        const d = DATA[activeP !== null ? activeP : 10];
+        const effTxt = d.eff === null ? 'N/A' : `${d.eff.toFixed(1)}%`;
+
+        const badgeStyles = {
+          'P0':    'bg-slate-200 text-slate-800 border-slate-300',
+          'P1':    'bg-indigo-100 text-indigo-900 border-indigo-300',
+          'P2-P8': 'bg-slate-200 text-slate-900 border-slate-300',
+          'P9':    'bg-amber-100 text-amber-900 border-amber-300',
+          'P10':   'bg-sky-100 text-sky-900 border-sky-300'
+        };
+        const badge = document.getElementById('telemetryBadge');
+        badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold border ${badgeStyles[d.regime]}`;
+        badge.textContent = d.p === 9 ? 'P9 (ASU Decoupled)' : (d.p === 10 ? 'P10 (Reference Point)' : `P${d.p} · ${d.mode}`);
+
+        document.getElementById('telemetryNote').textContent = state.hoveredP !== null
+          ? 'Live hover preview' : (state.pinnedP !== null ? 'Pinned across tabs' : 'Showing P10 (Reference Point)');
+
+        const tiles = [
+          { k: 'Gross Output',     v: `${d.grossMW.toFixed(1)} MW`,                              sub: `Net Pump: ${d.netOfPumpMW.toFixed(1)} MW`,             accent: 'text-blue-700' },
+          { k: 'Elec. Eff.',       v: effTxt,                                                    sub: `Qin: ${d.qInMW.toFixed(1)} MW (LHV)`,                  accent: 'text-emerald-700' },
+          { k: 'Fuel / O₂',        v: `${d.fuel.toFixed(2)} / ${d.o2.toFixed(2)}`,               sub: `Total ${d.reactantTotal.toFixed(2)} kg/s`,             accent: 'text-amber-800' },
+          { k: 'Tin / Texh',       v: `${d.tin.toFixed(1)} / ${d.texh.toFixed(1)} °C`,           sub: `ΔT: ${d.deltaT.toFixed(1)} °C`,                        accent: 'text-red-700' },
+          { k: 'Diluent Tdil',     v: `${d.tDil.toFixed(1)} °C`,                                 sub: `Coolant: ${d.coolFlow.toFixed(1)} kg/s`,               accent: 'text-teal-700' },
+          { k: 'Exh / HP CO₂',     v: `${d.exhFlow.toFixed(1)} / ${d.hpFlow.toFixed(1)}`,        sub: 'kg/s main loop',                                       accent: 'text-blue-900' },
+          { k: 'Loop Mass Bleed',  v: `${d.extraction.toFixed(2)} kg/s`,                         sub: d.extraction > 0 ? 'Exact Fuel+O₂ match' : 'Closed loop', accent: 'text-rose-700' },
+          { k: 'Pump / Fuel Comp', v: `${d.pumpMW.toFixed(1)} / ${d.wFuelCompMW.toFixed(2)} MW`, sub: `Pmax: ${d.pMax.toFixed(1)} bar`,                       accent: 'text-slate-700' }
+        ];
+
+        document.getElementById('telemetryGrid').innerHTML = tiles.map(t => `
+          <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5">
+            <div class="text-[10px] font-sans font-semibold uppercase tracking-wide text-slate-500">${t.k}</div>
+            <div class="text-xs sm:text-[13px] font-bold ${t.accent} mt-0.5 truncate">${t.v}</div>
+            <div class="text-[10px] font-sans text-slate-500 truncate">${t.sub}</div>
+          </div>
+        `).join('');
+      }
+
+      // =========================================================================
+      // 10. VERIFIED NON-BLANK 300-DPI PNG & DIRECT VECTOR SVG EXPORT ENGINE
+      // =========================================================================
+      function getActiveExportPlan() {
+        if (state.activeTab === 'tab1') {
+          if (state.tab1Layout === 'f2a') return { keys: ['F2A'], mode: 'single', tag: 'F2A_Output_Efficiency', title: 'F2A. Gross Electrical Output & Turbine Efficiency (P0–P10)', sub: 'Gross turbine output accounts for shaft mechanical CO₂ compressor work; verified CoolProp cached values.' };
+          if (state.tab1Layout === 'f2b') return { keys: ['F2B'], mode: 'single', tag: 'F2B_Willans_Line', title: 'F2B. Willans Line (Gross Electrical Output vs. Fuel Mass Flow)', sub: `Linear P1–P5 ramp (${WILLANS_FIT.slope.toFixed(1)} MW/(kg/s), R²=${WILLANS_FIT.r2.toFixed(3)}) followed by P9→P10 ASU integration jump.` };
+          return { keys: ['F2A', 'F2B'], mode: 'side', tag: 'F2_Output_Efficiency_Willans', title: 'F2. Gross Electrical Output, Efficiency & Willans Line', sub: 'Connecting fuel firing rate directly to output, efficiency, and ASU thermal integration gains.' };
+        }
+        if (state.activeTab === 'tab2') {
+          return { keys: ['F3A'], mode: 'single', tag: 'F3_Firing_Diluent_Temperatures', title: 'F3. Turbine & Combustor Diluent Temperature Envelope (°C)', sub: '1,150 °C TIT ceiling reached at P9; ASU integration raises diluent CO₂ temp +40.5 °C (679.5→720.0 °C) at P10.' };
+        }
+        if (state.tab3Layout === 'f1a') return { keys: ['F1A'], mode: 'single', tag: 'F1A_Reactants_Loop_Bleed', title: 'F1A. Reactants (Fuel + O₂) & Loop Mass Bleed / Extraction', sub: 'Pure-CO₂ lumped mass-balance assumption: Loop Mass Bleed (Exh − HP CO₂) matches Fuel + O₂ at Base Load.' };
+        if (state.tab3Layout === 'f1b') return { keys: ['F1B'], mode: 'single', tag: 'F1B_Main_Loop_Flows', title: 'F1B. Main Loop Flows (Turbine Exhaust vs. HP CO₂ Recycle)', sub: 'Exhaust and HP CO₂ recycle match across P0–P8 before opening the base-load bleed split at P9–P10.' };
+        return { keys: ['F1B', 'F1A'], mode: 'stack', tag: 'F1_Reactants_Loop_Bleed_Full', title: 'F1. Main Loop Flows, Reactants & Loop Mass Bleed / Extraction', sub: 'Pure-CO₂ lumped mass-balance closure: 81.18 kg/s at P9 (ASU Decoupled) and 76.77 vs. 76.76 kg/s at P10 (Reference Point).' };
+      }
+
+      function wrapText(ctx, text, maxW) {
+        const words = text.split(/\s+/), lines = [];
+        let cur = '';
+        words.forEach(w => {
+          const test = cur ? `${cur} ${w}` : w;
+          if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+          else cur = test;
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function computeExportLayout(preset, mCtx) {
+        const W = preset.width, H = preset.height, sf = preset.scale;
+        const padX = Math.round(28 * sf), padTop = Math.round(18 * sf);
+        const contentW = W - padX * 2, jc = state.journalClean;
+
+        let topY = padTop, header = null;
+        if (!jc) {
+          header = { titleY: topY, subY: topY + Math.round(21 * sf), ruleY: topY + Math.round(37 * sf) };
+          topY += Math.round(46 * sf);
+        }
+
+        let takeawayLines = [], takeawayH = 0;
+        if (!jc) {
+          const raw = (state.takeaways[state.activeTab] || '').trim();
+          if (raw) {
+            mCtx.font = `500 ${(9.5 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            takeawayLines = wrapText(mCtx, raw, contentW - 24 * sf);
+            takeawayH = Math.round((14 + takeawayLines.length * 13.5 + 8) * sf);
+          }
+        }
+        const bottomPad = Math.round(14 * sf);
+        const reservedBottom = (takeawayH > 0 ? takeawayH + Math.round(10 * sf) : 0) + bottomPad;
+        const availH = Math.max(240, H - topY - reservedBottom);
+        return { W, H, sf, padX, contentW, topY, availH, header, takeawayLines, takeawayH, bottomPad, jc };
+      }
+
+      function mountOffscreenCanvas(host, w, h) {
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h; cv.style.width = `${w}px`; cv.style.height = `${h}px`;
+        host.appendChild(cv);
+        return cv;
+      }
+
+      function buildExportSlots(plan, padX, topY, contentW, availH, sf) {
+        if (plan.mode === 'single') return [{ key: plan.keys[0], x: padX, y: topY, w: contentW, h: availH }];
+        if (plan.mode === 'side') {
+          const gap = Math.round(22 * sf), wL = Math.floor((contentW - gap) * 0.56), wR = contentW - gap - wL;
+          return [
+            { key: plan.keys[0], x: padX, y: topY, w: wL, h: availH },
+            { key: plan.keys[1], x: padX + wL + gap, y: topY, w: wR, h: availH }
+          ];
+        }
+        const gap = Math.round(12 * sf), hTop = Math.floor((availH - gap) * 0.49), hBot = availH - gap - hTop;
+        return [
+          { key: plan.keys[0], x: padX, y: topY, w: contentW, h: hTop },
+          { key: plan.keys[1], x: padX, y: topY + hTop + gap, w: contentW, h: hBot }
+        ];
+      }
+
+      function drawCalloutsOnCanvas(ctx, chartKey, offChart, ox, oy, drawW, drawH, sf) {
+        const vis = getVisibleData();
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          const anchor = getCalloutAnchor(c, offChart, vis);
+          if (!anchor) return;
+          const ax = ox + anchor.x, ay = oy + anchor.y;
+          ctx.save();
+          ctx.font = `700 ${(9.8 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+          const tW = ctx.measureText(c.title).width;
+          ctx.font = `500 ${(9 * sf).toFixed(1)}px "JetBrains Mono", monospace`;
+          const dW = ctx.measureText(c.detail).width;
+          const bw = Math.max(tW, dW) + 18 * sf, bh = 32 * sf;
+          const bx = ox + Math.max(4 * sf, Math.min(c.x * drawW, drawW - bw - 4 * sf));
+          const by = oy + Math.max(4 * sf, Math.min(c.y * drawH, drawH - bh - 4 * sf));
+          const cx = Math.max(bx + 6 * sf, Math.min(ax, bx + bw - 6 * sf));
+          const cy = Math.max(by + 4 * sf, Math.min(ay, by + bh - 4 * sf));
+
+          ctx.beginPath(); ctx.strokeStyle = c.accent; ctx.lineWidth = 1.6 * sf;
+          ctx.setLineDash([4 * sf, 3 * sf]); ctx.moveTo(cx, cy); ctx.lineTo(ax, ay); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.fillStyle = c.accent; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5 * sf;
+          ctx.arc(ax, ay, 4 * sf, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1 * sf;
+          drawRoundRect(ctx, bx, by, bw, bh, 6 * sf); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = c.accent;
+          drawRoundRect(ctx, bx, by, 3.5 * sf, bh, { tl: 6 * sf, bl: 6 * sf, tr: 0, br: 0 }); ctx.fill();
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.fillStyle = '#0f172a'; ctx.font = `700 ${(9.8 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+          ctx.fillText(c.title, bx + 9 * sf, by + 5.5 * sf);
+          ctx.fillStyle = '#475569'; ctx.font = `500 ${(9 * sf).toFixed(1)}px "JetBrains Mono", monospace`;
+          ctx.fillText(c.detail, bx + 9 * sf, by + 18 * sf);
+          ctx.restore();
+        });
+      }
+
+      function appendCalloutsToSvg(out, mCtx, chartKey, offChart, drawW, drawH, sf, f, esc) {
+        const vis = getVisibleData();
+        state.callouts.filter(c => c.chartKey === chartKey && isCalloutVisible(c)).forEach(c => {
+          const anchor = getCalloutAnchor(c, offChart, vis);
+          if (!anchor) return;
+          mCtx.font = `700 ${(9.8 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+          const tW = mCtx.measureText(c.title).width;
+          mCtx.font = `500 ${(9 * sf).toFixed(1)}px "JetBrains Mono", monospace`;
+          const dW = mCtx.measureText(c.detail).width;
+          const bw = Math.max(tW, dW) + 18 * sf, bh = 32 * sf;
+          const bx = Math.max(4 * sf, Math.min(c.x * drawW, drawW - bw - 4 * sf));
+          const by = Math.max(4 * sf, Math.min(c.y * drawH, drawH - bh - 4 * sf));
+          const cx = Math.max(bx + 6 * sf, Math.min(anchor.x, bx + bw - 6 * sf));
+          const cy = Math.max(by + 4 * sf, Math.min(anchor.y, by + bh - 4 * sf));
+
+          out.push(`<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(anchor.x)}" y2="${f(anchor.y)}" stroke="${c.accent}" stroke-width="${f(1.6 * sf)}" stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"/>`);
+          out.push(`<circle cx="${f(anchor.x)}" cy="${f(anchor.y)}" r="${f(4 * sf)}" fill="${c.accent}" stroke="#ffffff" stroke-width="${f(1.5 * sf)}"/>`);
+          out.push(`<rect x="${f(bx)}" y="${f(by)}" width="${f(bw)}" height="${f(bh)}" rx="${f(6 * sf)}" fill="#ffffff" stroke="#cbd5e1" stroke-width="${f(1 * sf)}"/>`);
+          out.push(`<rect x="${f(bx)}" y="${f(by)}" width="${f(3.5 * sf)}" height="${f(bh)}" rx="${f(2 * sf)}" fill="${c.accent}"/>`);
+          out.push(`<text x="${f(bx + 9 * sf)}" y="${f(by + 14 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf)}" font-weight="700" fill="#0f172a">${esc(c.title)}</text>`);
+          out.push(`<text x="${f(bx + 9 * sf)}" y="${f(by + 26 * sf)}" font-family="JetBrains Mono, monospace" font-size="${f(9 * sf)}" font-weight="500" fill="#475569">${esc(c.detail)}</text>`);
+        });
+      }
+
+      function exportPNG() {
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(host);
+        const tempCharts = [];
+
+        try {
+          const preset = EXPORT_PRESETS[state.exportPreset] || EXPORT_PRESETS['thesis-4x3'];
+          const plan = getActiveExportPlan();
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = preset.width; outCanvas.height = preset.height;
+          const ctx = outCanvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, preset.width, preset.height);
+
+          const layout = computeExportLayout(preset, ctx);
+          const { W, H, sf, padX, contentW, topY, availH, header, takeawayLines, takeawayH, bottomPad, jc } = layout;
+
+          if (!jc && header) {
+            ctx.fillStyle = '#1d4ed8'; ctx.fillRect(0, 0, W, Math.round(4 * sf));
+            ctx.fillStyle = '#0f172a'; ctx.font = `700 ${(15 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            ctx.fillText(plan.title, padX, header.titleY);
+            ctx.fillStyle = '#475569'; ctx.font = `400 ${(9.5 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.fillText(plan.sub, padX, header.subY);
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1 * sf;
+            ctx.beginPath(); ctx.moveTo(padX, header.ruleY); ctx.lineTo(W - padX, header.ruleY); ctx.stroke();
+          }
+
+          const slots = buildExportSlots(plan, padX, topY, contentW, availH, sf);
+          const built = slots.map(s => {
+            const cv = mountOffscreenCanvas(host, s.w, s.h);
+            const ch = new Chart(cv.getContext('2d'), CONFIG_BUILDERS[s.key](sf, true));
+            ch.update('none');
+            tempCharts.push(ch);
+            return { s, cv, ch };
+          });
+
+          if (plan.mode === 'stack' && built.length === 2) syncStackedAxisWidth(built[0].ch, built[1].ch, sf);
+
+          built.forEach(({ s, cv, ch }) => {
+            ch.draw();
+            ctx.drawImage(cv, s.x, s.y, s.w, s.h);
+            drawCalloutsOnCanvas(ctx, s.key, ch, s.x, s.y, s.w, s.h, sf);
+          });
+
+          if (!jc && takeawayLines.length > 0) {
+            const boxY = H - bottomPad - takeawayH;
+            ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1 * sf;
+            drawRoundRect(ctx, padX, boxY, contentW, takeawayH, 6 * sf); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#1d4ed8'; drawRoundRect(ctx, padX, boxY, 3.5 * sf, takeawayH, { tl: 6 * sf, bl: 6 * sf, tr: 0, br: 0 }); ctx.fill();
+            ctx.fillStyle = '#0f172a'; ctx.font = `500 ${(9.5 * sf).toFixed(1)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            takeawayLines.forEach((line, i) => ctx.fillText(line, padX + 12 * sf, boxY + (8 + i * 13.5) * sf));
+          }
+
+          const fname = `sCO2_Studio1_${plan.tag}_${jc ? 'JournalClean' : 'ThesisSlide'}_${preset.tag}.png`;
+          const a = document.createElement('a');
+          a.download = fname; a.href = outCanvas.toDataURL('image/png', 1.0);
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          showToast(`Exported ${fname}`);
+        } catch (err) {
+          console.error('PNG export error:', err);
+          showToast('PNG export failed — see console');
+        } finally {
+          tempCharts.forEach(c => { try { c.destroy(); } catch (_) {} });
+          if (host.parentNode) host.parentNode.removeChild(host);
+        }
+      }
+
+      // Direct Programmatic Vector SVG Serializer
+      function svgMarker(out, style, x, y, r, fill, stroke, sw, f) {
+        if (style === 'rect') {
+          out.push(`<rect x="${f(x - r)}" y="${f(y - r)}" width="${f(r * 2)}" height="${f(r * 2)}" fill="${fill}" stroke="${stroke}" stroke-width="${f(sw)}"/>`);
+        } else if (style === 'rectRot') {
+          out.push(`<polygon points="${f(x)},${f(y - r * 1.15)} ${f(x + r * 1.15)},${f(y)} ${f(x)},${f(y + r * 1.15)} ${f(x - r * 1.15)},${f(y)}" fill="${fill}" stroke="${stroke}" stroke-width="${f(sw)}"/>`);
+        } else if (style === 'triangle') {
+          out.push(`<polygon points="${f(x)},${f(y - r * 1.15)} ${f(x - r)},${f(y + r * 0.85)} ${f(x + r)},${f(y + r * 0.85)}" fill="${fill}" stroke="${stroke}" stroke-width="${f(sw)}"/>`);
+        } else {
+          out.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" stroke="${stroke}" stroke-width="${f(sw)}"/>`);
+        }
+      }
+
+      function serializeChartSVG(out, mCtx, ch, chartKey, ox, oy, w, h, vis, sf, f, esc) {
+        const { chartArea, scales } = ch;
+        if (!chartArea || !scales.x) return;
+        const xS = scales.x, yS = scales.y, y1S = scales.y1;
+        const th = getTheme(), fb = th.fontBump, opts = ch.options;
+        const isScatter = ch.config.type === 'scatter';
+        const pOpts = opts.plugins && opts.plugins.phaseDecor;
+        const wOpts = opts.plugins && opts.plugins.willansDecor;
+
+        out.push(`<g transform="translate(${ox} ${oy})">`);
+
+        const step = !isScatter && vis.length > 1 ? (xS.getPixelForValue(1) - xS.getPixelForValue(0)) : (chartArea.right - chartArea.left);
+        const half = step / 2;
+        const getBand = (s, e) => {
+          const left = Math.max(chartArea.left, xS.getPixelForValue(s) - half);
+          const right = Math.min(chartArea.right, xS.getPixelForValue(e) + half);
+          return { left, width: Math.max(0, right - left) };
+        };
+
+        // 1. Regime Shading
+        if (pOpts && pOpts.enabled && state.showRegimeShading) {
+          REGIMES.forEach(reg => {
+            const sIdx = vis.findIndex(d => d.p >= reg.startP && d.p <= reg.endP);
+            if (sIdx === -1) return;
+            let eIdx = sIdx;
+            for (let i = sIdx; i < vis.length; i++) if (vis[i].p <= reg.endP) eIdx = i;
+            const { left, width } = getBand(sIdx, eIdx);
+            if (width > 0) out.push(`<rect x="${f(left)}" y="${f(chartArea.top)}" width="${f(width)}" height="${f(chartArea.bottom - chartArea.top)}" fill="${reg.fill}"/>`);
+          });
+        }
+
+        // 2. Gridlines
+        const primaryY = (yS && opts.scales.y && opts.scales.y.display !== false) ? yS : ((y1S && opts.scales.y1 && opts.scales.y1.display !== false) ? y1S : null);
+        if (primaryY) {
+          primaryY.ticks.forEach(tk => {
+            const py = primaryY.getPixelForValue(tk.value);
+            const isZ = tk.value === 0 && (chartKey === 'F2A' || chartKey === 'F2B');
+            out.push(`<line x1="${f(chartArea.left)}" y1="${f(py)}" x2="${f(chartArea.right)}" y2="${f(py)}" stroke="${isZ ? th.zeroGrid : th.grid}" stroke-width="${f((isZ ? 1.5 : 1) * sf)}"/>`);
+          });
+        }
+        if (isScatter) {
+          xS.ticks.forEach(tk => {
+            const px = xS.getPixelForValue(tk.value);
+            out.push(`<line x1="${f(px)}" y1="${f(chartArea.top)}" x2="${f(px)}" y2="${f(chartArea.bottom)}" stroke="${th.grid}" stroke-width="${f(1 * sf)}"/>`);
+          });
+        }
+
+        // 3. Top 5-Regime Strip
+        if (pOpts && pOpts.enabled && pOpts.showTopStrip) {
+          const stripH = 19 * sf, stripY = chartArea.top - stripH - 5 * sf;
+          mCtx.font = `600 ${(9.1 * sf * fb).toFixed(1)}px Inter, system-ui, sans-serif`;
+          REGIMES.forEach(reg => {
+            const sIdx = vis.findIndex(d => d.p >= reg.startP && d.p <= reg.endP);
+            if (sIdx === -1) return;
+            let eIdx = sIdx;
+            for (let i = sIdx; i < vis.length; i++) if (vis[i].p <= reg.endP) eIdx = i;
+            const { left, width } = getBand(sIdx, eIdx);
+            if (width <= 3 * sf) return;
+            const bx = left + 1.5 * sf, bw = Math.max(2, width - 3 * sf);
+            out.push(`<rect x="${f(bx)}" y="${f(stripY)}" width="${f(bw)}" height="${f(stripH)}" rx="${f(4 * sf)}" fill="${reg.stripBg}" stroke="${reg.stripBorder}" stroke-width="${f(1 * sf)}"/>`);
+            let txt = reg.fullLabel;
+            if (mCtx.measureText(txt).width > bw - 6 * sf) txt = reg.shortLabel;
+            if (mCtx.measureText(txt).width > bw - 4 * sf) txt = reg.key;
+            if (mCtx.measureText(txt).width <= bw - 2 * sf) {
+              out.push(`<text x="${f(bx + bw / 2)}" y="${f(stripY + stripH / 2 + 3.2 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(9.1 * sf * fb)}" font-weight="600" fill="${reg.textColor}">${esc(txt)}</text>`);
+            }
+          });
+        }
+
+        // 4. Shaded Envelopes (ΔT on F3A; Bleed split on F1B)
+        if (pOpts && pOpts.enabled && pOpts.dtEnvelope && yS && opts.scales.y.display !== false && vis.length >= 2) {
+          const pts = vis.map((d, i) => `${f(xS.getPixelForValue(i))},${f(yS.getPixelForValue(d.tin))}`);
+          for (let i = vis.length - 1; i >= 0; i--) pts.push(`${f(xS.getPixelForValue(i))},${f(yS.getPixelForValue(vis[i].texh))}`);
+          out.push(`<polygon points="${pts.join(' ')}" fill="${th.dtFill}"/>`);
+        }
+        if (pOpts && pOpts.enabled && pOpts.flowSplit && yS && opts.scales.y.display !== false && vis.length >= 2) {
+          const isZoom = state.loopMode === 'zoom';
+          const sp = [];
+          vis.forEach((d, i) => { if (d.p >= 8) sp.push({ i, d }); });
+          if (sp.length >= 2) {
+            const pts = sp.map(it => `${f(xS.getPixelForValue(it.i))},${f(yS.getPixelForValue(mapBrokenFlow(it.d.exhFlow, isZoom, it.d.p)))}`);
+            for (let k = sp.length - 1; k >= 0; k--) pts.push(`${f(xS.getPixelForValue(sp[k].i))},${f(yS.getPixelForValue(mapBrokenFlow(sp[k].d.hpFlow, isZoom, sp[k].d.p)))}`);
+            out.push(`<polygon points="${pts.join(' ')}" fill="${th.splitFill}"/>`);
+          }
+        }
+
+        // 5. ASU Integration Divider
+        if (pOpts && pOpts.enabled && pOpts.showDivider !== false) {
+          const idx9 = vis.findIndex(d => d.p === 9), idx10 = vis.findIndex(d => d.p === 10);
+          if (idx9 !== -1 && idx10 !== -1) {
+            const divX = (xS.getPixelForValue(idx9) + xS.getPixelForValue(idx10)) / 2;
+            out.push(`<line x1="${f(divX)}" y1="${f(chartArea.top)}" x2="${f(divX)}" y2="${f(chartArea.bottom)}" stroke="${th.divider}" stroke-width="${f(1.6 * sf)}" stroke-dasharray="${f(5 * sf)} ${f(4 * sf)}"/>`);
+            if (pOpts.showTopStrip) out.push(`<text x="${f(Math.min(divX, chartArea.right - 36 * sf))}" y="${f(chartArea.top - 28 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(8.5 * sf * fb)}" font-weight="700" fill="${th.dividerText}">ASU Integration</text>`);
+          }
+        }
+
+        // 6. Legend (only active datasets!)
+        if (opts.plugins && opts.plugins.legend && opts.plugins.legend.display && ch.data.datasets.length > 0) {
+          let legX = chartArea.left, legY = 12 * sf;
+          const lf = 9.8 * sf * fb;
+          mCtx.font = `500 ${lf.toFixed(1)}px Inter, system-ui, sans-serif`;
+          ch.data.datasets.forEach(ds => {
+            const isBar = (ds.type || ch.config.type) === 'bar';
+            const col = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : (ds.borderColor || ds.backgroundColor);
+            const itemW = mCtx.measureText(ds.label).width + 24 * sf;
+            if (legX > chartArea.left && legX + itemW > chartArea.right) { legX = chartArea.left; legY += 14 * sf; }
+            if (isBar) out.push(`<rect x="${f(legX)}" y="${f(legY - 4 * sf)}" width="${f(10 * sf)}" height="${f(8 * sf)}" rx="${f(1.5 * sf)}" fill="${col}"/>`);
+            else out.push(`<line x1="${f(legX)}" y1="${f(legY)}" x2="${f(legX + 12 * sf)}" y2="${f(legY)}" stroke="${col}" stroke-width="${f(2.1 * sf)}"${ds.borderDash ? ` stroke-dasharray="${f(4 * sf)} ${f(3 * sf)}"` : ''}/>`);
+            out.push(`<text x="${f(legX + 15 * sf)}" y="${f(legY + lf * 0.34)}" font-family="Inter, system-ui, sans-serif" font-size="${f(lf)}" font-weight="500" fill="#0f172a">${esc(ds.label)}</text>`);
+            legX += itemW;
+          });
+        }
+
+        // 7. Bars
+        ch.data.datasets.forEach((ds, dsIdx) => {
+          if ((ds.type || ch.config.type) !== 'bar') return;
+          ch.getDatasetMeta(dsIdx).data.forEach((bar, i) => {
+            const p = bar.getProps(['x', 'y', 'base', 'width'], true);
+            const top = Math.min(p.y, p.base), bh = Math.abs(p.base - p.y);
+            if (bh < 0.2) return;
+            const fill = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[i] : ds.backgroundColor;
+            out.push(`<rect x="${f(p.x - p.width / 2)}" y="${f(top)}" width="${f(p.width)}" height="${f(bh)}" rx="${f(2.5 * sf)}" fill="${fill}"/>`);
+          });
+        });
+
+        // 8. Lines & Scatter
+        ch.data.datasets.forEach((ds, dsIdx) => {
+          if ((ds.type || ch.config.type) === 'bar') return;
+          const meta = ch.getDatasetMeta(dsIdx);
+          const validPts = [];
+          meta.data.forEach((pt, i) => {
+            const raw = ds.data[i];
+            if (raw !== null && raw !== undefined && !(typeof raw === 'number' && Number.isNaN(raw))) {
+              const ptP = isScatter ? (raw.p !== undefined ? raw.p : null) : (vis[i] ? vis[i].p : null);
+              validPts.push({ x: pt.x, y: pt.y, i, p: ptP });
+            }
+          });
+          for (let k = 1; k < validPts.length; k++) {
+            const a = validPts[k - 1], b = validPts[k];
+            const isD = !!ds.borderDash || b.p === 10;
+            out.push(`<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" stroke="${ds.borderColor}" stroke-width="${f(ds.borderWidth)}"${isD ? ` stroke-dasharray="${f(5.5 * sf)} ${f(4 * sf)}"` : ''}/>`);
+          }
+          if (ds._seriesKey === 'traj' && wOpts && wOpts.showArrows) {
+            const i9 = validPts.findIndex(pt => pt.p === 9), i10 = validPts.findIndex(pt => pt.p === 10);
+            if (i9 !== -1 && i10 !== -1) {
+              const p9 = validPts[i9], p10 = validPts[i10];
+              const ang = Math.atan2(p10.y - p9.y, p10.x - p9.x), hl = 10 * sf;
+              const tx = p10.x - Math.cos(ang) * (th.ptR * sf + 2.5 * sf), ty = p10.y - Math.sin(ang) * (th.ptR * sf + 2.5 * sf);
+              const x1 = tx - hl * Math.cos(ang - 0.42), y1 = ty - hl * Math.sin(ang - 0.42);
+              const x2 = tx - hl * Math.cos(ang + 0.42), y2 = ty - hl * Math.sin(ang + 0.42);
+              out.push(`<polygon points="${f(tx)},${f(ty)} ${f(x1)},${f(y1)} ${f(x2)},${f(y2)}" fill="${th.divider}"/>`);
+            }
+          }
+          if (ds.pointRadius !== 0) {
+            validPts.forEach(pt => {
+              const r = ds.pointRadius || 4.8 * sf;
+              const fill = Array.isArray(ds.pointBackgroundColor) ? ds.pointBackgroundColor[pt.i] : (ds.pointBackgroundColor || '#ffffff');
+              const stroke = ds.pointBorderColor || ds.borderColor;
+              svgMarker(out, ds.pointStyle || 'circle', pt.x, pt.y, r, fill, stroke, ds.pointBorderWidth || 1.8 * sf, f);
+            });
+          }
+        });
+
+        // 9. Reference Line & Broken Axis Band
+        if (pOpts && pOpts.enabled && pOpts.hRef && yS && opts.scales.y.display !== false) {
+          const py = yS.getPixelForValue(pOpts.hRef.value);
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(py)}" x2="${f(chartArea.right)}" y2="${f(py)}" stroke="${pOpts.hRef.color}" stroke-width="${f(1.45 * sf)}" stroke-dasharray="${f(5 * sf)} ${f(4 * sf)}"/>`);
+          mCtx.font = `600 ${(8.6 * sf * fb).toFixed(1)}px Inter, system-ui, sans-serif`;
+          const bw = mCtx.measureText(pOpts.hRef.label).width + 12 * sf, bh = 15.5 * sf;
+          const bx = chartArea.left + 8 * sf, by = py - bh - 4 * sf;
+          out.push(`<rect x="${f(bx)}" y="${f(by)}" width="${f(bw)}" height="${f(bh)}" rx="${f(3.5 * sf)}" fill="#ffffff" fill-opacity="0.93" stroke="#94a3b8" stroke-width="${f(0.8 * sf)}"/>`);
+          out.push(`<text x="${f(bx + 6 * sf)}" y="${f(by + bh / 2 + 3 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(8.6 * sf * fb)}" font-weight="600" fill="${pOpts.hRef.color}">${esc(pOpts.hRef.label)}</text>`);
+        }
+        if (pOpts && pOpts.enabled && pOpts.brokenAxis && yS && opts.scales.y.display !== false) {
+          const yTop = yS.getPixelForValue(500), yBot = yS.getPixelForValue(400), yMid = (yTop + yBot) / 2;
+          out.push(`<rect x="${f(chartArea.left + 1)}" y="${f(yTop)}" width="${f(chartArea.right - chartArea.left - 2)}" height="${f(yBot - yTop)}" fill="#f1f5f9" fill-opacity="0.92"/>`);
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(yTop)}" x2="${f(chartArea.right)}" y2="${f(yTop)}" stroke="#94a3b8" stroke-width="${f(1 * sf)}" stroke-dasharray="${f(3 * sf)} ${f(3 * sf)}"/>`);
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(yBot)}" x2="${f(chartArea.right)}" y2="${f(yBot)}" stroke="#94a3b8" stroke-width="${f(1 * sf)}" stroke-dasharray="${f(3 * sf)} ${f(3 * sf)}"/>`);
+          [-3.5, 3.5].forEach(dy => {
+            out.push(`<line x1="${f(chartArea.left - 6 * sf)}" y1="${f(yMid + (dy + 3) * sf)}" x2="${f(chartArea.left + 6 * sf)}" y2="${f(yMid + (dy - 3) * sf)}" stroke="${th.spine}" stroke-width="${f(1.6 * sf)}"/>`);
+          });
+          out.push(`<text x="${f((chartArea.left + chartArea.right) / 2)}" y="${f(yMid + 3 * sf)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${f(8.2 * sf * fb)}" font-weight="600" fill="#64748b">axis break (400 – 1,100 kg/s omitted)</text>`);
+        }
+
+        // 10. Spines, Ticks & Titles
+        out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.bottom)}" x2="${f(chartArea.right)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+        if (opts.scales.x.ticks && opts.scales.x.ticks.display !== false) {
+          if (isScatter) {
+            xS.ticks.forEach(tk => {
+              const px = xS.getPixelForValue(tk.value);
+              out.push(`<line x1="${f(px)}" y1="${f(chartArea.bottom)}" x2="${f(px)}" y2="${f(chartArea.bottom + 5 * sf)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+              out.push(`<text x="${f(px)}" y="${f(chartArea.bottom + 15.5 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf * fb)}" fill="#0f172a">${tk.value}</text>`);
+            });
+            if (opts.scales.x.title && opts.scales.x.title.display) {
+              out.push(`<text x="${f((chartArea.left + chartArea.right) / 2)}" y="${f(h - 4 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.5 * sf * fb)}" font-weight="700" fill="${opts.scales.x.title.color}">${esc(opts.scales.x.title.text)}</text>`);
+            }
+          } else {
+            vis.forEach((d, i) => {
+              const px = xS.getPixelForValue(i);
+              out.push(`<line x1="${f(px)}" y1="${f(chartArea.bottom)}" x2="${f(px)}" y2="${f(chartArea.bottom + 5 * sf)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+              out.push(`<text x="${f(px)}" y="${f(chartArea.bottom + 15.5 * sf)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.2 * sf * fb)}" font-weight="600" fill="#0f172a">P${d.p}</text>`);
+            });
+          }
+        }
+
+        const lyMid = (chartArea.top + chartArea.bottom) / 2;
+        if (yS && opts.scales.y && opts.scales.y.display !== false) {
+          out.push(`<line x1="${f(chartArea.left)}" y1="${f(chartArea.top)}" x2="${f(chartArea.left)}" y2="${f(chartArea.bottom)}" stroke="${th.spine}" stroke-width="${f(1.2 * sf)}"/>`);
+          yS.ticks.forEach(tk => {
+            const lbl = typeof opts.scales.y.ticks.callback === 'function' ? opts.scales.y.ticks.callback(tk.value) : Number(tk.value).toLocaleString();
+            if (lbl === '') return;
+            const py = yS.getPixelForValue(tk.value);
+            out.push(`<line x1="${f(chartArea.left - 5 * sf)}" y1="${f(py)}" x2="${f(chartArea.left)}" y2="${f(py)}" stroke="${th.spine}" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<text x="${f(chartArea.left - 8 * sf)}" y="${f(py + 3.5 * sf)}" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf * fb)}" fill="#0f172a">${esc(lbl)}</text>`);
+          });
+          if (opts.scales.y.title && opts.scales.y.title.display) {
+            out.push(`<text x="${f(13 * sf)}" y="${f(lyMid)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.5 * sf * fb)}" font-weight="700" fill="${opts.scales.y.title.color}" transform="rotate(-90 ${f(13 * sf)} ${f(lyMid)})">${esc(opts.scales.y.title.text)}</text>`);
+          }
+        }
+        if (y1S && opts.scales.y1 && opts.scales.y1.display !== false) {
+          const isLeft = opts.scales.y1.position === 'left';
+          const sx = isLeft ? chartArea.left : chartArea.right;
+          out.push(`<line x1="${f(sx)}" y1="${f(chartArea.top)}" x2="${f(sx)}" y2="${f(chartArea.bottom)}" stroke="${th.effLine}" stroke-width="${f(1.2 * sf)}"/>`);
+          y1S.ticks.forEach(tk => {
+            if (tk.value < 0) return;
+            const py = y1S.getPixelForValue(tk.value);
+            out.push(`<line x1="${f(isLeft ? sx - 5 * sf : sx)}" y1="${f(py)}" x2="${f(isLeft ? sx : sx + 5 * sf)}" y2="${f(py)}" stroke="${th.effLine}" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<text x="${f(isLeft ? sx - 8 * sf : sx + 8 * sf)}" y="${f(py + 3.5 * sf)}" text-anchor="${isLeft ? 'end' : 'start'}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.8 * sf * fb)}" fill="${th.axisRight}">${tk.value}%</text>`);
+          });
+          const tx = isLeft ? 13 * sf : w - 10 * sf;
+          out.push(`<text x="${f(tx)}" y="${f(lyMid)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${f(10.5 * sf * fb)}" font-weight="700" fill="${th.axisRight}" transform="rotate(${isLeft ? -90 : 90} ${f(tx)} ${f(lyMid)})">Turbine Electrical Efficiency (%)</text>`);
+        }
+
+        if (th.plotBox) out.push(`<rect x="${f(chartArea.left)}" y="${f(chartArea.top)}" width="${f(chartArea.right - chartArea.left)}" height="${f(chartArea.bottom - chartArea.top)}" fill="none" stroke="#000000" stroke-width="${f(1.2 * sf)}"/>`);
+
+        // 11. Resolved Data Labels + Callouts
+        (ch.$resolvedLabels || []).forEach(lbl => {
+          const wgt = lbl.bold ? '700' : '600';
+          if (lbl.halo) out.push(`<text x="${f(lbl.x)}" y="${f(lbl.y + lbl.fontSize * 0.35)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${f(lbl.fontSize)}" font-weight="${wgt}" fill="none" stroke="#ffffff" stroke-width="${f(3.1 * sf)}" stroke-linejoin="round">${esc(lbl.text)}</text>`);
+          out.push(`<text x="${f(lbl.x)}" y="${f(lbl.y + lbl.fontSize * 0.35)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${f(lbl.fontSize)}" font-weight="${wgt}" fill="${lbl.color}">${esc(lbl.text)}</text>`);
+        });
+
+        appendCalloutsToSvg(out, mCtx, chartKey, ch, w, h, sf, f, esc);
+        out.push(`</g>`);
+      }
+
+      function exportSVG() {
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(host);
+        const tempCharts = [];
+
+        try {
+          const preset = EXPORT_PRESETS[state.exportPreset] || EXPORT_PRESETS['thesis-4x3'];
+          const plan = getActiveExportPlan();
+          const mCtx = document.createElement('canvas').getContext('2d');
+          const layout = computeExportLayout(preset, mCtx);
+          const { W, H, sf, padX, contentW, topY, availH, header, takeawayLines, takeawayH, bottomPad, jc } = layout;
+          const vis = getVisibleData();
+          const f = n => Number.isFinite(n) ? Number(n.toFixed(2)) : 0;
+          const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          const out = [];
+
+          out.push(`<?xml version="1.0" encoding="UTF-8"?>`);
+          out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+          out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`);
+
+          if (!jc && header) {
+            out.push(`<rect x="0" y="0" width="${W}" height="${f(4 * sf)}" fill="#1d4ed8"/>`);
+            out.push(`<text x="${padX}" y="${f(header.titleY + 13 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(15 * sf)}" font-weight="700" fill="#0f172a">${esc(plan.title)}</text>`);
+            out.push(`<text x="${padX}" y="${f(header.subY + 8.5 * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.5 * sf)}" fill="#475569">${esc(plan.sub)}</text>`);
+            out.push(`<line x1="${padX}" y1="${header.ruleY}" x2="${W - padX}" y2="${header.ruleY}" stroke="#e2e8f0" stroke-width="${f(1 * sf)}"/>`);
+          }
+
+          const slots = buildExportSlots(plan, padX, topY, contentW, availH, sf);
+          const built = slots.map(s => {
+            const cv = mountOffscreenCanvas(host, s.w, s.h);
+            const ch = new Chart(cv.getContext('2d'), CONFIG_BUILDERS[s.key](sf, true));
+            ch.update('none');
+            tempCharts.push(ch);
+            return { s, ch };
+          });
+
+          if (plan.mode === 'stack' && built.length === 2) syncStackedAxisWidth(built[0].ch, built[1].ch, sf);
+
+          built.forEach(({ s, ch }) => {
+            ch.draw();
+            serializeChartSVG(out, mCtx, ch, s.key, s.x, s.y, s.w, s.h, vis, sf, f, esc);
+          });
+
+          if (!jc && takeawayLines.length > 0) {
+            const boxY = H - bottomPad - takeawayH;
+            out.push(`<rect x="${padX}" y="${boxY}" width="${contentW}" height="${takeawayH}" rx="${f(6 * sf)}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="${f(1 * sf)}"/>`);
+            out.push(`<rect x="${padX}" y="${boxY}" width="${f(3.5 * sf)}" height="${takeawayH}" rx="${f(2 * sf)}" fill="#1d4ed8"/>`);
+            takeawayLines.forEach((line, i) => {
+              out.push(`<text x="${f(padX + 12 * sf)}" y="${f(boxY + (16 + i * 13.5) * sf)}" font-family="Inter, system-ui, sans-serif" font-size="${f(9.5 * sf)}" font-weight="500" fill="#0f172a">${esc(line)}</text>`);
+            });
+          }
+
+          out.push(`</svg>`);
+
+          const fname = `sCO2_Studio1_${plan.tag}_${jc ? 'JournalClean' : 'ThesisSlide'}_${preset.tag}.svg`;
+          const blob = new Blob([out.join('\n')], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.download = fname; a.href = url;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Exported ${fname}`);
+        } catch (err) {
+          console.error('SVG export error:', err);
+          showToast('SVG export failed — see console');
+        } finally {
+          tempCharts.forEach(c => { try { c.destroy(); } catch (_) {} });
+          if (host.parentNode) host.parentNode.removeChild(host);
+        }
+      }
+
+      // =========================================================================
+      // 11. UI HELPERS, LAYOUT MANAGERS & EVENT BINDINGS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2500);
+      }
+
+      function autoResize(el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }
+
+      function syncTakeawayInput() {
+        const ta = document.getElementById('takeawayInput');
+        ta.value = state.takeaways[state.activeTab] || '';
+        autoResize(ta);
+      }
+
+      function applyTab1Layout() {
+        const l = state.tab1Layout;
+        const wA = document.getElementById('wrap-F2A'), wB = document.getElementById('wrap-F2B');
+        const grid = document.getElementById('gridTab1');
+        wA.classList.toggle('hidden', l === 'f2b');
+        wB.classList.toggle('hidden', l === 'f2a');
+        if (l === 'split') {
+          grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-4';
+          wA.className = 'lg:col-span-7 flex flex-col';
+          wB.className = 'lg:col-span-5 flex flex-col';
+        } else {
+          grid.className = 'grid grid-cols-1 gap-4';
+          if (l === 'f2a') wA.className = 'flex flex-col';
+          else wB.className = 'flex flex-col';
+        }
+        const cls = l === 'split' ? 'stage-split relative w-full h-[430px] sm:h-[470px]' : 'stage-single relative w-full h-[460px] sm:h-[520px]';
+        document.getElementById('stage-F2A').className = cls;
+        document.getElementById('stage-F2B').className = cls;
+
+        document.querySelectorAll('.t1layout-btn').forEach(b => {
+          const act = b.dataset.t1layout === l;
+          b.className = act
+            ? 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+      }
+
+      function applyTab3Layout() {
+        const l = state.tab3Layout;
+        document.getElementById('wrap-F1B').classList.toggle('hidden', l === 'f1a');
+        document.getElementById('wrap-F1A').classList.toggle('hidden', l === 'f1b');
+        document.getElementById('loopModeWrap').classList.toggle('hidden', l === 'f1a');
+
+        document.getElementById('stage-F1B').className = l === 'f1b'
+          ? 'stage-single relative w-full h-[460px] sm:h-[510px]'
+          : 'stage-stack relative w-full h-[245px] sm:h-[265px]';
+        document.getElementById('stage-F1A').className = l === 'f1a'
+          ? 'stage-single relative w-full h-[460px] sm:h-[510px]'
+          : 'stage-stack relative w-full h-[255px] sm:h-[275px]';
+
+        document.querySelectorAll('.t3layout-btn').forEach(b => {
+          const act = b.dataset.t3layout === l;
+          b.className = act
+            ? 't3layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 't3layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+      }
+
+      function setActiveTab(tab) {
+        if (tab === state.activeTab) return;
+        state.activeTab = tab;
+        state.openDropdown = null;
+        renderAllShowHideMenus();
+
+        ['tab1', 'tab2', 'tab3'].forEach(t => {
+          document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const act = b.dataset.tab === tab;
+          b.className = act
+            ? 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+
+        document.getElementById('newCalloutChart').value = tab === 'tab1' ? 'F2A' : (tab === 'tab2' ? 'F3A' : 'F1A');
+        syncTakeawayInput();
+        requestAnimationFrame(rebuildCharts);
+      }
+
+      function setTheme(theme) {
+        state.theme = theme;
+        document.querySelectorAll('.theme-pill').forEach(b => {
+          const act = b.dataset.theme === theme;
+          b.className = act
+            ? 'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+        rebuildCharts();
+      }
+
+      function setVivaMode(on) {
+        state.vivaMode = on;
+        document.body.classList.toggle('viva-mode', on);
+        if (on) closeDrawer();
+        requestAnimationFrame(() => {
+          Object.values(charts).forEach(ch => { if (ch) ch.resize(); });
+          if (state.activeTab === 'tab3' && charts.F1B && charts.F1A) syncStackedAxisWidth(charts.F1B, charts.F1A, 1);
+          setTimeout(renderActiveCallouts, 90);
+        });
+      }
+
+      function openDrawer() { document.getElementById('drawerBackdrop').classList.remove('hidden'); document.getElementById('settingsDrawer').classList.remove('translate-x-full'); }
+      function closeDrawer() { document.getElementById('drawerBackdrop').classList.add('hidden'); document.getElementById('settingsDrawer').classList.add('translate-x-full'); }
+
+      function bindEvents() {
+        document.addEventListener('click', () => {
+          if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHideMenus(); }
+        });
+
+        ['canvas-F2A', 'canvas-F2B', 'canvas-F3A', 'canvas-F1B', 'canvas-F1A'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('mouseleave', () => { if (state.hoveredP !== null) { state.hoveredP = null; syncActivePhaseUI(); } });
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setActiveTab(b.dataset.tab)));
+        document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+
+        document.querySelectorAll('.t1layout-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            if (b.dataset.t1layout === state.tab1Layout) return;
+            state.tab1Layout = b.dataset.t1layout;
+            applyTab1Layout();
+            requestAnimationFrame(rebuildCharts);
+          });
+        });
+
+        document.querySelectorAll('.t3layout-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            if (b.dataset.t3layout === state.tab3Layout) return;
+            state.tab3Layout = b.dataset.t3layout;
+            applyTab3Layout();
+            requestAnimationFrame(rebuildCharts);
+          });
+        });
+
+        document.querySelectorAll('.loopmode-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const next = b.dataset.loopmode;
+            if (next === state.loopMode) return;
+            state.loopMode = next;
+            document.querySelectorAll('.loopmode-btn').forEach(btn => {
+              const act = btn.dataset.loopmode === next;
+              btn.className = act
+                ? 'loopmode-btn px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-blue-900 shadow-xs cursor-pointer transition'
+                : 'loopmode-btn px-2.5 py-0.5 rounded-md text-[10.5px] font-medium text-blue-800 hover:text-blue-950 cursor-pointer transition';
+            });
+            if (state.activeTab === 'tab3') rebuildCharts();
+          });
+        });
+
+        // Drawer Controls: Data Labels, Phase Range, Shading & Callouts
+        document.querySelectorAll('.labelmode-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.labelMode = b.dataset.labelmode;
+            document.querySelectorAll('.labelmode-btn').forEach(btn => {
+              const act = btn.dataset.labelmode === state.labelMode;
+              btn.className = act
+                ? 'labelmode-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+                : 'labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+            });
+            syncActivePhaseUI();
+          });
+        });
+
+        document.querySelectorAll('.range-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.range = b.dataset.range;
+            document.querySelectorAll('.range-btn').forEach(btn => {
+              const act = btn.dataset.range === state.range;
+              btn.className = act
+                ? 'range-btn px-2 py-1.5 rounded-lg border text-[11px] font-semibold bg-blue-50 border-blue-300 text-blue-900 cursor-pointer transition'
+                : 'range-btn px-2 py-1.5 rounded-lg border text-[11px] font-medium bg-white border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer transition';
+            });
+            renderPhaseScrubber();
+            rebuildCharts();
+          });
+        });
+
+        document.getElementById('toggleRegimeShading').addEventListener('change', e => {
+          state.showRegimeShading = e.target.checked;
+          syncActivePhaseUI();
+        });
+        document.getElementById('toggleCallouts').addEventListener('change', e => {
+          state.showCallouts = e.target.checked;
+          renderActiveCallouts();
+        });
+
+        // Add & Reset Draggable Callouts
+        document.getElementById('btnAddCallout').addEventListener('click', () => {
+          document.getElementById('newCalloutChart').value =
+            state.activeTab === 'tab1' ? 'F2A' : (state.activeTab === 'tab2' ? 'F3A' : 'F1A');
+          document.getElementById('newCalloutPhase').value = String(state.pinnedP !== null ? state.pinnedP : 10);
+          document.getElementById('addCalloutForm').classList.toggle('hidden');
+        });
+        document.getElementById('btnCancelAddCallout').addEventListener('click', () => {
+          document.getElementById('addCalloutForm').classList.add('hidden');
+        });
+        document.getElementById('addCalloutForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const ck = document.getElementById('newCalloutChart').value;
+          const p = Number(document.getElementById('newCalloutPhase').value);
+          const d = DATA[p];
+          const defTitle = p === 9 ? 'P9 (ASU Decoupled)' : (p === 10 ? 'P10 (Reference Point)' : `P${p} · ${d.mode}`);
+          const defDetail = ck === 'F2A' ? `${d.grossMW.toFixed(1)} MW · ${d.eff === null ? 'N/A' : d.eff.toFixed(1) + '% eff.'}`
+            : (ck === 'F2B' ? `Fuel ${d.fuel.toFixed(2)} kg/s → ${d.grossMW.toFixed(1)} MW`
+            : (ck === 'F3A' ? `Tin ${d.tin.toFixed(0)} / Tdil ${d.tDil.toFixed(0)} °C`
+            : (ck === 'F1B' ? `Exh ${d.exhFlow.toFixed(1)} / HP ${d.hpFlow.toFixed(1)} kg/s`
+            : `Fuel+O₂ ${d.reactantTotal.toFixed(2)} · Bleed ${d.extraction.toFixed(2)} kg/s`)));
+
+          state.callouts.push({
+            id: `c${state.nextCalloutId++}`,
+            chartKey: ck,
+            phaseP: p,
+            anchorType: 'phase',
+            yAxisId: d.eff !== null ? 'y1' : 'y',
+            series: ck === 'F3A' ? 'tin' : (ck === 'F1B' ? 'exh' : 'ext'),
+            title: document.getElementById('newCalloutTitle').value.trim() || defTitle,
+            detail: document.getElementById('newCalloutDetail').value.trim() || defDetail,
+            accent: '#1d4ed8',
+            x: 0.34,
+            y: 0.22
+          });
+
+          if (!state.showCallouts) {
+            state.showCallouts = true;
+            document.getElementById('toggleCallouts').checked = true;
+          }
+          state.vis[ck].elements.callouts = true;
+          renderShowHideMenu(ck);
+
+          document.getElementById('newCalloutTitle').value = '';
+          document.getElementById('newCalloutDetail').value = '';
+          document.getElementById('addCalloutForm').classList.add('hidden');
+
+          const targetTab = (ck === 'F2A' || ck === 'F2B') ? 'tab1' : (ck === 'F3A' ? 'tab2' : 'tab3');
+          if (state.activeTab !== targetTab) setActiveTab(targetTab);
+          else renderStageCallouts(ck);
+          showToast(`Added callout on ${ck}`);
+        });
+
+        document.getElementById('btnResetCallouts').addEventListener('click', () => {
+          state.callouts = DEFAULT_CALLOUTS.map(c => ({ ...c }));
+          renderActiveCallouts();
+          showToast('Callouts restored to defaults');
+        });
+
+        // Print, Viva Mode, Settings Drawer & Exports
+        document.getElementById('btnPrint').addEventListener('click', () => {
+          state.openDropdown = null;
+          renderAllShowHideMenus();
+          window.print();
+        });
+        document.getElementById('btnVivaMode').addEventListener('click', () => setVivaMode(true));
+        document.getElementById('vivaExitPill').addEventListener('click', () => setVivaMode(false));
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHideMenus(); }
+            else if (state.vivaMode) setVivaMode(false);
+            else closeDrawer();
+          }
+        });
+
+        document.getElementById('btnOpenSettings').addEventListener('click', openDrawer);
+        document.getElementById('btnCloseSettings').addEventListener('click', closeDrawer);
+        document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+
+        document.getElementById('selectExportPreset').addEventListener('change', e => { state.exportPreset = e.target.value; });
+        document.getElementById('toggleJournalClean').addEventListener('change', e => {
+          state.journalClean = e.target.checked;
+          const b = document.getElementById('journalBadge');
+          b.textContent = state.journalClean ? 'ON' : 'OFF';
+          b.className = state.journalClean
+            ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white'
+            : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
+        });
+
+        document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+        document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
+        document.getElementById('btnDrawerPNG').addEventListener('click', () => { closeDrawer(); exportPNG(); });
+        document.getElementById('btnDrawerSVG').addEventListener('click', () => { closeDrawer(); exportSVG(); });
+
+        document.getElementById('btnClearPin').addEventListener('click', () => {
+          state.pinnedP = null;
+          renderPhaseScrubber();
+          syncActivePhaseUI();
+        });
+
+        document.getElementById('btnToggleTelemetry').addEventListener('click', e => {
+          state.telemetryCollapsed = !state.telemetryCollapsed;
+          document.getElementById('telemetryBody').classList.toggle('hidden', state.telemetryCollapsed);
+          e.currentTarget.textContent = state.telemetryCollapsed ? 'Expand' : 'Collapse';
+        });
+
+        const ta = document.getElementById('takeawayInput');
+        ta.addEventListener('input', () => {
+          state.takeaways[state.activeTab] = ta.value;
+          autoResize(ta);
+        });
+        document.getElementById('btnResetTakeaway').addEventListener('click', () => {
+          state.takeaways[state.activeTab] = DEFAULT_TAKEAWAYS[state.activeTab];
+          syncTakeawayInput();
+          showToast('Takeaway restored');
+        });
+
+        let rTimer = null;
+        window.addEventListener('resize', () => {
+          clearTimeout(rTimer);
+          rTimer = setTimeout(() => {
+            if (state.activeTab === 'tab3' && charts.F1B && charts.F1A) syncStackedAxisWidth(charts.F1B, charts.F1A, 1);
+            renderActiveCallouts();
+          }, 110);
+        });
+      }
+
+      // =========================================================================
+      // 12. INITIALIZATION
+      // =========================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('willansFitTag').textContent =
+          `P1–P5 Slope: ${WILLANS_FIT.slope.toFixed(1)} MW/(kg/s) · R² = ${WILLANS_FIT.r2.toFixed(3)}`;
+        renderAllShowHideMenus();
+        renderPhaseScrubber();
+        updateTelemetry();
+        syncTakeawayInput();
+        applyTab1Layout();
+        applyTab3Layout();
+        rebuildCharts();
+        bindEvents();
+      });
+    })();
+  </script>
+</body>
+</html>

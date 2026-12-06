@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06 · Startup Control Flowchart Studio — Allam Cycle Conceptual Control</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .takeaway-input { resize: none; overflow: hidden; line-height: 1.48; }
+
+    /* Interactive SVG Node Hover Feedback */
+    #flowchartCanvas .fc-node { cursor: pointer; transition: opacity 0.12s ease; }
+    #flowchartCanvas .fc-node:hover .fc-hover-ring { opacity: 0.75; }
+
+    /* Viva Presentation Mode */
+    body.viva-mode { background-color: #ffffff; }
+    body.viva-mode .viva-hide { display: none !important; }
+    body.viva-mode #vivaExitPill { display: inline-flex !important; }
+    body.viva-mode #mainWorkspace { max-width: 100% !important; padding: 8px 16px !important; }
+    body.viva-mode #primaryCard { border: none !important; box-shadow: none !important; }
+    body.viva-mode #svgViewport { max-height: calc(100vh - 40px) !important; background: #ffffff !important; }
+
+    /* Custom Slim Scrollbar */
+    .slim-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .slim-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .slim-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .slim-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Spotless Print Stylesheet */
+    @media print {
+      @page { margin: 10mm; }
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      .no-print, .showhide-popover, #editorColumn { display: none !important; }
+      #mainWorkspace { max-width: 100% !important; padding: 0 !important; margin: 0 !important; display: block !important; }
+      #primaryCard { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+      #svgViewport { overflow: visible !important; max-height: none !important; padding: 0 !important; background: #ffffff !important; }
+      #flowchartCanvas svg { width: 100% !important; height: auto !important; max-width: 100% !important; }
+      #flowchartCanvas .fc-selection-box,
+      #flowchartCanvas .fc-hover-ring { display: none !important; }
+      .takeaway-input { border: none !important; padding-left: 0 !important; background: transparent !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+
+  <!-- ==================== SLIM STICKY TOP BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs viva-hide no-print">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Studio Badge, Editor Toggle & 3-Button Content Preset Selector -->
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+          06 &middot; Startup Control Flowchart
+        </span>
+
+        <button id="btnToggleEditor" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 text-[11px] font-semibold transition cursor-pointer" title="Toggle Live Text & Node Editor Panel">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          <span id="btnToggleEditorLabel">Hide Editor</span>
+        </button>
+
+        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Content Presets">
+          <button type="button" data-preset="concept" class="preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">
+            Ultra-Clean Concept
+          </button>
+          <button type="button" data-preset="balanced" class="preset-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">
+            Balanced Publication
+          </button>
+          <button type="button" data-preset="thesis" class="preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">
+            Full Thesis Telemetry
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: PNG, SVG, TikZ, Print, Viva Mode & Settings -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnExportPNG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export 300-DPI PNG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>PNG</span>
+        </button>
+
+        <button id="btnExportSVG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Export Pure Vector SVG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>SVG</span>
+        </button>
+
+        <button id="btnOpenTikZ" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Generate & Copy LaTeX TikZ Code">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          <span>TikZ</span>
+        </button>
+
+        <button id="btnPrint" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer" title="Print spotless figure page (Ctrl+P)">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+          <span class="hidden sm:inline">Print</span>
+        </button>
+
+        <button id="btnVivaMode" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-semibold transition cursor-pointer" title="Full-screen Viva Mode (Esc to exit)">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+          <span class="hidden sm:inline">Viva Mode</span>
+        </button>
+
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FLOATING VIVA EXIT PILL ==================== -->
+  <button id="vivaExitPill" type="button" class="hidden fixed top-3 right-4 z-50 items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg border border-slate-700 cursor-pointer transition no-print">
+    <span>Exit Viva Mode (Esc)</span>
+  </button>
+
+  <!-- ==================== SLIDE-OVER SETTINGS DRAWER ==================== -->
+  <div id="drawerBackdrop" class="hidden fixed inset-0 bg-slate-900/35 z-40 transition-opacity no-print"></div>
+  <aside id="settingsDrawer" class="fixed top-0 right-0 h-full w-full max-w-[385px] bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col no-print" aria-label="Figure Settings">
+    <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Figure &amp; Export Studio</h2>
+        <p class="text-[11px] text-slate-500">Applies live to SVG, Print, 300-DPI PNG &amp; TikZ</p>
+      </div>
+      <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer transition" aria-label="Close Settings">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-4 space-y-4 overflow-y-auto flex-1 text-xs slim-scroll">
+      <!-- 4-Way Visual Theme -->
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Visual Theme</label>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <button type="button" data-theme="web" class="theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Web Academic</button>
+          <button type="button" data-theme="viva" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Viva Slide</button>
+          <button type="button" data-theme="journal" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Journal Print (Okabe-Ito)</button>
+          <button type="button" data-theme="bw" class="theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">B&amp;W Print (Monochrome)</button>
+        </div>
+        <p class="text-[10.5px] text-slate-500 leading-snug">B&amp;W Print differentiates regimes using pure grayscale solid, dashed, double, and dot-dash border styles for monochrome journals.</p>
+      </div>
+
+      <!-- Typography & Spacing Sliders -->
+      <div class="space-y-3 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Typography &amp; Layout Geometry</label>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-medium text-slate-700">Font Scale</span>
+            <span id="lblFontScale" class="font-mono font-bold text-slate-900">100%</span>
+          </div>
+          <input id="sliderFontScale" type="range" min="85" max="120" step="1" value="100" class="w-full accent-blue-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 font-mono"><span>85%</span><span>100%</span><span>120%</span></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-medium text-slate-700">Box Corner Radius</span>
+            <span id="lblCornerRadius" class="font-mono font-bold text-slate-900">8 px</span>
+          </div>
+          <input id="sliderCornerRadius" type="range" min="0" max="14" step="1" value="8" class="w-full accent-blue-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 font-mono"><span>0 px (Sharp)</span><span>8 px</span><span>14 px</span></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-medium text-slate-700">Vertical Spacing</span>
+            <span id="lblVerticalGap" class="font-mono font-bold text-slate-900">Balanced (24 px)</span>
+          </div>
+          <input id="sliderVerticalGap" type="range" min="16" max="34" step="2" value="24" class="w-full accent-blue-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 font-mono"><span>Compact</span><span>Balanced</span><span>Spacious</span></div>
+        </div>
+      </div>
+
+      <!-- Export Controls -->
+      <div class="space-y-2.5 pt-3 border-t border-slate-100">
+        <label for="selectExportPreset" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">PNG / SVG Export Size Preset</label>
+        <select id="selectExportPreset" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer">
+          <option value="exact-3x" selected>Exact Fit &middot; 300-DPI (3&times; Native)</option>
+          <option value="thesis-portrait">Thesis Portrait &middot; 2400&times;2800</option>
+          <option value="journal-2col">Journal 2-Col &middot; 2244&times;1800</option>
+          <option value="slide-16x9">Slide 16:9 &middot; 2560&times;1440</option>
+        </select>
+
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-sky-200 bg-sky-50/70 cursor-pointer select-none">
+          <input id="toggleJournalClean" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-sky-600 cursor-pointer" />
+          <div>
+            <div class="font-semibold text-sky-950 flex items-center gap-1.5">
+              <span>Journal-Clean Export</span>
+              <span id="journalBadge" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white">ON</span>
+            </div>
+            <div class="text-[10.5px] text-sky-800/80 mt-0.5">ON: Pure flowchart only (zero outer title or caption). OFF: Includes outer title header &amp; editable takeaway frame.</div>
+          </div>
+        </label>
+
+        <!-- Editable Frame Title / Subtitle (used when Journal-Clean is OFF) -->
+        <div id="frameTitleFields" class="space-y-1.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/80">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Outer Export Frame Title (Journal-Clean OFF)</span>
+          <input id="inputExportTitle" type="text" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-semibold text-slate-800" />
+          <input id="inputExportSubtitle" type="text" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px] text-slate-600" />
+        </div>
+      </div>
+
+      <!-- Save / Load / Reset Config -->
+      <div class="space-y-2 pt-3 border-t border-slate-100">
+        <div class="flex items-center justify-between">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Configuration &amp; Persistence</label>
+          <span class="text-[10px] font-mono text-emerald-700 font-semibold">Auto-Saved</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btnExportJSON" type="button" class="py-1.5 px-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-[11px] cursor-pointer transition">Export Config JSON</button>
+          <button id="btnImportJSON" type="button" class="py-1.5 px-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-[11px] cursor-pointer transition">Import Config JSON</button>
+          <input id="fileImportJSON" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+        <button id="btnResetDefault" type="button" class="w-full py-1.5 px-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 font-semibold text-[11px] cursor-pointer transition">
+          Reset Default Text &amp; Layout
+        </button>
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center gap-2">
+      <button id="btnDrawerPNG" type="button" class="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">Export PNG</button>
+      <button id="btnDrawerSVG" type="button" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">Export SVG</button>
+    </div>
+  </aside>
+
+  <!-- ==================== LATEX TIKZ EXPORT MODAL ==================== -->
+  <div id="tikzModalBackdrop" class="hidden fixed inset-0 bg-slate-900/45 z-50 flex items-center justify-center p-3 sm:p-5 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">LaTeX TikZ Figure Generator</h3>
+          <p class="text-[11px] text-slate-500">Dynamically synced with your current edited text, Show/Hide toggles &amp; theme (requires <code class="font-mono text-slate-700">tikz</code> with <code class="font-mono text-slate-700">shapes.geometric, arrows.meta, positioning, fit, calc</code>)</p>
+        </div>
+        <button id="btnCloseTikZ" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer transition" aria-label="Close TikZ Modal">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-4 flex-1 overflow-hidden flex flex-col gap-2">
+        <pre id="tikzCodeArea" class="flex-1 overflow-auto p-3.5 rounded-xl bg-slate-950 text-slate-100 font-mono text-[11px] leading-relaxed slim-scroll select-all"></pre>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500">Compile directly in Overleaf / pdfLaTeX / XeLaTeX.</span>
+        <div class="flex items-center gap-2">
+          <button id="btnCopyTikZ" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition">Copy TikZ</button>
+          <button id="btnDownloadTikZ" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">Download .tex</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="mainWorkspace" class="max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-3 flex-1 flex flex-col lg:flex-row gap-3 items-start">
+
+    <!-- ==================== LEFT / CENTER: PRIMARY PUBLICATION FIGURE CARD ==================== -->
+    <section id="primaryCard" class="flex-1 min-w-0 w-full bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
+      <!-- Figure Utility Toolbar -->
+      <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-200/80 rounded-t-xl flex flex-wrap items-center justify-between gap-2 viva-hide no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-800">Allam Cycle Supervisory Startup Control Flowchart</span>
+          <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[10.5px] font-mono">
+            Click any box to edit &middot; Double-click to focus input
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Zoom Controls -->
+          <div class="inline-flex rounded-lg bg-white p-0.5 border border-slate-200 shadow-2xs" role="group" aria-label="Zoom">
+            <button type="button" data-zoom="fit" class="zoom-btn px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white cursor-pointer transition">Fit</button>
+            <button type="button" data-zoom="100" class="zoom-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">100%</button>
+            <button type="button" data-zoom="125" class="zoom-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">125%</button>
+          </div>
+
+          <!-- Spotless Show / Hide Dropdown -->
+          <div class="relative shrink-0" id="showHideHost"></div>
+        </div>
+      </div>
+
+      <!-- Pure Native SVG Viewport -->
+      <div id="svgViewport" class="w-full overflow-auto bg-white p-3 sm:p-4 flex justify-center items-start slim-scroll" style="max-height: calc(100vh - 220px); min-height: 460px;">
+        <div id="flowchartCanvas" class="inline-block w-full flex justify-center"></div>
+      </div>
+
+      <!-- Editable Auto-Resizing Takeaway / Figure Caption Strip -->
+      <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 rounded-b-xl viva-hide">
+        <div class="flex items-center justify-between gap-2 mb-1 no-print">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+            Editable Figure Caption / Takeaway <span class="font-normal normal-case text-slate-400">(included in PNG/SVG ONLY when Journal-Clean Export is OFF)</span>
+          </span>
+          <button id="btnResetTakeaway" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset</button>
+        </div>
+        <textarea id="takeawayInput" rows="2" class="takeaway-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 transition"></textarea>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT: COLLAPSIBLE LIVE TEXT & NODE EDITOR PANEL ==================== -->
+    <aside id="editorColumn" class="w-full lg:w-[345px] shrink-0 bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col overflow-hidden viva-hide no-print lg:sticky lg:top-[58px]" style="max-height: calc(100vh - 76px);">
+      <div class="px-3.5 py-2.5 bg-slate-50/95 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold text-slate-900">Live Text &amp; Node Editor</h2>
+          <p class="text-[10.5px] text-slate-500">Edits reflow boxes &amp; arrows automatically</p>
+        </div>
+        <span id="editorActiveType" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-200 uppercase">Phase</span>
+      </div>
+
+      <!-- Quick Jump Selector -->
+      <div class="px-3.5 py-2.5 border-b border-slate-100 bg-white space-y-1.5">
+        <label for="selectJumpNode" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Select Flowchart Element</label>
+        <select id="selectJumpNode" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer"></select>
+      </div>
+
+      <!-- Dynamic Fields Container -->
+      <div id="editorFormBody" class="p-3.5 space-y-3 overflow-y-auto flex-1 text-xs slim-scroll"></div>
+
+      <!-- Editor Footer Tip -->
+      <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[10.5px] text-slate-500">
+        <span>Pure native SVG &middot; Zero overflow</span>
+        <button id="btnDeselectNode" type="button" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Clear Highlight</button>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
+    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      <span id="toastText">Done</span>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'allam_studio06_flowchart_v1';
+
+      // =========================================================================
+      // 1. THREE CONTENT PRESETS (ULTRA-CLEAN, BALANCED PUBLICATION, FULL THESIS)
+      // =========================================================================
+      const PRESETS = {
+        concept: {
+          exportTitle: 'Allam Cycle Supervisory Startup Control Architecture',
+          exportSubtitle: 'Conceptual 3-column state-transition logic linking optimization objectives to sequential plant control.',
+          takeaway: 'Conceptual supervisory startup sequence for the Allam cycle: external heating establishes supercritical circulation (P0), lowest-temperature firing achieves FSNL synchronization (P1), maximizing gross output drives the unified part-load ramp (P2–P8) to the TIT ceiling, CO₂ bleed closes mass balance at decoupled base load (P9), and ASU thermal integration completes transition to the design point (P10).',
+          nodes: {
+            colHeaders: { left: 'MODELING BASIS', center: 'SEQUENTIAL STATE-TRANSITION FLOW', right: 'EXTERNAL & UTILITY INPUTS' },
+            start:      { title: 'START: Cold Supercritical CO₂ Loop' },
+            end:        { title: 'END: Normal Base-Load Operation' },
+            optFrame:   { label: 'OPTIMIZATION ENVELOPE (P2–P8) · Unified Load Ramp' },
+            constraints:{ text: 'Continuous Constraints (P1–P10): Stoichiometric O₂/CH₄ · Dense-Phase Pump Suction (> P_crit) · Loop Bleed Closed (P0–P8) → Open (P9–P10)' },
+
+            basis_p0:   { tag: 'P0 · Optimization',    obj: 'Obj: W_shaft = 0',  sub: 'External heat required' },
+            basis_p1:   { tag: 'P1 · Optimization',    obj: 'Obj: min(T_in)',    sub: 'Lowest firing temperature' },
+            basis_p28:  { tag: 'P2–P8 · Optimization', obj: 'Obj: max(W_gross)', sub: 'Unified ramp objective' },
+            basis_p9:   { tag: 'P9 · Steady-State',    obj: 'TIT-Limited',       sub: 'ASU decoupled base load' },
+            basis_p10:  { tag: 'P10 · Steady-State',   obj: 'Reference Case',    sub: 'ASU thermally integrated' },
+
+            phase_p0:   { title: 'P0: Cold Pressurization & Circulation', bullets: ['Fuel = 0 · sCO₂ Pump = IDLE', 'Motored compressor circulates supercritical CO₂'] },
+            phase_p1:   { title: 'P1: Ignition & Synchronization (FSNL)', bullets: ['Ignite CH₄ with ratio-locked O₂ supply', 'Start 3-stage dense-phase sCO₂ pump'] },
+            phase_p28:  { title: 'P2–P8: Part-Load Ramp',                 bullets: ['Step fuel up; CO₂ Loop Bleed = CLOSED', 'Pump-led lift → compressor backpressure step-down'] },
+            phase_p9:   { title: 'P9: Base Load — ASU Decoupled',         bullets: ['Hold turbine inlet temperature at ceiling', 'OPEN CO₂ bleed valve to close mass balance'] },
+            phase_p10:  { title: 'P10: Base Load — Design Point',         bullets: ['Engage ASU heat recovery to lift diluent temp', 'Trim fuel & exhaust pressure to design point'] },
+
+            gate_1:     { question: 'Supercritical loop ready to fire?', yesLabel: 'Yes', noLabel: 'No: Hold heating' },
+            gate_2:     { question: 'Synchronized at FSNL?',             yesLabel: 'Yes', noLabel: 'No: Trim fuel & pump' },
+            gate_3:     { question: 'T_in reaches design ceiling?',      yesLabel: 'Yes', noLabel: 'No: Step fuel' },
+            gate_4:     { question: 'Mass balance steady & ASU ready?',  yesLabel: 'Yes', noLabel: 'No: Hold P9' },
+
+            ext_heat:   { title: 'External Heat Source',    sub: 'Cold loop pre-heating' },
+            ext_o2:     { title: 'Stored / Backup O₂',      sub: 'ASU Decoupled: P1–P9' },
+            ext_asu:    { title: 'ASU Thermal & Online O₂', sub: 'Diluent heat integration' }
+          }
+        },
+
+        balanced: {
+          exportTitle: 'Allam Cycle Supervisory Startup Control Flowchart (P0–P10)',
+          exportSubtitle: 'Translating phase-specific optimization objectives (P0–P8) and steady-state benchmarks (P9–P10) into sequential plant control.',
+          takeaway: 'Supervisory startup control sequence derived from optimization (P0–P8) and steady-state modeling (P9–P10): P0 proves external heating is required for supercritical circulation; P1 minimizes firing temperature at FSNL; a single max(W_gross) objective across P2–P8 naturally transitions from pump-led lift (P2–P5) to backpressure step-down (P6–P8); P9 closes mass balance via CO₂ bleed at 1,150 °C TIT; and P10 integrates ASU heat (+40.5 °C T_dil) to reach 583.2 MW and 76.0% efficiency.',
+          nodes: {
+            colHeaders: { left: 'MODELING BASIS', center: 'SEQUENTIAL STATE-TRANSITION FLOW', right: 'EXTERNAL & UTILITY INPUTS' },
+            start:      { title: 'START: Cold Supercritical CO₂ Loop' },
+            end:        { title: 'END: Normal Base-Load Operation' },
+            optFrame:   { label: 'OPTIMIZATION ENVELOPE (P2–P8) · Obj: max(W_gross)' },
+            constraints:{ text: 'Continuous Constraints (P1–P10): O₂/CH₄ = 4.00 · 3-Stage Pump Suction = 80.0 bar / 15 °C · Loop Bleed Closed (P0–P8) → Open (P9–P10)' },
+
+            basis_p0:   { tag: 'P0 · Optimization',    obj: 'Obj: W_shaft = 0',  sub: 'Proves external heat need' },
+            basis_p1:   { tag: 'P1 · Optimization',    obj: 'Obj: min(T_in)',    sub: 'Minimizes thermal shock' },
+            basis_p28:  { tag: 'P2–P8 · Optimization', obj: 'Obj: max(W_gross)', sub: 'Unified ramp objective' },
+            basis_p9:   { tag: 'P9 · Steady-State',    obj: 'TIT-Limited',       sub: 'ASU decoupled base load' },
+            basis_p10:  { tag: 'P10 · Steady-State',   obj: 'Reference Case',    sub: 'IEAGHG HBD validated' },
+
+            phase_p0:   { title: 'P0: Cold Pressurization & Circulation', bullets: ['Fuel = 0 · sCO₂ Pump = IDLE (< 80 bar)', 'Motored Comp circulates sCO₂ (~313 kg/s)'] },
+            phase_p1:   { title: 'P1: Ignition & Synchronization (FSNL)', bullets: ['Fire CH₄ (O₂/Fuel = 4.00) · Tin = 133 °C', 'Start 3-stage sCO₂ pump (> 80 bar)'] },
+            phase_p28:  { title: 'P2–P8: Part-Load Ramp (35%–95% Fuel)',  bullets: ['Ramp fuel; CO₂ Loop Bleed = CLOSED', 'Pump lift (P2–P5) → P_exh step-down (P6–P8)', 'W_gross: 74 → 492 MW · Eff: 27.6% → 68.7%'] },
+            phase_p9:   { title: 'P9: Base Load — ASU Decoupled',         bullets: ['Hold T_in = 1,150 °C (105.7% fuel)', 'OPEN CO₂ Bleed (= Fuel + O₂ = 81.2 kg/s)'] },
+            phase_p10:  { title: 'P10: Base Load — Design Point',         bullets: ['T_dil lifts 679.5 → 720.0 °C (−5.4% fuel)', 'Lower P_exh → 31.2 bar · Texh cools to 775 °C', '583.2 MW Gross · 76.0% Efficiency'] },
+
+            gate_1:     { question: 'Supercritical loop ready to fire?',  yesLabel: 'Yes', noLabel: 'No: Hold heating' },
+            gate_2:     { question: 'Synchronized at FSNL (W_gross ≈ 0)?',yesLabel: 'Yes', noLabel: 'No: Trim fuel & pump' },
+            gate_3:     { question: 'T_in reaches 1,150 °C ceiling?',     yesLabel: 'Yes', noLabel: 'No: Step fuel (+10%)' },
+            gate_4:     { question: 'Mass balance steady & ASU ready?',   yesLabel: 'Yes', noLabel: 'No: Hold P9' },
+
+            ext_heat:   { title: 'External Heat Source',    sub: 'Pre-heating to 85.3 °C' },
+            ext_o2:     { title: 'Stored / Backup O₂',      sub: 'ASU Decoupled: P1–P9' },
+            ext_asu:    { title: 'ASU Thermal & Online O₂', sub: '+40.5 °C T_dil heat boost' }
+          }
+        },
+
+        thesis: {
+          exportTitle: 'Allam Cycle Supervisory Startup Control Strategy — Full Telemetry (P0–P10)',
+          exportSubtitle: 'CoolProp-verified optimization trajectories (P0–P8) and IEAGHG HBD-validated steady-state endpoints (P9–P10).',
+          takeaway: 'Full-telemetry startup control map across P0–P10: P0 requires external heating to hold 75.0/70.8 bar and 85.3 °C at 313.4 kg/s; P1 minimizes firing temperature (133.0 °C) at 3.93 kg/s CH₄; P2–P8 maximizes W_gross (74.3→491.8 MW) via pump lift (179→267 bar @ 63.6 bar P_exh) then P_exh step-down (56.0→40.0 bar); P9 closes mass bleed (81.18 kg/s) at 1,150 °C TIT (530.4 MW, 65.3%, Texh 808.7 °C); and P10 integrates ASU heat to hit 583.2 MW, 76.0% efficiency, and 15.4% BWR.',
+          nodes: {
+            colHeaders: { left: 'MODELING BASIS', center: 'SEQUENTIAL STATE-TRANSITION FLOW (VERIFIED SETPOINTS)', right: 'EXTERNAL & UTILITY INPUTS' },
+            start:      { title: 'START: Cold Supercritical CO₂ Loop' },
+            end:        { title: 'END: Normal Base-Load Operation (583.2 MW · 76.0%)' },
+            optFrame:   { label: 'OPTIMIZATION ENVELOPE (P2–P8) · Obj: max(W_gross) · 35%–95% Fuel' },
+            constraints:{ text: 'Continuous Constraints (P1–P10): O₂/CH₄ = 4.00 · Pump Suction = 80.0 bar / 15 °C (η_is=0.92) · 400 °C Coolant (~7.6%) · Bleed Closed (P0–P8) → Open (P9–P10)' },
+
+            basis_p0:   { tag: 'P0 · Optimization',    obj: 'Obj: W_shaft = 0',  sub: 'Comp 2.2 MW · External heat' },
+            basis_p1:   { tag: 'P1 · Optimization',    obj: 'Obj: min(T_in)',    sub: 'FSNL · W_gross ≈ 0.0 MW' },
+            basis_p28:  { tag: 'P2–P8 · Optimization', obj: 'Obj: max(W_gross)', sub: 'BWR min 12.7% @ P5' },
+            basis_p9:   { tag: 'P9 · Steady-State',    obj: 'TIT = 1,150 °C',    sub: '105.7% fuel · ASU decoupled' },
+            basis_p10:  { tag: 'P10 · Steady-State',   obj: 'Reference Case',    sub: 'IEAGHG HBD (Qin −0.05%)' },
+
+            phase_p0:   { title: 'P0: Cold Pressurization & Circulation', bullets: ['Fuel = 0 · sCO₂ Pump = IDLE (< 80.0 bar)', 'P_in/P_exh = 75.0 / 70.8 bar · T_in = 85.3 °C', 'Motored Comp (2.2 MW) circulates 313.4 kg/s'] },
+            phase_p1:   { title: 'P1: Ignition & Synchronization (FSNL)', bullets: ['CH₄ = 3.93 kg/s · O₂ = 15.71 kg/s (196.5 MW Qin)', 'P_in/P_exh = 153.6 / 63.6 bar · T_in = 133.0 °C', '3-Stage Pump 11.6 MW · Comp 15.6 MW · Flow 1,188 kg/s'] },
+            phase_p28:  { title: 'P2–P8: Part-Load Ramp (5.37 → 14.59 kg/s CH₄)', bullets: ['P_in: 179 → 287 bar · P_exh: 63.6 → 40.0 bar', 'T_dil: 126 → 679.5 °C · CO₂ Loop Bleed = CLOSED', 'W_gross: 74.3 → 491.8 MW · Eff: 27.6% → 68.7%'] },
+            phase_p9:   { title: 'P9: Base Load — ASU Decoupled (16.24 kg/s CH₄)', bullets: ['T_in = 1,150.0 °C · P_in/P_exh = 293.1 / 38.3 bar', 'OPEN CO₂ Bleed = 81.18 kg/s (matches Fuel+O₂)', '530.4 MW Gross · 65.3% Eff · Texh peaks @ 808.7 °C'] },
+            phase_p10:  { title: 'P10: Base Load — Design Point (15.35 kg/s CH₄)', bullets: ['T_dil: 679.5 → 720.0 °C (−44.1 MW Qin · −5.4% fuel)', 'P_in/P_exh = 300.0 / 31.2 bar (PR 9.61) · Texh 775.0 °C', '583.2 MW Gross · 76.0% Eff · BWR 15.4% · Bleed 76.77 kg/s'] },
+
+            gate_1:     { question: 'Supercritical (75 bar, 85.3 °C) & ready to fire?', yesLabel: 'Yes', noLabel: 'No: Hold heating' },
+            gate_2:     { question: 'Synchronized at FSNL (W_gross ≈ 0 MW)?',         yesLabel: 'Yes', noLabel: 'No: Trim fuel & pump' },
+            gate_3:     { question: 'T_in reaches 1,150 °C TIT ceiling?',             yesLabel: 'Yes', noLabel: 'No: Step fuel (+10%)' },
+            gate_4:     { question: 'Mass closure steady & ASU train ready?',         yesLabel: 'Yes', noLabel: 'No: Hold P9' },
+
+            ext_heat:   { title: 'External Heat Source',    sub: 'Heats loop to 85.3 °C' },
+            ext_o2:     { title: 'Stored / Backup O₂',      sub: 'LOX/Storage (15.7–64.9 kg/s)' },
+            ext_asu:    { title: 'ASU Thermal & Online O₂', sub: '+40.5 °C T_dil · 61.4 kg/s O₂' }
+          }
+        }
+      };
+
+      // =========================================================================
+      // 2. VISUAL THEMES (WEB, VIVA SLIDE, JOURNAL PRINT OKABE-ITO, B&W PRINT)
+      // =========================================================================
+      const THEMES = {
+        web: {
+          name: 'Web Academic',
+          bg: '#ffffff',
+          colHeaderText: '#475569',
+          colHeaderRule: '#cbd5e1',
+          arrow: '#334155',
+          arrowNo: '#be123c',
+          arrowExt: '#0f766e',
+          tickLine: '#94a3b8',
+          startFill: '#0f172a', startStroke: '#0f172a', startText: '#ffffff',
+          endFill: '#059669',   endStroke: '#047857',   endText: '#ffffff',
+          p0:  { fill: '#f8fafc', stroke: '#64748b', accent: '#475569', title: '#0f172a', text: '#334155', dash: '' },
+          p1:  { fill: '#eef2ff', stroke: '#4f46e5', accent: '#4338ca', title: '#1e1b4b', text: '#312e81', dash: '' },
+          p28: { fill: '#eff6ff', stroke: '#2563eb', accent: '#1d4ed8', title: '#1e3a8a', text: '#1e40af', dash: '' },
+          p9:  { fill: '#fffbeb', stroke: '#d97706', accent: '#b45309', title: '#78350f', text: '#92400e', dash: '' },
+          p10: { fill: '#f0f9ff', stroke: '#0284c7', accent: '#0369a1', title: '#0c4a6e', text: '#075985', dash: '', double: false },
+          optFrameFill: 'rgba(37, 99, 235, 0.045)', optFrameStroke: '#3b82f6', optFrameText: '#1d4ed8', optFrameDash: '6 4',
+          gate: { fill: '#ffffff', stroke: '#475569', text: '#0f172a', yesBg: '#ecfdf5', yesBorder: '#10b981', yesText: '#047857', noBg: '#fff1f2', noBorder: '#fb7185', noText: '#be123c' },
+          basis: { fill: '#ffffff', stroke: '#cbd5e1', tagBg: '#f1f5f9', tagText: '#334155', objText: '#0f172a', subText: '#64748b', steadyTagBg: '#fef3c7', steadyTagText: '#92400e', refTagBg: '#e0f2fe', refTagText: '#0369a1' },
+          extHeat: { fill: '#fff7ed', stroke: '#ea580c', title: '#9a3412', sub: '#c2410c', dash: '' },
+          extO2:   { fill: '#f0fdfa', stroke: '#0d9488', title: '#115e59', sub: '#0f766e', dash: '' },
+          extAsu:  { fill: '#f0f9ff', stroke: '#0284c7', title: '#0c4a6e', sub: '#0369a1', dash: '' },
+          constraints: { fill: '#f8fafc', stroke: '#cbd5e1', text: '#334155', bold: '#0f172a' },
+          strokeW: 1.6, fontBump: 1.0, bw: false
+        },
+        viva: {
+          name: 'Viva Slide',
+          bg: '#ffffff',
+          colHeaderText: '#1e293b',
+          colHeaderRule: '#94a3b8',
+          arrow: '#0f172a',
+          arrowNo: '#9f1239',
+          arrowExt: '#0f766e',
+          tickLine: '#64748b',
+          startFill: '#0f172a', startStroke: '#0f172a', startText: '#ffffff',
+          endFill: '#047857',   endStroke: '#065f46',   endText: '#ffffff',
+          p0:  { fill: '#f1f5f9', stroke: '#475569', accent: '#334155', title: '#0f172a', text: '#1e293b', dash: '' },
+          p1:  { fill: '#e0e7ff', stroke: '#4338ca', accent: '#3730a3', title: '#1e1b4b', text: '#1e1b4b', dash: '' },
+          p28: { fill: '#dbeafe', stroke: '#1d4ed8', accent: '#1e40af', title: '#172554', text: '#1e3a8a', dash: '' },
+          p9:  { fill: '#fef3c7', stroke: '#b45309', accent: '#92400e', title: '#451a03', text: '#78350f', dash: '' },
+          p10: { fill: '#e0f2fe', stroke: '#0369a1', accent: '#075985', title: '#082f49', text: '#0c4a6e', dash: '', double: false },
+          optFrameFill: 'rgba(29, 78, 216, 0.06)', optFrameStroke: '#1d4ed8', optFrameText: '#1e3a8a', optFrameDash: '7 4',
+          gate: { fill: '#ffffff', stroke: '#0f172a', text: '#0f172a', yesBg: '#d1fae5', yesBorder: '#047857', yesText: '#065f46', noBg: '#ffe4e6', noBorder: '#be123c', noText: '#9f1239' },
+          basis: { fill: '#ffffff', stroke: '#94a3b8', tagBg: '#e2e8f0', tagText: '#0f172a', objText: '#0f172a', subText: '#475569', steadyTagBg: '#fde68a', steadyTagText: '#78350f', refTagBg: '#bae6fd', refTagText: '#0c4a6e' },
+          extHeat: { fill: '#ffedd5', stroke: '#c2410c', title: '#7c2d12', sub: '#9a3412', dash: '' },
+          extO2:   { fill: '#ccfbf1', stroke: '#0f766e', title: '#134e4a', sub: '#115e59', dash: '' },
+          extAsu:  { fill: '#e0f2fe', stroke: '#0369a1', title: '#082f49', sub: '#0c4a6e', dash: '' },
+          constraints: { fill: '#f1f5f9', stroke: '#94a3b8', text: '#0f172a', bold: '#0f172a' },
+          strokeW: 2.2, fontBump: 1.07, bw: false
+        },
+        journal: {
+          name: 'Journal Print (Okabe-Ito)',
+          bg: '#ffffff',
+          colHeaderText: '#000000',
+          colHeaderRule: '#000000',
+          arrow: '#000000',
+          arrowNo: '#D55E00',
+          arrowExt: '#009E73',
+          tickLine: '#737373',
+          startFill: '#171717', startStroke: '#000000', startText: '#ffffff',
+          endFill: '#009E73',   endStroke: '#000000',   endText: '#ffffff',
+          p0:  { fill: '#fafafa', stroke: '#525252', accent: '#404040', title: '#000000', text: '#171717', dash: '' },
+          p1:  { fill: '#f5f3ff', stroke: '#332288', accent: '#332288', title: '#000000', text: '#171717', dash: '' },
+          p28: { fill: '#f0f7fc', stroke: '#0072B2', accent: '#0072B2', title: '#000000', text: '#171717', dash: '' },
+          p9:  { fill: '#fef9ee', stroke: '#E69F00', accent: '#E69F00', title: '#000000', text: '#171717', dash: '5 2.5' },
+          p10: { fill: '#eef8fd', stroke: '#0072B2', accent: '#56B4E9', title: '#000000', text: '#171717', dash: '', double: true },
+          optFrameFill: 'rgba(0, 114, 178, 0.04)', optFrameStroke: '#0072B2', optFrameText: '#000000', optFrameDash: '6 3',
+          gate: { fill: '#ffffff', stroke: '#000000', text: '#000000', yesBg: '#ffffff', yesBorder: '#009E73', yesText: '#000000', noBg: '#ffffff', noBorder: '#D55E00', noText: '#000000' },
+          basis: { fill: '#ffffff', stroke: '#737373', tagBg: '#f5f5f5', tagText: '#000000', objText: '#000000', subText: '#404040', steadyTagBg: '#fef3c7', steadyTagText: '#000000', refTagBg: '#e0f2fe', refTagText: '#000000' },
+          extHeat: { fill: '#fff7ed', stroke: '#D55E00', title: '#000000', sub: '#262626', dash: '' },
+          extO2:   { fill: '#f0fdf4', stroke: '#009E73', title: '#000000', sub: '#262626', dash: '' },
+          extAsu:  { fill: '#f0f9ff', stroke: '#0072B2', title: '#000000', sub: '#262626', dash: '' },
+          constraints: { fill: '#fafafa', stroke: '#000000', text: '#171717', bold: '#000000' },
+          strokeW: 1.5, fontBump: 1.0, bw: false
+        },
+        bw: {
+          name: 'B&W Print (Monochrome)',
+          bg: '#ffffff',
+          colHeaderText: '#000000',
+          colHeaderRule: '#000000',
+          arrow: '#000000',
+          arrowNo: '#000000',
+          arrowExt: '#000000',
+          tickLine: '#737373',
+          startFill: '#171717', startStroke: '#000000', startText: '#ffffff',
+          endFill: '#171717',   endStroke: '#000000',   endText: '#ffffff',
+          p0:  { fill: '#ffffff', stroke: '#000000', accent: '#525252', title: '#000000', text: '#171717', dash: '' },
+          p1:  { fill: '#fafafa', stroke: '#000000', accent: '#262626', title: '#000000', text: '#171717', dash: '' },
+          p28: { fill: '#f5f5f5', stroke: '#000000', accent: '#000000', title: '#000000', text: '#000000', dash: '' },
+          p9:  { fill: '#ffffff', stroke: '#000000', accent: '#525252', title: '#000000', text: '#171717', dash: '6 3' },
+          p10: { fill: '#f5f5f5', stroke: '#000000', accent: '#000000', title: '#000000', text: '#000000', dash: '', double: true },
+          optFrameFill: '#ffffff', optFrameStroke: '#000000', optFrameText: '#000000', optFrameDash: '8 3 2 3',
+          gate: { fill: '#ffffff', stroke: '#000000', text: '#000000', yesBg: '#ffffff', yesBorder: '#000000', yesText: '#000000', noBg: '#f5f5f5', noBorder: '#000000', noText: '#000000' },
+          basis: { fill: '#ffffff', stroke: '#404040', tagBg: '#f5f5f5', tagText: '#000000', objText: '#000000', subText: '#404040', steadyTagBg: '#e5e5e5', steadyTagText: '#000000', refTagBg: '#d4d4d4', refTagText: '#000000' },
+          extHeat: { fill: '#ffffff', stroke: '#000000', title: '#000000', sub: '#262626', dash: '4 2.5' },
+          extO2:   { fill: '#fafafa', stroke: '#000000', title: '#000000', sub: '#262626', dash: '4 2.5' },
+          extAsu:  { fill: '#f5f5f5', stroke: '#000000', title: '#000000', sub: '#262626', dash: '' },
+          constraints: { fill: '#fafafa', stroke: '#000000', text: '#000000', bold: '#000000' },
+          strokeW: 1.5, fontBump: 1.0, bw: true
+        }
+      };
+
+      const NODE_CATALOG = [
+        { id: 'phase_p0',   group: 'Center Flow',      type: 'phase',       label: 'P0: Cold Pressurization' },
+        { id: 'gate_1',     group: 'Center Flow',      type: 'gate',        label: 'Gate 1: Ready to Fire?' },
+        { id: 'phase_p1',   group: 'Center Flow',      type: 'phase',       label: 'P1: Ignition & FSNL' },
+        { id: 'gate_2',     group: 'Center Flow',      type: 'gate',        label: 'Gate 2: Synchronized FSNL?' },
+        { id: 'phase_p28',  group: 'Center Flow',      type: 'phase',       label: 'P2–P8: Part-Load Ramp' },
+        { id: 'gate_3',     group: 'Center Flow',      type: 'gate',        label: 'Gate 3: 1,150 °C Ceiling?' },
+        { id: 'phase_p9',   group: 'Center Flow',      type: 'phase',       label: 'P9: Base Load (ASU Decoupled)' },
+        { id: 'gate_4',     group: 'Center Flow',      type: 'gate',        label: 'Gate 4: Mass & ASU Ready?' },
+        { id: 'phase_p10',  group: 'Center Flow',      type: 'phase',       label: 'P10: Base Load (Design Point)' },
+        { id: 'start',      group: 'Terminals & Frame',type: 'terminal',    label: 'START Pill' },
+        { id: 'end',        group: 'Terminals & Frame',type: 'terminal',    label: 'END Pill' },
+        { id: 'optFrame',   group: 'Terminals & Frame',type: 'optFrame',    label: 'Optimization Frame (P2–P8)' },
+        { id: 'colHeaders', group: 'Terminals & Frame',type: 'colHeaders',  label: 'Column Headers (3)' },
+        { id: 'constraints',group: 'Terminals & Frame',type: 'constraints', label: 'Bottom Constraints Banner' },
+        { id: 'basis_p0',   group: 'Modeling Basis',   type: 'basis',       label: 'Basis: P0 Optimization' },
+        { id: 'basis_p1',   group: 'Modeling Basis',   type: 'basis',       label: 'Basis: P1 Optimization' },
+        { id: 'basis_p28',  group: 'Modeling Basis',   type: 'basis',       label: 'Basis: P2–P8 Optimization' },
+        { id: 'basis_p9',   group: 'Modeling Basis',   type: 'basis',       label: 'Basis: P9 Steady-State' },
+        { id: 'basis_p10',  group: 'Modeling Basis',   type: 'basis',       label: 'Basis: P10 Steady-State' },
+        { id: 'ext_heat',   group: 'External Inputs',  type: 'ext',         label: 'Input: External Heat Source' },
+        { id: 'ext_o2',     group: 'External Inputs',  type: 'ext',         label: 'Input: Stored / Backup O₂' },
+        { id: 'ext_asu',    group: 'External Inputs',  type: 'ext',         label: 'Input: ASU Thermal & O₂' }
+      ];
+
+      const SHOW_HIDE_ITEMS = [
+        { key: 'basisCol',    label: 'Modeling Basis Column',             def: true },
+        { key: 'extCol',      label: 'External Inputs Column',            def: true },
+        { key: 'colHeaders',  label: 'Column Headers',                    def: true },
+        { key: 'noLoops',     label: 'Decision No-Loops',                 def: true },
+        { key: 'constraints', label: 'Constraints Footnote Bar',          def: true },
+        { key: 'optFrame',    label: 'Optimization Dashed Frame (P2–P8)', def: true }
+      ];
+
+      const EXPORT_PRESETS = {
+        'exact-3x':        { mode: 'scale', scale: 3, tag: 'ExactFit_300DPI' },
+        'thesis-portrait': { mode: 'fixed', width: 2400, height: 2800, tag: 'Thesis_Portrait_2400x2800' },
+        'journal-2col':    { mode: 'fixed', width: 2244, height: 1800, tag: 'Journal_2Col_2244x1800' },
+        'slide-16x9':      { mode: 'fixed', width: 2560, height: 1440, tag: 'Slide_16x9_2560x1440' }
+      };
+
+      // =========================================================================
+      // 3. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+      // =========================================================================
+      function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+      function buildDefaultState(presetKey = 'balanced') {
+        const p = PRESETS[presetKey] || PRESETS.balanced;
+        const vis = {};
+        SHOW_HIDE_ITEMS.forEach(item => { vis[item.key] = item.def; });
+        return {
+          preset: presetKey,
+          theme: 'web',
+          fontScale: 100,
+          cornerRadius: 8,
+          verticalGap: 24,
+          zoom: 'fit',
+          editorOpen: true,
+          selectedNodeId: 'phase_p28',
+          journalClean: true,
+          exportPreset: 'exact-3x',
+          vivaMode: false,
+          showHideOpen: false,
+          vis,
+          exportTitle: p.exportTitle,
+          exportSubtitle: p.exportSubtitle,
+          takeaway: p.takeaway,
+          nodes: deepClone(p.nodes)
+        };
+      }
+
+      let state = loadPersistedState();
+
+      function loadPersistedState() {
+        const def = buildDefaultState('balanced');
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return def;
+          const saved = JSON.parse(raw);
+          const merged = {
+            ...def,
+            ...saved,
+            vis: { ...def.vis, ...(saved.vis || {}) },
+            nodes: { ...def.nodes, ...(saved.nodes || {}) },
+            vivaMode: false,
+            showHideOpen: false
+          };
+          return merged;
+        } catch (_) {
+          return def;
+        }
+      }
+
+      function saveState() {
+        try {
+          const toSave = {
+            preset: state.preset,
+            theme: state.theme,
+            fontScale: state.fontScale,
+            cornerRadius: state.cornerRadius,
+            verticalGap: state.verticalGap,
+            editorOpen: state.editorOpen,
+            journalClean: state.journalClean,
+            exportPreset: state.exportPreset,
+            vis: state.vis,
+            exportTitle: state.exportTitle,
+            exportSubtitle: state.exportSubtitle,
+            takeaway: state.takeaway,
+            nodes: state.nodes
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+        } catch (_) {}
+      }
+
+      // =========================================================================
+      // 4. ACCURATE TEXT MEASUREMENT & AUTO-WRAPPING ENGINE
+      // =========================================================================
+      const measureCanvas = document.createElement('canvas');
+      const mCtx = measureCanvas.getContext('2d');
+
+      function measureTextWidth(text, fontSize, weight = 500, mono = false) {
+        const fam = mono
+          ? "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+          : "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
+        mCtx.font = `${weight} ${fontSize}px ${fam}`;
+        return mCtx.measureText(String(text || '')).width;
+      }
+
+      function wrapLines(text, maxWidth, fontSize, weight = 500, mono = false) {
+        const str = String(text || '').trim();
+        if (!str) return [''];
+        const words = str.split(/\s+/);
+        const lines = [];
+        let cur = '';
+        for (let i = 0; i < words.length; i++) {
+          const w = words[i];
+          const test = cur ? `${cur} ${w}` : w;
+          if (measureTextWidth(test, fontSize, weight, mono) <= maxWidth) {
+            cur = test;
+          } else {
+            if (cur) {
+              lines.push(cur);
+              cur = w;
+            } else {
+              // Single long token: split safely
+              let chunk = '';
+              for (const ch of w) {
+                if (measureTextWidth(chunk + ch, fontSize, weight, mono) > maxWidth && chunk) {
+                  lines.push(chunk);
+                  chunk = ch;
+                } else {
+                  chunk += ch;
+                }
+              }
+              cur = chunk;
+            }
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function escXml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      const f2 = n => Number(n.toFixed(2));
+
+      // =========================================================================
+      // 5. PURE NATIVE SVG DYNAMIC LAYOUT & RENDERING ENGINE (ZERO FOREIGNOBJECT)
+      // =========================================================================
+      let lastLayoutMeta = { width: 1120, height: 1100 };
+
+      function computeFlowchartGeometry(includeFrame = false) {
+        const th = THEMES[state.theme] || THEMES.web;
+        const fs = (state.fontScale / 100) * th.fontBump;
+        const r = state.cornerRadius;
+        const gap = state.verticalGap;
+        const vis = state.vis;
+        const nd = state.nodes;
+
+        // Dynamic Typography Sizes
+        const szColHead   = 10.5 * fs;
+        const szTerm      = 12.2 * fs;
+        const szPhaseT    = 12.2 * fs;
+        const szBullet    = 10.8 * fs;
+        const szGate      = 10.8 * fs;
+        const szPill      = 9.6 * fs;
+        const szBasisTag  = 9.4 * fs;
+        const szBasisObj  = 11.4 * fs;
+        const szBasisSub  = 9.9 * fs;
+        const szExtT      = 11.3 * fs;
+        const szExtSub    = 10.0 * fs;
+        const szOptLbl    = 9.5 * fs;
+        const szConst     = 10.2 * fs;
+
+        // Horizontal Column Coordinates (adapt cleanly when columns are hidden!)
+        const padX = 28;
+        const basisW = 216;
+        const loopGutter = vis.noLoops ? 168 : 44; // room for No-loop lanes + pill labels
+        const centerW = 392;
+        const extGutter = 78; // room for Stored O2 vertical distribution bus
+        const extW = 224;
+
+        let curX = padX;
+        let basisX = 0;
+        if (vis.basisCol) {
+          basisX = curX;
+          curX += basisW + loopGutter;
+        } else if (vis.noLoops) {
+          curX += 156;
+        } else {
+          curX += 16;
+        }
+
+        const centerX = curX;
+        const centerCx = centerX + centerW / 2;
+        const centerRight = centerX + centerW;
+        curX = centerRight;
+
+        let extX = 0;
+        let busX = 0;
+        if (vis.extCol) {
+          busX = centerRight + Math.round(extGutter * 0.52);
+          extX = centerRight + extGutter;
+          curX = extX + extW + padX;
+        } else {
+          curX += padX + 16;
+        }
+
+        const totalW = Math.ceil(curX);
+
+        // Optional Outer Frame Top Header (only when Export + Journal-Clean OFF)
+        let y = 22;
+        let outerHeader = null;
+        if (includeFrame) {
+          const titleLines = wrapLines(state.exportTitle || 'Allam Cycle Supervisory Startup Control', totalW - padX * 2, 17, 700, false);
+          const subLines = wrapLines(state.exportSubtitle || '', totalW - padX * 2, 11.5, 400, false);
+          const hTitle = titleLines.length * 22;
+          const hSub = state.exportSubtitle ? subLines.length * 16 + 4 : 0;
+          outerHeader = { y: 18, titleLines, subLines, ruleY: 18 + hTitle + hSub + 8 };
+          y = outerHeader.ruleY + 18;
+        }
+
+        // Column Headers Row
+        let headerY = null;
+        if (vis.colHeaders) {
+          headerY = y + szColHead;
+          y = headerY + 18;
+        }
+
+        // Helper: Measure Phase Box
+        const measurePhase = (id, styleKey) => {
+          const item = nd[id];
+          const innerW = centerW - 30;
+          const titleLines = wrapLines(item.title, innerW, szPhaseT, 700, false);
+          const bulletBlocks = (item.bullets || []).map(b => wrapLines(b, innerW - 14, szBullet, 500, false));
+          const titleH = titleLines.length * (szPhaseT * 1.32);
+          const bulletLH = szBullet * 1.38;
+          const bulletsH = bulletBlocks.reduce((acc, lines) => acc + lines.length * bulletLH + 3, 0);
+          const h = Math.max(54, 12 + titleH + (bulletBlocks.length ? 6 + bulletsH : 2) + 8);
+          return { id, styleKey, x: centerX, w: centerW, h, titleLines, bulletBlocks, bulletLH, titleLH: szPhaseT * 1.32 };
+        };
+
+        // Helper: Measure Basis Card
+        const measureBasis = (id, kind) => {
+          const item = nd[id];
+          const innerW = basisW - 22;
+          const objLines = wrapLines(item.obj, innerW, szBasisObj, 700, true);
+          const subLines = item.sub ? wrapLines(item.sub, innerW, szBasisSub, 400, false) : [];
+          const tagH = szBasisTag + 9;
+          const objH = objLines.length * (szBasisObj * 1.28);
+          const subH = subLines.length ? subLines.length * (szBasisSub * 1.3) + 3 : 0;
+          const h = Math.max(56, 10 + tagH + 6 + objH + subH + 8);
+          return { id, kind, x: basisX, w: basisW, h, tag: item.tag, objLines, subLines, tagH };
+        };
+
+        // Helper: Measure Gate Diamond
+        const measureGate = (id) => {
+          const item = nd[id];
+          const maxTextW = Math.min(230, centerW * 0.56);
+          const qLines = wrapLines(item.question, maxTextW, szGate, 600, false);
+          const maxLineW = Math.max(...qLines.map(l => measureTextWidth(l, szGate, 600, false)), 90);
+          const textH = qLines.length * (szGate * 1.28);
+          // Diamond geometry: text rectangle (tw x th) fits inside diamond (dw x dh) when tw/dw + th/dh <= 0.92
+          const dw = Math.min(centerW - 32, Math.max(220, maxLineW * 1.48 + 38));
+          const dh = Math.max(58, textH * 1.85 + 22);
+          return { id, cx: centerCx, w: dw, h: dh, qLines, qLH: szGate * 1.28, yesLabel: item.yesLabel, noLabel: item.noLabel };
+        };
+
+        // Helper: Measure Terminal Pill
+        const measureTerm = (id) => {
+          const txt = nd[id].title || '';
+          const lines = wrapLines(txt, centerW - 56, szTerm, 700, false);
+          const maxW = Math.max(...lines.map(l => measureTextWidth(l, szTerm, 700, false)), 160);
+          const w = Math.min(centerW - 12, maxW + 46);
+          const h = Math.max(36, lines.length * (szTerm * 1.3) + 16);
+          return { id, x: centerCx - w / 2, w, h, lines, lh: szTerm * 1.3 };
+        };
+
+        // Helper: Measure External Input Box
+        const measureExt = (id, styleKey) => {
+          const item = nd[id];
+          const innerW = extW - 24;
+          const tLines = wrapLines(item.title, innerW, szExtT, 700, false);
+          const sLines = item.sub ? wrapLines(item.sub, innerW, szExtSub, 500, false) : [];
+          const h = Math.max(50, 12 + tLines.length * (szExtT * 1.3) + (sLines.length ? 4 + sLines.length * (szExtSub * 1.32) : 0) + 10);
+          return { id, styleKey, x: extX, w: extW, h, tLines, sLines };
+        };
+
+        // Pre-measure all elements
+        const start = measureTerm('start');
+        const p0    = measurePhase('phase_p0', 'p0');
+        const g1    = measureGate('gate_1');
+        const p1    = measurePhase('phase_p1', 'p1');
+        const g2    = measureGate('gate_2');
+        const p28   = measurePhase('phase_p28', 'p28');
+        const g3    = measureGate('gate_3');
+        const p9    = measurePhase('phase_p9', 'p9');
+        const g4    = measureGate('gate_4');
+        const p10   = measurePhase('phase_p10', 'p10');
+        const end   = measureTerm('end');
+
+        const b0   = measureBasis('basis_p0',  'opt');
+        const b1   = measureBasis('basis_p1',  'opt');
+        const b28  = measureBasis('basis_p28', 'opt');
+        const b9   = measureBasis('basis_p9',  'steady');
+        const b10  = measureBasis('basis_p10', 'ref');
+
+        const eHeat = measureExt('ext_heat', 'extHeat');
+        const eO2   = measureExt('ext_o2',   'extO2');
+        const eAsu  = measureExt('ext_asu',  'extAsu');
+
+        // Vertical Placement Sequencer (Guaranteed Zero Overlap!)
+        const place = (obj) => { obj.y = y; obj.midY = y + obj.h / 2; y += obj.h; return obj; };
+
+        place(start);
+        y += gap;
+
+        // Ensure enough room if basis or ext card is slightly taller than phase box
+        const advanceWithSides = (phase, basis, ext, extraTop = 0, extraBot = 0) => {
+          const maxSideH = Math.max(
+            vis.basisCol && basis ? basis.h : 0,
+            vis.extCol && ext ? ext.h : 0
+          );
+          const pad = Math.max(0, (maxSideH - phase.h) / 2);
+          y += pad + extraTop;
+          place(phase);
+          if (basis) { basis.y = phase.midY - basis.h / 2; basis.midY = phase.midY; }
+          if (ext)   { ext.y   = phase.midY - ext.h / 2;   ext.midY   = phase.midY; }
+          y += pad + extraBot;
+        };
+
+        advanceWithSides(p0, b0, eHeat);
+        y += gap;
+        place(g1);
+        y += gap + 6; // space for Yes label
+
+        advanceWithSides(p1, b1, null);
+        y += gap;
+        place(g2);
+        y += gap + 8;
+
+        // Optimization Envelope around P2–P8 + Gate 3
+        const optTopY = y;
+        const optPadTop = vis.optFrame ? (szOptLbl + 22) : 6;
+        y += optPadTop;
+        const optEntryY = y - Math.max(10, Math.round(gap * 0.48)); // clean entry point for Gate 3 loop-back above P2-P8
+
+        advanceWithSides(p28, b28, eO2);
+        y += gap;
+        place(g3);
+        const optBotY = y + (vis.optFrame ? 14 : 4);
+        y = optBotY + gap + 6;
+
+        // Re-center Basis P2-P8 with the P2-P8 block (keeping clean horizontal symmetry)
+        b28.y = p28.midY - b28.h / 2;
+        b28.midY = p28.midY;
+
+        advanceWithSides(p9, b9, null);
+        y += gap;
+        place(g4);
+        y += gap + 6;
+
+        advanceWithSides(p10, b10, eAsu);
+        y += gap;
+        place(end);
+
+        // Re-center Stored/Backup O2 vertically between P1 and P9 (aligned near P2–P8 without colliding with Heat or ASU)
+        if (vis.extCol) {
+          const idealO2Mid = (p1.midY + p9.midY) / 2;
+          const minO2Top = eHeat.y + eHeat.h + 16;
+          const maxO2Bot = eAsu.y - 16;
+          const clampedMid = Math.max(minO2Top + eO2.h / 2, Math.min(maxO2Bot - eO2.h / 2, idealO2Mid));
+          eO2.y = clampedMid - eO2.h / 2;
+          eO2.midY = clampedMid;
+        }
+
+        // Optimization Dashed Frame Bounds
+        const optFrameLeft = vis.noLoops ? (centerX - 134) : (centerX - 18);
+        const optFrameRight = centerRight + 18;
+        const optFrame = {
+          id: 'optFrame',
+          x: optFrameLeft,
+          y: optTopY,
+          w: optFrameRight - optFrameLeft,
+          h: optBotY - optTopY,
+          label: nd.optFrame.label
+        };
+
+        // Bottom Constraints Banner
+        let constraintsBox = null;
+        if (vis.constraints) {
+          y += gap + 2;
+          const cW = totalW - padX * 2;
+          const cLines = wrapLines(nd.constraints.text, cW - 28, szConst, 500, false);
+          const cH = Math.max(34, cLines.length * (szConst * 1.38) + 16);
+          constraintsBox = { id: 'constraints', x: padX, y, w: cW, h: cH, lines: cLines, lh: szConst * 1.38 };
+          y += cH;
+        }
+
+        // Optional Outer Takeaway Frame (only when Export + Journal-Clean OFF)
+        let outerTakeaway = null;
+        if (includeFrame && (state.takeaway || '').trim()) {
+          y += 18;
+          const tW = totalW - padX * 2;
+          const tLines = wrapLines(state.takeaway.trim(), tW - 28, 10.8, 500, false);
+          const tH = tLines.length * 16 + 18;
+          outerTakeaway = { x: padX, y, w: tW, h: tH, lines: tLines };
+          y += tH;
+        }
+
+        const totalH = Math.ceil(y + 22);
+
+        return {
+          th, fs, r, gap, vis,
+          szColHead, szTerm, szPhaseT, szBullet, szGate, szPill,
+          szBasisTag, szBasisObj, szBasisSub, szExtT, szExtSub, szOptLbl, szConst,
+          padX, basisX, basisW, centerX, centerW, centerCx, centerRight, busX, extX, extW,
+          totalW, totalH, outerHeader, outerTakeaway, headerY,
+          start, p0, g1, p1, g2, p28, g3, p9, g4, p10, end,
+          b0, b1, b28, b9, b10, eHeat, eO2, eAsu,
+          optFrame, optEntryY, constraintsBox
+        };
+      }
+
+      // Build Pure Native SVG Markup String
+      function buildSVGString({ exportMode = false, includeFrame = false } = {}) {
+        const g = computeFlowchartGeometry(includeFrame);
+        const { th, r, vis } = g;
+        const sw = th.strokeW;
+        const out = [];
+
+        const sans = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
+        const mono = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
+
+        out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${g.totalW}" height="${g.totalH}" viewBox="0 0 ${g.totalW} ${g.totalH}">`);
+        out.push(`<defs>`);
+        const mkArrow = (id, col) =>
+          `<marker id="${id}" viewBox="0 0 10 10" refX="8.8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="${col}"/></marker>`;
+        out.push(mkArrow('arrMain', th.arrow));
+        out.push(mkArrow('arrNo',   th.arrowNo));
+        out.push(mkArrow('arrExt',  th.arrowExt));
+        out.push(`</defs>`);
+
+        // Crisp White Background
+        out.push(`<rect x="0" y="0" width="${g.totalW}" height="${g.totalH}" fill="${th.bg}"/>`);
+
+        // Optional Outer Frame Header (Export + Journal-Clean OFF)
+        if (includeFrame && g.outerHeader) {
+          const oh = g.outerHeader;
+          out.push(`<rect x="0" y="0" width="${g.totalW}" height="5" fill="${th.p10.stroke}"/>`);
+          let ty = oh.y + 15;
+          oh.titleLines.forEach(line => {
+            out.push(`<text x="${g.padX}" y="${f2(ty)}" font-family="${sans}" font-size="17" font-weight="700" fill="#0f172a">${escXml(line)}</text>`);
+            ty += 22;
+          });
+          if (state.exportSubtitle) {
+            ty += 2;
+            oh.subLines.forEach(line => {
+              out.push(`<text x="${g.padX}" y="${f2(ty)}" font-family="${sans}" font-size="11.5" font-weight="400" fill="#475569">${escXml(line)}</text>`);
+              ty += 16;
+            });
+          }
+          out.push(`<line x1="${g.padX}" y1="${f2(oh.ruleY)}" x2="${g.totalW - g.padX}" y2="${f2(oh.ruleY)}" stroke="#e2e8f0" stroke-width="1.2"/>`);
+        }
+
+        // Helper: Interactive Selection Wrapper (screen only, stripped on exportMode)
+        const wrapNode = (id, bx, by, bw, bh, innerSvg) => {
+          if (exportMode) return innerSvg;
+          const isSel = state.selectedNodeId === id;
+          const pad = 4;
+          const hoverRect = `<rect class="fc-hover-ring" x="${f2(bx - pad)}" y="${f2(by - pad)}" width="${f2(bw + pad * 2)}" height="${f2(bh + pad * 2)}" rx="${f2(Math.min(14, r + 3))}" fill="none" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>`;
+          const selRect = isSel
+            ? `<rect class="fc-selection-box" x="${f2(bx - pad)}" y="${f2(by - pad)}" width="${f2(bw + pad * 2)}" height="${f2(bh + pad * 2)}" rx="${f2(Math.min(14, r + 3))}" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`
+            : '';
+          return `<g class="fc-node" data-node-id="${id}">${innerSvg}${hoverRect}${selRect}</g>`;
+        };
+
+        // 1. Column Headers
+        if (vis.colHeaders && g.headerY !== null) {
+          const ch = state.nodes.colHeaders;
+          const parts = [];
+          const drawColHead = (x, w, text) => {
+            const cx = x + w / 2;
+            parts.push(`<text x="${f2(cx)}" y="${f2(g.headerY)}" text-anchor="middle" font-family="${sans}" font-size="${f2(g.szColHead)}" font-weight="800" letter-spacing="0.9" fill="${th.colHeaderText}">${escXml(text)}</text>`);
+            parts.push(`<line x1="${f2(x + 8)}" y1="${f2(g.headerY + 6)}" x2="${f2(x + w - 8)}" y2="${f2(g.headerY + 6)}" stroke="${th.colHeaderRule}" stroke-width="1.2"/>`);
+          };
+          if (vis.basisCol) drawColHead(g.basisX, g.basisW, ch.left);
+          drawColHead(g.centerX, g.centerW, ch.center);
+          if (vis.extCol) drawColHead(g.extX, g.extW, ch.right);
+          out.push(wrapNode('colHeaders', g.padX, g.headerY - g.szColHead - 2, g.totalW - g.padX * 2, g.szColHead + 10, parts.join('')));
+        }
+
+        // 2. Optimization Dashed Frame (drawn behind P2–P8 and Gate 3)
+        if (vis.optFrame) {
+          const of = g.optFrame;
+          const parts = [];
+          parts.push(`<rect x="${f2(of.x)}" y="${f2(of.y)}" width="${f2(of.w)}" height="${f2(of.h)}" rx="${f2(Math.min(14, r + 4))}" fill="${th.optFrameFill}" stroke="${th.optFrameStroke}" stroke-width="${f2(sw * 0.95)}" stroke-dasharray="${th.optFrameDash}"/>`);
+          // Top-left label pill on frame
+          const lblW = measureTextWidth(of.label, g.szOptLbl, 700, true) + 16;
+          parts.push(`<rect x="${f2(of.x + 12)}" y="${f2(of.y + 6)}" width="${f2(Math.min(of.w - 24, lblW))}" height="${f2(g.szOptLbl + 8)}" rx="4" fill="${th.bg}" stroke="${th.optFrameStroke}" stroke-width="0.9"/>`);
+          parts.push(`<text x="${f2(of.x + 20)}" y="${f2(of.y + 6 + g.szOptLbl + 1)}" font-family="${mono}" font-size="${f2(g.szOptLbl)}" font-weight="700" fill="${th.optFrameText}">${escXml(of.label)}</text>`);
+          out.push(wrapNode('optFrame', of.x, of.y, of.w, of.h, parts.join('')));
+        }
+
+        // 3. Connectors & Arrows (drawn underneath node shapes for crisp junctions)
+        const conn = [];
+        const downArrow = (y1, y2, label) => {
+          conn.push(`<line x1="${f2(g.centerCx)}" y1="${f2(y1)}" x2="${f2(g.centerCx)}" y2="${f2(y2 - 2)}" stroke="${th.arrow}" stroke-width="${f2(sw)}" marker-end="url(#arrMain)"/>`);
+          if (label) {
+            const lw = measureTextWidth(label, g.szPill, 700, false) + 14;
+            const lh = g.szPill + 7;
+            const my = (y1 + y2) / 2;
+            const px = g.centerCx + 8;
+            conn.push(`<rect x="${f2(px)}" y="${f2(my - lh / 2)}" width="${f2(lw)}" height="${f2(lh)}" rx="${f2(lh / 2)}" fill="${th.gate.yesBg}" stroke="${th.gate.yesBorder}" stroke-width="1"/>`);
+            conn.push(`<text x="${f2(px + lw / 2)}" y="${f2(my + g.szPill * 0.34)}" text-anchor="middle" font-family="${sans}" font-size="${f2(g.szPill)}" font-weight="700" fill="${th.gate.yesText}">${escXml(label)}</text>`);
+          }
+        };
+
+        // Main vertical spine
+        downArrow(g.start.y + g.start.h, g.p0.y, null);
+        downArrow(g.p0.y + g.p0.h, g.g1.y, null);
+        downArrow(g.g1.y + g.g1.h, g.p1.y, g.g1.yesLabel);
+        downArrow(g.p1.y + g.p1.h, g.g2.y, null);
+        downArrow(g.g2.y + g.g2.h, g.p28.y, g.g2.yesLabel);
+        downArrow(g.p28.y + g.p28.h, g.g3.y, null);
+        downArrow(g.g3.y + g.g3.h, g.p9.y, g.g3.yesLabel);
+        downArrow(g.p9.y + g.p9.h, g.g4.y, null);
+        downArrow(g.g4.y + g.g4.h, g.p10.y, g.g4.yesLabel);
+        downArrow(g.p10.y + g.p10.h, g.end.y, null);
+
+        // Decision NO Loop-Back Arrows (routed cleanly on left side of Center Column with ZERO crossing!)
+        if (vis.noLoops) {
+          const drawNoLoopToSide = (gate, targetPhase) => {
+            const startX = gate.cx - gate.w / 2;
+            const startY = gate.midY;
+            const laneX = g.centerX - 48;
+            const entryY = targetPhase.y + targetPhase.h * 0.74; // lower band, strictly below Modeling Basis tick at 0.30*h
+            conn.push(`<path d="M ${f2(startX)} ${f2(startY)} L ${f2(laneX)} ${f2(startY)} L ${f2(laneX)} ${f2(entryY)} L ${f2(targetPhase.x - 2)} ${f2(entryY)}" fill="none" stroke="${th.arrowNo}" stroke-width="${f2(sw * 0.92)}" stroke-linejoin="round" marker-end="url(#arrNo)"/>`);
+            if (gate.noLabel) {
+              const lw = measureTextWidth(gate.noLabel, g.szPill, 700, false) + 14;
+              const lh = g.szPill + 7;
+              // Place clean pill centered on laneX just below targetPhase bottom (in the gap between phase and diamond)
+              const pillY = (targetPhase.y + targetPhase.h + startY) / 2;
+              const pillX = Math.max(vis.basisCol ? g.basisX + g.basisW + 6 : 8, Math.min(laneX - lw / 2, startX - lw - 4));
+              conn.push(`<rect x="${f2(pillX)}" y="${f2(pillY - lh / 2)}" width="${f2(lw)}" height="${f2(lh)}" rx="${f2(lh / 2)}" fill="${th.gate.noBg}" stroke="${th.gate.noBorder}" stroke-width="1"/>`);
+              conn.push(`<text x="${f2(pillX + lw / 2)}" y="${f2(pillY + g.szPill * 0.34)}" text-anchor="middle" font-family="${sans}" font-size="${f2(g.szPill)}" font-weight="700" fill="${th.gate.noText}">${escXml(gate.noLabel)}</text>`);
+            }
+          };
+
+          drawNoLoopToSide(g.g1, g.p0);
+          drawNoLoopToSide(g.g2, g.p1);
+          drawNoLoopToSide(g.g4, g.p9);
+
+          // Gate 3 Prominent Loop-Back returning to TOP trunk above P2–P8!
+          const g3StartX = g.g3.cx - g.g3.w / 2;
+          const g3StartY = g.g3.midY;
+          const g3LaneX = g.centerX - 66;
+          const g3TopY = g.optEntryY;
+          conn.push(`<path d="M ${f2(g3StartX)} ${f2(g3StartY)} L ${f2(g3LaneX)} ${f2(g3StartY)} L ${f2(g3LaneX)} ${f2(g3TopY)} L ${f2(g.centerCx - 3)} ${f2(g3TopY)}" fill="none" stroke="${th.arrowNo}" stroke-width="${f2(sw * 1.15)}" stroke-linejoin="round" marker-end="url(#arrNo)"/>`);
+          if (g.g3.noLabel) {
+            const lw = measureTextWidth(g.g3.noLabel, g.szPill, 700, false) + 14;
+            const lh = g.szPill + 8;
+            const pillY = g.p28.midY;
+            const pillX = Math.max(g.optFrame.x + 6, g3LaneX - lw / 2);
+            conn.push(`<rect x="${f2(pillX)}" y="${f2(pillY - lh / 2)}" width="${f2(lw)}" height="${f2(lh)}" rx="${f2(lh / 2)}" fill="${th.gate.noBg}" stroke="${th.gate.noBorder}" stroke-width="1.2"/>`);
+            conn.push(`<text x="${f2(pillX + lw / 2)}" y="${f2(pillY + g.szPill * 0.34)}" text-anchor="middle" font-family="${sans}" font-size="${f2(g.szPill)}" font-weight="700" fill="${th.gate.noText}">${escXml(g.g3.noLabel)}</text>`);
+          }
+        }
+
+        // Modeling Basis Subtle Dotted Alignment Ticks (strictly non-crossing!)
+        if (vis.basisCol) {
+          const drawBasisTick = (b, targetX, tickY) => {
+            const x1 = b.x + b.w;
+            conn.push(`<line x1="${f2(x1 + 2)}" y1="${f2(tickY)}" x2="${f2(targetX - 3)}" y2="${f2(tickY)}" stroke="${th.tickLine}" stroke-width="1.2" stroke-dasharray="3 3"/>`);
+            conn.push(`<circle cx="${f2(targetX - 2)}" cy="${f2(tickY)}" r="2.4" fill="${th.tickLine}"/>`);
+          };
+          drawBasisTick(g.b0,  g.centerX, g.p0.y + g.p0.h * 0.28);
+          drawBasisTick(g.b1,  g.centerX, g.p1.y + g.p1.h * 0.28);
+          drawBasisTick(g.b28, vis.optFrame ? g.optFrame.x : (vis.noLoops ? g.centerX - 134 : g.centerX), g.p28.midY);
+          drawBasisTick(g.b9,  g.centerX, g.p9.y + g.p9.h * 0.28);
+          drawBasisTick(g.b10, g.centerX, g.p10.midY);
+        }
+
+        // External Inputs Orthogonal Connectors & Right Distribution Bus
+        if (vis.extCol) {
+          // External Heat -> P0
+          conn.push(`<line x1="${f2(g.eHeat.x)}" y1="${f2(g.p0.midY)}" x2="${f2(g.centerRight + 2)}" y2="${f2(g.p0.midY)}" stroke="${th.extHeat.stroke}" stroke-width="${f2(sw)}" marker-end="url(#arrExt)"/>`);
+          // Stored / Backup O2 -> vertical distribution bus -> P1, P2-P8, P9
+          const bx = g.busX;
+          conn.push(`<line x1="${f2(g.eO2.x)}" y1="${f2(g.eO2.midY)}" x2="${f2(bx)}" y2="${f2(g.eO2.midY)}" stroke="${th.extO2.stroke}" stroke-width="${f2(sw)}"/>`);
+          conn.push(`<line x1="${f2(bx)}" y1="${f2(g.p1.midY)}" x2="${f2(bx)}" y2="${f2(g.p9.midY)}" stroke="${th.extO2.stroke}" stroke-width="${f2(sw)}"/>`);
+          conn.push(`<circle cx="${f2(bx)}" cy="${f2(g.eO2.midY)}" r="3.2" fill="${th.extO2.stroke}"/>`);
+          [g.p1, g.p28, g.p9].forEach(ph => {
+            conn.push(`<line x1="${f2(bx)}" y1="${f2(ph.midY)}" x2="${f2(g.centerRight + 2)}" y2="${f2(ph.midY)}" stroke="${th.extO2.stroke}" stroke-width="${f2(sw)}" marker-end="url(#arrExt)"/>`);
+            if (ph === g.p28) conn.push(`<circle cx="${f2(bx)}" cy="${f2(ph.midY)}" r="2.8" fill="${th.extO2.stroke}"/>`);
+          });
+          // ASU Thermal & Online O2 -> P10
+          conn.push(`<line x1="${f2(g.eAsu.x)}" y1="${f2(g.p10.midY)}" x2="${f2(g.centerRight + 2)}" y2="${f2(g.p10.midY)}" stroke="${th.extAsu.stroke}" stroke-width="${f2(sw)}" marker-end="url(#arrExt)"/>`);
+        }
+
+        out.push(`<g class="fc-connectors">${conn.join('')}</g>`);
+
+        // 4. Terminal Pills (START & END)
+        const renderTerm = (t, fill, stroke, textCol) => {
+          const parts = [];
+          const pillR = t.h / 2;
+          parts.push(`<rect x="${f2(t.x)}" y="${f2(t.y)}" width="${f2(t.w)}" height="${f2(t.h)}" rx="${f2(pillR)}" fill="${fill}" stroke="${stroke}" stroke-width="${f2(sw)}"/>`);
+          const startY = t.midY - ((t.lines.length - 1) * t.lh) / 2 + g.szTerm * 0.35;
+          t.lines.forEach((line, i) => {
+            parts.push(`<text x="${f2(g.centerCx)}" y="${f2(startY + i * t.lh)}" text-anchor="middle" font-family="${sans}" font-size="${f2(g.szTerm)}" font-weight="700" fill="${textCol}">${escXml(line)}</text>`);
+          });
+          out.push(wrapNode(t.id, t.x, t.y, t.w, t.h, parts.join('')));
+        };
+        renderTerm(g.start, th.startFill, th.startStroke, th.startText);
+        renderTerm(g.end,   th.endFill,   th.endStroke,   th.endText);
+
+        // 5. Phase Blocks
+        const renderPhase = (ph) => {
+          const st = th[ph.styleKey];
+          const parts = [];
+          const dashAttr = st.dash ? ` stroke-dasharray="${st.dash}"` : '';
+          parts.push(`<rect x="${f2(ph.x)}" y="${f2(ph.y)}" width="${f2(ph.w)}" height="${f2(ph.h)}" rx="${f2(r)}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${f2(sw)}"${dashAttr}/>`);
+          // Double border for P10 in Journal / B&W themes
+          if (st.double) {
+            parts.push(`<rect x="${f2(ph.x + 3.5)}" y="${f2(ph.y + 3.5)}" width="${f2(ph.w - 7)}" height="${f2(ph.h - 7)}" rx="${f2(Math.max(0, r - 2.5))}" fill="none" stroke="${st.stroke}" stroke-width="1"/>`);
+          }
+          // Left accent bar (when not double-bordered)
+          if (!st.double) {
+            parts.push(`<rect x="${f2(ph.x)}" y="${f2(ph.y)}" width="5" height="${f2(ph.h)}" rx="${f2(Math.min(2.5, r))}" fill="${st.accent}"/>`);
+          }
+          // Title lines
+          let ty = ph.y + 12 + g.szPhaseT * 0.85;
+          const tx = ph.x + (st.double ? 16 : 15);
+          ph.titleLines.forEach(line => {
+            parts.push(`<text x="${f2(tx)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(g.szPhaseT)}" font-weight="700" fill="${st.title}">${escXml(line)}</text>`);
+            ty += ph.titleLH;
+          });
+          // Bullets
+          ty += 4;
+          ph.bulletBlocks.forEach(lines => {
+            lines.forEach((line, li) => {
+              if (li === 0) {
+                parts.push(`<circle cx="${f2(tx + 3)}" cy="${f2(ty - g.szBullet * 0.34)}" r="2.1" fill="${st.accent}"/>`);
+              }
+              parts.push(`<text x="${f2(tx + 12)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(g.szBullet)}" font-weight="500" fill="${st.text}">${escXml(line)}</text>`);
+              ty += ph.bulletLH;
+            });
+            ty += 3;
+          });
+          out.push(wrapNode(ph.id, ph.x, ph.y, ph.w, ph.h, parts.join('')));
+        };
+        [g.p0, g.p1, g.p28, g.p9, g.p10].forEach(renderPhase);
+
+        // 6. Decision Diamonds
+        const renderGate = (gt) => {
+          const pts = `${f2(gt.cx)},${f2(gt.y)} ${f2(gt.cx + gt.w / 2)},${f2(gt.midY)} ${f2(gt.cx)},${f2(gt.y + gt.h)} ${f2(gt.cx - gt.w / 2)},${f2(gt.midY)}`;
+          const parts = [];
+          parts.push(`<polygon points="${pts}" fill="${th.gate.fill}" stroke="${th.gate.stroke}" stroke-width="${f2(sw)}"/>`);
+          const startY = gt.midY - ((gt.qLines.length - 1) * gt.qLH) / 2 + g.szGate * 0.34;
+          gt.qLines.forEach((line, i) => {
+            parts.push(`<text x="${f2(gt.cx)}" y="${f2(startY + i * gt.qLH)}" text-anchor="middle" font-family="${sans}" font-size="${f2(g.szGate)}" font-weight="600" fill="${th.gate.text}">${escXml(line)}</text>`);
+          });
+          out.push(wrapNode(gt.id, gt.cx - gt.w / 2, gt.y, gt.w, gt.h, parts.join('')));
+        };
+        [g.g1, g.g2, g.g3, g.g4].forEach(renderGate);
+
+        // 7. Left Column: Modeling Basis Cards
+        if (vis.basisCol) {
+          const renderBasis = (b) => {
+            const bs = th.basis;
+            const parts = [];
+            const tagBg = b.kind === 'ref' ? bs.refTagBg : (b.kind === 'steady' ? bs.steadyTagBg : bs.tagBg);
+            const tagTxt = b.kind === 'ref' ? bs.refTagText : (b.kind === 'steady' ? bs.steadyTagText : bs.tagText);
+            parts.push(`<rect x="${f2(b.x)}" y="${f2(b.y)}" width="${f2(b.w)}" height="${f2(b.h)}" rx="${f2(r)}" fill="${bs.fill}" stroke="${bs.stroke}" stroke-width="${f2(sw * 0.85)}"/>`);
+            // Tag pill
+            const tagW = Math.min(b.w - 18, measureTextWidth(b.tag, g.szBasisTag, 700, false) + 14);
+            parts.push(`<rect x="${f2(b.x + 10)}" y="${f2(b.y + 8)}" width="${f2(tagW)}" height="${f2(b.tagH)}" rx="4" fill="${tagBg}"/>`);
+            parts.push(`<text x="${f2(b.x + 17)}" y="${f2(b.y + 8 + b.tagH * 0.70)}" font-family="${sans}" font-size="${f2(g.szBasisTag)}" font-weight="700" fill="${tagTxt}">${escXml(b.tag)}</text>`);
+            // Objective (monospace)
+            let ty = b.y + 8 + b.tagH + 6 + g.szBasisObj * 0.85;
+            b.objLines.forEach(line => {
+              parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${mono}" font-size="${f2(g.szBasisObj)}" font-weight="700" fill="${bs.objText}">${escXml(line)}</text>`);
+              ty += g.szBasisObj * 1.28;
+            });
+            // Subtext
+            if (b.subLines.length) {
+              ty += 2;
+              b.subLines.forEach(line => {
+                parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(g.szBasisSub)}" font-weight="400" fill="${bs.subText}">${escXml(line)}</text>`);
+                ty += g.szBasisSub * 1.3;
+              });
+            }
+            out.push(wrapNode(b.id, b.x, b.y, b.w, b.h, parts.join('')));
+          };
+          [g.b0, g.b1, g.b28, g.b9, g.b10].forEach(renderBasis);
+        }
+
+        // 8. Right Column: External & Utility Inputs
+        if (vis.extCol) {
+          const renderExt = (ex) => {
+            const st = th[ex.styleKey];
+            const parts = [];
+            const dashAttr = st.dash ? ` stroke-dasharray="${st.dash}"` : '';
+            parts.push(`<rect x="${f2(ex.x)}" y="${f2(ex.y)}" width="${f2(ex.w)}" height="${f2(ex.h)}" rx="${f2(r)}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${f2(sw)}"${dashAttr}/>`);
+            let ty = ex.y + 12 + g.szExtT * 0.85;
+            ex.tLines.forEach(line => {
+              parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${sans}" font-size="${f2(g.szExtT)}" font-weight="700" fill="${st.title}">${escXml(line)}</text>`);
+              ty += g.szExtT * 1.3;
+            });
+            if (ex.sLines.length) {
+              ty += 3;
+              ex.sLines.forEach(line => {
+                parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${mono}" font-size="${f2(g.szExtSub)}" font-weight="500" fill="${st.sub}">${escXml(line)}</text>`);
+                ty += g.szExtSub * 1.32;
+              });
+            }
+            out.push(wrapNode(ex.id, ex.x, ex.y, ex.w, ex.h, parts.join('')));
+          };
+          [g.eHeat, g.eO2, g.eAsu].forEach(renderExt);
+        }
+
+        // 9. Bottom Constraints Banner
+        if (vis.constraints && g.constraintsBox) {
+          const cb = g.constraintsBox;
+          const parts = [];
+          parts.push(`<rect x="${f2(cb.x)}" y="${f2(cb.y)}" width="${f2(cb.w)}" height="${f2(cb.h)}" rx="${f2(Math.min(8, r))}" fill="${th.constraints.fill}" stroke="${th.constraints.stroke}" stroke-width="1.2"/>`);
+          const startY = cb.y + cb.h / 2 - ((cb.lines.length - 1) * cb.lh) / 2 + g.szConst * 0.35;
+          cb.lines.forEach((line, i) => {
+            parts.push(`<text x="${f2(cb.x + cb.w / 2)}" y="${f2(startY + i * cb.lh)}" text-anchor="middle" font-family="${mono}" font-size="${f2(g.szConst)}" font-weight="600" fill="${th.constraints.text}">${escXml(line)}</text>`);
+          });
+          out.push(wrapNode('constraints', cb.x, cb.y, cb.w, cb.h, parts.join('')));
+        }
+
+        // 10. Optional Outer Takeaway Frame (Export + Journal-Clean OFF)
+        if (includeFrame && g.outerTakeaway) {
+          const ot = g.outerTakeaway;
+          out.push(`<rect x="${f2(ot.x)}" y="${f2(ot.y)}" width="${f2(ot.w)}" height="${f2(ot.h)}" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>`);
+          out.push(`<rect x="${f2(ot.x)}" y="${f2(ot.y)}" width="4" height="${f2(ot.h)}" rx="2" fill="${th.p10.stroke}"/>`);
+          let ty = ot.y + 18;
+          ot.lines.forEach(line => {
+            out.push(`<text x="${f2(ot.x + 14)}" y="${f2(ty)}" font-family="${sans}" font-size="10.8" font-weight="500" fill="#1e293b">${escXml(line)}</text>`);
+            ty += 16;
+          });
+        }
+
+        out.push(`</svg>`);
+        if (!exportMode) lastLayoutMeta = { width: g.totalW, height: g.totalH };
+        return out.join('\n');
+      }
+
+      function renderFlowchart() {
+        const host = document.getElementById('flowchartCanvas');
+        host.innerHTML = buildSVGString({ exportMode: false, includeFrame: false });
+        const svgEl = host.querySelector('svg');
+        if (svgEl) {
+          applyZoomToSvg(svgEl);
+          svgEl.querySelectorAll('.fc-node').forEach(nodeEl => {
+            nodeEl.addEventListener('click', e => {
+              e.stopPropagation();
+              selectNode(nodeEl.dataset.nodeId, false);
+            });
+            nodeEl.addEventListener('dblclick', e => {
+              e.stopPropagation();
+              selectNode(nodeEl.dataset.nodeId, true);
+            });
+          });
+        }
+      }
+
+      function applyZoomToSvg(svgEl) {
+        if (!svgEl) return;
+        const w = lastLayoutMeta.width;
+        if (state.zoom === 'fit') {
+          svgEl.style.width = '100%';
+          svgEl.style.maxWidth = `${w}px`;
+          svgEl.style.height = 'auto';
+        } else {
+          const mult = Number(state.zoom) / 100;
+          svgEl.style.width = `${Math.round(w * mult)}px`;
+          svgEl.style.maxWidth = 'none';
+          svgEl.style.height = 'auto';
+        }
+      }
+
+      // =========================================================================
+      // 6. LIVE TEXT & NODE EDITOR PANEL
+      // =========================================================================
+      function populateJumpSelect() {
+        const sel = document.getElementById('selectJumpNode');
+        const groups = {};
+        NODE_CATALOG.forEach(item => {
+          if (!groups[item.group]) groups[item.group] = [];
+          groups[item.group].push(item);
+        });
+        sel.innerHTML = Object.entries(groups).map(([grp, items]) =>
+          `<optgroup label="${grp}">${items.map(it => `<option value="${it.id}">${it.label}</option>`).join('')}</optgroup>`
+        ).join('');
+        if (state.selectedNodeId) sel.value = state.selectedNodeId;
+      }
+
+      function selectNode(nodeId, focusPrimary = false) {
+        state.selectedNodeId = nodeId;
+        if (focusPrimary && !state.editorOpen) {
+          state.editorOpen = true;
+          syncEditorVisibility();
+        }
+        const sel = document.getElementById('selectJumpNode');
+        if (sel && nodeId) sel.value = nodeId;
+        renderFlowchart();
+        renderEditorForm(focusPrimary);
+      }
+
+      function renderEditorForm(focusPrimary = false) {
+        const body = document.getElementById('editorFormBody');
+        const badge = document.getElementById('editorActiveType');
+        const meta = NODE_CATALOG.find(n => n.id === state.selectedNodeId);
+
+        if (!meta) {
+          badge.textContent = 'None';
+          body.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center text-slate-500">Click any box, diamond, header, or banner on the flowchart to edit its text live.</div>`;
+          return;
+        }
+
+        const data = state.nodes[meta.id];
+        badge.textContent = meta.type;
+        body.innerHTML = '';
+
+        const addField = (label, value, onInput, { multiline = false, mono = false, primary = false, placeholder = '' } = {}) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'space-y-1';
+          const lbl = document.createElement('label');
+          lbl.className = 'block text-[10.5px] font-bold uppercase tracking-wider text-slate-500';
+          lbl.textContent = label;
+          wrap.appendChild(lbl);
+
+          const inp = document.createElement(multiline ? 'textarea' : 'input');
+          if (!multiline) inp.type = 'text';
+          else inp.rows = 3;
+          inp.value = value || '';
+          inp.placeholder = placeholder;
+          inp.className = `w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition ${mono ? 'font-mono' : ''}`;
+          if (primary) inp.dataset.primaryInput = '1';
+          inp.addEventListener('input', () => {
+            onInput(inp.value);
+            saveState();
+            renderFlowchart();
+          });
+          wrap.appendChild(inp);
+          body.appendChild(wrap);
+        };
+
+        if (meta.type === 'phase') {
+          addField('Phase Title', data.title, v => { data.title = v; }, { primary: true });
+
+          const bWrap = document.createElement('div');
+          bWrap.className = 'space-y-1.5 pt-1';
+          bWrap.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Bullet Points (${data.bullets.length})</span>
+              <button type="button" id="btnAddBullet" class="px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10.5px] font-semibold cursor-pointer transition">+ Add Bullet</button>
+            </div>
+            <div id="bulletsList" class="space-y-1.5"></div>
+          `;
+          body.appendChild(bWrap);
+
+          const renderBullets = () => {
+            const list = bWrap.querySelector('#bulletsList');
+            list.innerHTML = '';
+            data.bullets.forEach((txt, idx) => {
+              const row = document.createElement('div');
+              row.className = 'flex items-start gap-1.5';
+              const inp = document.createElement('textarea');
+              inp.rows = 2;
+              inp.value = txt;
+              inp.className = 'flex-1 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-[11.5px] leading-snug text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30';
+              inp.addEventListener('input', () => {
+                data.bullets[idx] = inp.value;
+                saveState();
+                renderFlowchart();
+              });
+              const del = document.createElement('button');
+              del.type = 'button';
+              del.className = 'px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-500 font-bold text-xs cursor-pointer transition';
+              del.title = 'Remove bullet';
+              del.innerHTML = '&times;';
+              del.addEventListener('click', () => {
+                data.bullets.splice(idx, 1);
+                saveState();
+                renderFlowchart();
+                renderEditorForm(false);
+              });
+              row.appendChild(inp);
+              row.appendChild(del);
+              list.appendChild(row);
+            });
+          };
+          renderBullets();
+
+          bWrap.querySelector('#btnAddBullet').addEventListener('click', () => {
+            data.bullets.push('New control action or setpoint');
+            saveState();
+            renderFlowchart();
+            renderEditorForm(false);
+          });
+        } else if (meta.type === 'gate') {
+          addField('Decision Question', data.question, v => { data.question = v; }, { multiline: true, primary: true });
+          addField('Yes Branch Label', data.yesLabel, v => { data.yesLabel = v; });
+          addField('No Loop-Back Label', data.noLabel, v => { data.noLabel = v; });
+        } else if (meta.type === 'basis') {
+          addField('Phase / Mode Tag', data.tag, v => { data.tag = v; });
+          addField('Objective / Formulation (Monospace)', data.obj, v => { data.obj = v; }, { mono: true, primary: true });
+          addField('Supporting Note', data.sub, v => { data.sub = v; }, { multiline: true });
+        } else if (meta.type === 'ext') {
+          addField('External Input Title', data.title, v => { data.title = v; }, { primary: true });
+          addField('Subtitle / Specification', data.sub, v => { data.sub = v; }, { mono: true });
+        } else if (meta.type === 'terminal') {
+          addField('Terminal Pill Text', data.title, v => { data.title = v; }, { primary: true });
+        } else if (meta.type === 'optFrame') {
+          addField('Optimization Envelope Header', data.label, v => { data.label = v; }, { mono: true, primary: true });
+        } else if (meta.type === 'colHeaders') {
+          addField('Left Column Header', data.left, v => { data.left = v; }, { primary: true });
+          addField('Center Column Header', data.center, v => { data.center = v; });
+          addField('Right Column Header', data.right, v => { data.right = v; });
+        } else if (meta.type === 'constraints') {
+          addField('Bottom Constraints Footnote', data.text, v => { data.text = v; }, { multiline: true, mono: true, primary: true });
+        }
+
+        if (focusPrimary) {
+          const pri = body.querySelector('[data-primary-input="1"]');
+          if (pri) { pri.focus(); pri.select(); }
+        }
+      }
+
+      // =========================================================================
+      // 7. SPOTLESS SHOW / HIDE ▾ POPOVER MENU
+      // =========================================================================
+      function renderShowHideMenu() {
+        const host = document.getElementById('showHideHost');
+        const hiddenCount = SHOW_HIDE_ITEMS.filter(it => !state.vis[it.key]).length;
+        host.innerHTML = `
+          <button type="button" id="btnShowHideToggle" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+            hiddenCount > 0 ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }">
+            <span>Show / Hide${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}</span>
+            <span class="text-[9px] leading-none">&#9662;</span>
+          </button>
+          <div id="showHidePopover" class="showhide-popover ${state.showHideOpen ? '' : 'hidden'} absolute right-0 mt-1.5 w-[270px] bg-white rounded-xl shadow-xl border border-slate-200 z-50 p-3 text-xs">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Diagram Elements</div>
+            <div class="space-y-2 mb-3">
+              ${SHOW_HIDE_ITEMS.map(it => `
+                <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 hover:text-slate-950">
+                  <input type="checkbox" data-viskey="${it.key}" ${state.vis[it.key] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer shrink-0" />
+                  <span class="leading-tight text-[11.5px]">${it.label}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <button type="button" id="btnShowHideReset" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset / Show All</button>
+              <button type="button" id="btnShowHideDone" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Done</button>
+            </div>
+          </div>
+        `;
+
+        host.querySelector('#btnShowHideToggle').addEventListener('click', e => {
+          e.stopPropagation();
+          state.showHideOpen = !state.showHideOpen;
+          renderShowHideMenu();
+        });
+        host.querySelector('#showHidePopover').addEventListener('click', e => e.stopPropagation());
+        host.querySelectorAll('input[data-viskey]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            state.vis[cb.dataset.viskey] = cb.checked;
+            saveState();
+            renderShowHideMenu();
+            renderFlowchart();
+          });
+        });
+        host.querySelector('#btnShowHideReset').addEventListener('click', () => {
+          SHOW_HIDE_ITEMS.forEach(it => { state.vis[it.key] = it.def; });
+          saveState();
+          renderShowHideMenu();
+          renderFlowchart();
+          showToast('All diagram elements shown');
+        });
+        host.querySelector('#btnShowHideDone').addEventListener('click', () => {
+          state.showHideOpen = false;
+          renderShowHideMenu();
+        });
+      }
+
+      // =========================================================================
+      // 8. EXPORT ENGINE: PURE VECTOR SVG, 300-DPI PNG & LATEX TIKZ GENERATOR
+      // =========================================================================
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+      }
+
+      function exportSVG() {
+        try {
+          const includeFrame = !state.journalClean;
+          const svgStr = `<?xml version="1.0" encoding="UTF-8"?>\n` + buildSVGString({ exportMode: true, includeFrame });
+          const cleanTag = state.journalClean ? 'JournalClean' : 'ThesisFrame';
+          const fname = `Allam_Startup_Control_Flowchart_${state.preset}_${state.theme}_${cleanTag}.svg`;
+          downloadBlob(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), fname);
+          showToast(`Exported ${fname}`);
+        } catch (err) {
+          console.error('SVG export error:', err);
+          showToast('SVG export failed — check console');
+        }
+      }
+
+      function exportPNG() {
+        try {
+          const includeFrame = !state.journalClean;
+          const svgStr = buildSVGString({ exportMode: true, includeFrame });
+          const g = computeFlowchartGeometry(includeFrame);
+          const preset = EXPORT_PRESETS[state.exportPreset] || EXPORT_PRESETS['exact-3x'];
+
+          let outW, outH;
+          if (preset.mode === 'scale') {
+            outW = Math.round(g.totalW * preset.scale);
+            outH = Math.round(g.totalH * preset.scale);
+          } else {
+            outW = preset.width;
+            outH = preset.height;
+          }
+
+          const img = new Image();
+          img.onload = () => {
+            const cv = document.createElement('canvas');
+            cv.width = outW;
+            cv.height = outH;
+            const ctx = cv.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, outW, outH);
+
+            // Fit preserving exact aspect ratio with crisp margins
+            const margin = preset.mode === 'fixed' ? Math.round(Math.min(outW, outH) * 0.025) : 0;
+            const availW = outW - margin * 2;
+            const availH = outH - margin * 2;
+            const scale = Math.min(availW / g.totalW, availH / g.totalH);
+            const drawW = g.totalW * scale;
+            const drawH = g.totalH * scale;
+            const dx = (outW - drawW) / 2;
+            const dy = (outH - drawH) / 2;
+
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, dx, dy, drawW, drawH);
+
+            const cleanTag = state.journalClean ? 'JournalClean' : 'ThesisFrame';
+            const fname = `Allam_Startup_Control_Flowchart_${state.preset}_${state.theme}_${cleanTag}_${preset.tag}.png`;
+            const a = document.createElement('a');
+            a.download = fname;
+            a.href = cv.toDataURL('image/png', 1.0);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`Exported ${fname} (${outW}×${outH})`);
+          };
+          img.onerror = () => {
+            showToast('PNG rasterization failed — try SVG export');
+          };
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+        } catch (err) {
+          console.error('PNG export error:', err);
+          showToast('PNG export failed — check console');
+        }
+      }
+
+      // Convert Unicode engineering notation cleanly into compilable LaTeX
+      function texEsc(str) {
+        return String(str || '')
+          .replace(/\\/g, '\\textbackslash{}')
+          .replace(/%/g, '\\%')
+          .replace(/&/g, '\\&')
+          .replace(/#/g, '\\#')
+          .replace(/CO₂/g, '$\\mathrm{CO_2}$')
+          .replace(/O₂/g, '$\\mathrm{O_2}$')
+          .replace(/CH₄/g, '$\\mathrm{CH_4}$')
+          .replace(/°C/g, '$^\\circ$C')
+          .replace(/→/g, '$\\rightarrow$')
+          .replace(/≈/g, '$\\approx$')
+          .replace(/≤/g, '$\\leq$')
+          .replace(/≥/g, '$\\geq$')
+          .replace(/−/g, '$-$')
+          .replace(/·/g, '$\\cdot$')
+          .replace(/–/g, '--')
+          .replace(/—/g, '---')
+          .replace(/η_is/g, '$\\eta_{\\text{is}}$')
+          .replace(/W_shaft/g, '$W_{\\text{shaft}}$')
+          .replace(/W_gross/g, '$W_{\\text{gross}}$')
+          .replace(/T_in/g, '$T_{\\text{in}}$')
+          .replace(/T_dil/g, '$T_{\\text{dil}}$')
+          .replace(/T_exh/g, '$T_{\\text{exh}}$')
+          .replace(/P_in/g, '$P_{\\text{in}}$')
+          .replace(/P_exh/g, '$P_{\\text{exh}}$')
+          .replace(/P_crit/g, '$P_{\\text{crit}}$')
+          .replace(/_/g, '\\_');
+      }
+
+      function generateTikZCode() {
+        const nd = state.nodes;
+        const vis = state.vis;
+        const isBW = state.theme === 'bw';
+
+        const phaseBody = (ph) => {
+          const lines = [`\\textbf{${texEsc(ph.title)}}`];
+          (ph.bullets || []).forEach(b => lines.push(`\\scriptsize $\\bullet$ ${texEsc(b)}`));
+          return lines.join(' \\\\ ');
+        };
+
+        const basisBody = (b) => {
+          const lines = [`{\\scriptsize\\textbf{${texEsc(b.tag)}}}`, `\\texttt{\\textbf{${texEsc(b.obj)}}}`];
+          if (b.sub) lines.push(`{\\scriptsize ${texEsc(b.sub)}}`);
+          return lines.join(' \\\\ ');
+        };
+
+        const extBody = (e) => {
+          const lines = [`\\textbf{${texEsc(e.title)}}`];
+          if (e.sub) lines.push(`{\\scriptsize\\texttt{${texEsc(e.sub)}}}`);
+          return lines.join(' \\\\ ');
+        };
+
+        const L = [];
+        L.push('% Preamble requirements:');
+        L.push('% \\usepackage{tikz}');
+        L.push('% \\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc}');
+        L.push('\\begin{figure*}[htbp]');
+        L.push('  \\centering');
+        L.push('  \\resizebox{\\textwidth}{!}{%');
+        L.push('  \\begin{tikzpicture}[');
+        L.push('    font=\\sffamily\\footnotesize,');
+        L.push('    node distance=7mm and 14mm,');
+        L.push('    >={Stealth[length=2.4mm, width=1.8mm]},');
+        L.push(`    term/.style={rectangle, rounded corners=4mm, draw=black, fill=${isBW ? 'black!90' : 'blue!10!black'}, text=white, font=\\sffamily\\footnotesize\\bfseries, minimum height=7.5mm, inner xsep=5mm, align=center},`);
+        L.push(`    phase/.style={rectangle, rounded corners=${(state.cornerRadius * 0.25).toFixed(1)}mm, draw=${isBW ? 'black' : 'blue!60!black'}, fill=${isBW ? 'black!3' : 'blue!4'}, thick, text width=74mm, align=left, inner sep=3mm},`);
+        L.push(`    phaseP9/.style={phase, draw=${isBW ? 'black, dashed' : 'orange!80!black'}, fill=${isBW ? 'white' : 'orange!7'}},`);
+        L.push(`    phaseP10/.style={phase, draw=${isBW ? 'black, double' : 'cyan!75!black'}, fill=${isBW ? 'black!6' : 'cyan!7'}},`);
+        L.push(`    gate/.style={diamond, aspect=2.6, draw=black!80, fill=white, thick, text width=38mm, align=center, inner sep=1.2mm, font=\\sffamily\\scriptsize\\bfseries},`);
+        L.push(`    basis/.style={rectangle, rounded corners=1.8mm, draw=black!45, fill=white, text width=42mm, align=left, inner sep=2.2mm},`);
+        L.push(`    ext/.style={rectangle, rounded corners=1.8mm, draw=${isBW ? 'black, dashed' : 'teal!75!black'}, fill=${isBW ? 'white' : 'teal!5'}, thick, text width=42mm, align=center, inner sep=2.4mm},`);
+        L.push(`    yeslbl/.style={rectangle, rounded corners=2mm, draw=${isBW ? 'black' : 'green!55!black'}, fill=white, font=\\sffamily\\scriptsize\\bfseries, inner sep=1.2mm},`);
+        L.push(`    nolbl/.style={rectangle, rounded corners=2mm, draw=${isBW ? 'black' : 'red!70!black'}, fill=${isBW ? 'black!5' : 'red!5'}, font=\\sffamily\\scriptsize\\bfseries, inner sep=1.2mm}`);
+        L.push('  ]');
+        L.push('');
+        L.push('    % --- Center Sequential State-Transition Backbone ---');
+        L.push(`    \\node[term] (start) {${texEsc(nd.start.title)}};`);
+        L.push(`    \\node[phase, below=of start] (p0) {${phaseBody(nd.phase_p0)}};`);
+        L.push(`    \\node[gate, below=of p0] (g1) {${texEsc(nd.gate_1.question)}};`);
+        L.push(`    \\node[phase, below=8mm of g1] (p1) {${phaseBody(nd.phase_p1)}};`);
+        L.push(`    \\node[gate, below=of p1] (g2) {${texEsc(nd.gate_2.question)}};`);
+        L.push(`    \\node[phase, below=12mm of g2] (p28) {${phaseBody(nd.phase_p28)}};`);
+        L.push(`    \\node[gate, below=of p28] (g3) {${texEsc(nd.gate_3.question)}};`);
+        L.push(`    \\node[phaseP9, below=11mm of g3] (p9) {${phaseBody(nd.phase_p9)}};`);
+        L.push(`    \\node[gate, below=of p9] (g4) {${texEsc(nd.gate_4.question)}};`);
+        L.push(`    \\node[phaseP10, below=8mm of g4] (p10) {${phaseBody(nd.phase_p10)}};`);
+        L.push(`    \\node[term, below=of p10] (end) {${texEsc(nd.end.title)}};`);
+        L.push('');
+
+        if (vis.optFrame) {
+          L.push('    % --- Unified Optimization Envelope (P2-P8) ---');
+          L.push(`    \\node[draw=${isBW ? 'black, dash pattern=on 4pt off 2pt on 1pt off 2pt' : 'blue!70, dashed'}, rounded corners=2.5mm, inner xsep=15mm, inner ysep=5mm, fit=(p28)(g3), label={[anchor=north west, font=\\ttfamily\\scriptsize\\bfseries, xshift=2mm, yshift=-1mm]north west:${texEsc(nd.optFrame.label)}}] (optbox) {};`);
+          L.push('');
+        }
+
+        if (vis.basisCol) {
+          L.push('    % --- Left Column: Modeling Basis ---');
+          L.push(`    \\node[basis, left=26mm of p0]  (b0)  {${basisBody(nd.basis_p0)}};`);
+          L.push(`    \\node[basis, left=26mm of p1]  (b1)  {${basisBody(nd.basis_p1)}};`);
+          L.push(`    \\node[basis, left=26mm of p28] (b28) {${basisBody(nd.basis_p28)}};`);
+          L.push(`    \\node[basis, left=26mm of p9]  (b9)  {${basisBody(nd.basis_p9)}};`);
+          L.push(`    \\node[basis, left=26mm of p10] (b10) {${basisBody(nd.basis_p10)}};`);
+          L.push('    \\foreach \\b/\\p in {b0/p0, b1/p1, b9/p9, b10/p10} { \\draw[dotted, thick, black!50] (\\b.east) -- (\\p.west); }');
+          L.push(vis.optFrame
+            ? '    \\draw[dotted, thick, black!50] (b28.east) -- (optbox.west |- b28.east);'
+            : '    \\draw[dotted, thick, black!50] (b28.east) -- (p28.west);');
+          L.push('');
+        }
+
+        if (vis.extCol) {
+          L.push('    % --- Right Column: External & Utility Inputs ---');
+          L.push(`    \\node[ext, right=16mm of p0]  (eheat) {${extBody(nd.ext_heat)}};`);
+          L.push(`    \\node[ext, right=16mm of p28] (eo2)   {${extBody(nd.ext_o2)}};`);
+          L.push(`    \\node[ext, right=16mm of p10] (easu)  {${extBody(nd.ext_asu)}};`);
+          L.push(`    \\draw[->, thick${isBW ? '' : ', orange!80!black'}] (eheat.west) -- (p0.east);`);
+          L.push(`    \\coordinate (o2bus) at ($(p28.east)!0.5!(eo2.west)$);`);
+          L.push(`    \\draw[thick${isBW ? '' : ', teal!75!black'}] (eo2.west) -- (o2bus);`);
+          L.push(`    \\draw[thick${isBW ? '' : ', teal!75!black'}] (o2bus |- p1.east) -- (o2bus |- p9.east);`);
+          L.push(`    \\foreach \\t in {p1, p28, p9} { \\draw[->, thick${isBW ? '' : ', teal!75!black'}] (o2bus |- \\t.east) -- (\\t.east); }`);
+          L.push(`    \\draw[->, thick${isBW ? '' : ', cyan!75!black'}] (easu.west) -- (p10.east);`);
+          L.push('');
+        }
+
+        L.push('    % --- Main Sequential Connectors ---');
+        L.push('    \\draw[->, thick] (start) -- (p0);');
+        L.push('    \\draw[->, thick] (p0) -- (g1);');
+        L.push(`    \\draw[->, thick] (g1) -- node[yeslbl, right=2mm] {${texEsc(nd.gate_1.yesLabel)}} (p1);`);
+        L.push('    \\draw[->, thick] (p1) -- (g2);');
+        L.push(`    \\draw[->, thick] (g2) -- node[yeslbl, right=2mm] {${texEsc(nd.gate_2.yesLabel)}} (p28);`);
+        L.push('    \\draw[->, thick] (p28) -- (g3);');
+        L.push(`    \\draw[->, thick] (g3) -- node[yeslbl, right=2mm] {${texEsc(nd.gate_3.yesLabel)}} (p9);`);
+        L.push('    \\draw[->, thick] (p9) -- (g4);');
+        L.push(`    \\draw[->, thick] (g4) -- node[yeslbl, right=2mm] {${texEsc(nd.gate_4.yesLabel)}} (p10);`);
+        L.push('    \\draw[->, thick] (p10) -- (end);');
+        L.push('');
+
+        if (vis.noLoops) {
+          L.push('    % --- Decision No Loop-Backs ---');
+          const noCol = isBW ? 'black' : 'red!70!black';
+          L.push(`    \\draw[->, thick, ${noCol}] (g1.west) -- ++(-10mm,0) |- node[nolbl, pos=0.25] {${texEsc(nd.gate_1.noLabel)}} ([yshift=-3mm]p0.west);`);
+          L.push(`    \\draw[->, thick, ${noCol}] (g2.west) -- ++(-10mm,0) |- node[nolbl, pos=0.25] {${texEsc(nd.gate_2.noLabel)}} ([yshift=-3mm]p1.west);`);
+          L.push(`    \\draw[->, very thick, ${noCol}] (g3.west) -- ++(-13mm,0) |- node[nolbl, pos=0.35] {${texEsc(nd.gate_3.noLabel)}} ([yshift=4mm]p28.north);`);
+          L.push(`    \\draw[->, thick, ${noCol}] (g4.west) -- ++(-10mm,0) |- node[nolbl, pos=0.25] {${texEsc(nd.gate_4.noLabel)}} ([yshift=-3mm]p9.west);`);
+          L.push('');
+        }
+
+        if (vis.colHeaders) {
+          L.push('    % --- Column Headers ---');
+          L.push(`    \\node[above=4mm of start, font=\\sffamily\\scriptsize\\bfseries] {${texEsc(nd.colHeaders.center)}};`);
+          if (vis.basisCol) L.push(`    \\node[above=4mm of start -| b0, font=\\sffamily\\scriptsize\\bfseries] {${texEsc(nd.colHeaders.left)}};`);
+          if (vis.extCol)   L.push(`    \\node[above=4mm of start -| eheat, font=\\sffamily\\scriptsize\\bfseries] {${texEsc(nd.colHeaders.right)}};`);
+          L.push('');
+        }
+
+        if (vis.constraints) {
+          L.push('    % --- Continuous Constraints Footer ---');
+          L.push(`    \\node[below=6mm of end, draw=black!50, fill=black!3, rounded corners=1.5mm, inner sep=2.4mm, font=\\ttfamily\\scriptsize, align=center] {${texEsc(nd.constraints.text)}};`);
+        }
+
+        L.push('  \\end{tikzpicture}%');
+        L.push('  }');
+        L.push(`  \\caption{${texEsc(state.takeaway)}}`);
+        L.push('  \\label{fig:allam_startup_control_flowchart}');
+        L.push('\\end{figure*}');
+        return L.join('\n');
+      }
+
+      // Safe iframe-compatible clipboard copy using document.execCommand('copy')
+      function copyToClipboard(text, okMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(okMsg);
+        } catch (err) {
+          console.error('Clipboard copy failed:', err);
+          showToast('Copy failed — use Download .tex');
+        }
+      }
+
+      // =========================================================================
+      // 9. UI SYNC, PRESETS, DRAWER, MODALS & EVENT BINDINGS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2400);
+      }
+
+      function autoResize(el) {
+        el.style.height = 'auto';
+        el.style.height = `${el.scrollHeight}px`;
+      }
+
+      function syncEditorVisibility() {
+        document.getElementById('editorColumn').classList.toggle('hidden', !state.editorOpen);
+        document.getElementById('btnToggleEditorLabel').textContent = state.editorOpen ? 'Hide Editor' : 'Show Editor';
+        const btn = document.getElementById('btnToggleEditor');
+        btn.className = state.editorOpen
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 text-[11px] font-semibold transition cursor-pointer'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition cursor-pointer';
+      }
+
+      function syncAllControlsUI() {
+        // Content Preset Pills
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          const act = b.dataset.preset === state.preset;
+          b.className = act
+            ? 'preset-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+
+        // Theme Pills
+        document.querySelectorAll('.theme-pill').forEach(b => {
+          const act = b.dataset.theme === state.theme;
+          b.className = act
+            ? 'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition'
+            : 'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+
+        // Zoom Pills
+        document.querySelectorAll('.zoom-btn').forEach(b => {
+          const act = b.dataset.zoom === state.zoom;
+          b.className = act
+            ? 'zoom-btn px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white cursor-pointer transition'
+            : 'zoom-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+
+        // Sliders
+        document.getElementById('sliderFontScale').value = String(state.fontScale);
+        document.getElementById('lblFontScale').textContent = `${state.fontScale}%`;
+        document.getElementById('sliderCornerRadius').value = String(state.cornerRadius);
+        document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`;
+        document.getElementById('sliderVerticalGap').value = String(state.verticalGap);
+        const gapWord = state.verticalGap <= 18 ? 'Compact' : (state.verticalGap >= 30 ? 'Spacious' : 'Balanced');
+        document.getElementById('lblVerticalGap').textContent = `${gapWord} (${state.verticalGap} px)`;
+
+        // Export Settings
+        document.getElementById('selectExportPreset').value = state.exportPreset;
+        document.getElementById('toggleJournalClean').checked = state.journalClean;
+        const jb = document.getElementById('journalBadge');
+        jb.textContent = state.journalClean ? 'ON' : 'OFF';
+        jb.className = state.journalClean
+          ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white'
+          : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
+        document.getElementById('inputExportTitle').value = state.exportTitle || '';
+        document.getElementById('inputExportSubtitle').value = state.exportSubtitle || '';
+
+        // Takeaway textarea
+        const ta = document.getElementById('takeawayInput');
+        ta.value = state.takeaway || '';
+        autoResize(ta);
+
+        syncEditorVisibility();
+      }
+
+      function applyContentPreset(presetKey) {
+        const p = PRESETS[presetKey];
+        if (!p) return;
+        state.preset = presetKey;
+        state.nodes = deepClone(p.nodes);
+        state.exportTitle = p.exportTitle;
+        state.exportSubtitle = p.exportSubtitle;
+        state.takeaway = p.takeaway;
+        saveState();
+        syncAllControlsUI();
+        renderFlowchart();
+        renderEditorForm(false);
+        const names = { concept: 'Ultra-Clean Concept', balanced: 'Balanced Publication', thesis: 'Full Thesis Telemetry' };
+        showToast(`Loaded "${names[presetKey]}" preset`);
+      }
+
+      function setVivaMode(on) {
+        state.vivaMode = on;
+        document.body.classList.toggle('viva-mode', on);
+        if (on) closeDrawer();
+        renderFlowchart();
+      }
+
+      function openDrawer() {
+        document.getElementById('drawerBackdrop').classList.remove('hidden');
+        document.getElementById('settingsDrawer').classList.remove('translate-x-full');
+      }
+      function closeDrawer() {
+        document.getElementById('drawerBackdrop').classList.add('hidden');
+        document.getElementById('settingsDrawer').classList.add('translate-x-full');
+      }
+
+      function openTikZModal() {
+        document.getElementById('tikzCodeArea').textContent = generateTikZCode();
+        document.getElementById('tikzModalBackdrop').classList.remove('hidden');
+      }
+      function closeTikZModal() {
+        document.getElementById('tikzModalBackdrop').classList.add('hidden');
+      }
+
+      function bindEvents() {
+        // Close Show/Hide dropdown when clicking outside
+        document.addEventListener('click', () => {
+          if (state.showHideOpen) {
+            state.showHideOpen = false;
+            renderShowHideMenu();
+          }
+        });
+
+        // Clicking empty SVG background deselects node cleanly
+        document.getElementById('svgViewport').addEventListener('click', e => {
+          if (!e.target.closest('.fc-node') && state.selectedNodeId !== null) {
+            state.selectedNodeId = null;
+            renderFlowchart();
+            renderEditorForm(false);
+          }
+        });
+
+        // Editor Toggle & Quick Jump
+        document.getElementById('btnToggleEditor').addEventListener('click', () => {
+          state.editorOpen = !state.editorOpen;
+          saveState();
+          syncEditorVisibility();
+        });
+        document.getElementById('selectJumpNode').addEventListener('change', e => {
+          selectNode(e.target.value, false);
+        });
+        document.getElementById('btnDeselectNode').addEventListener('click', () => {
+          state.selectedNodeId = null;
+          renderFlowchart();
+          renderEditorForm(false);
+        });
+
+        // Content Preset Buttons
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.addEventListener('click', () => applyContentPreset(b.dataset.preset));
+        });
+
+        // Visual Theme Buttons
+        document.querySelectorAll('.theme-pill').forEach(b => {
+          b.addEventListener('click', () => {
+            state.theme = b.dataset.theme;
+            saveState();
+            syncAllControlsUI();
+            renderFlowchart();
+            showToast(`Theme: ${THEMES[state.theme].name}`);
+          });
+        });
+
+        // Zoom Buttons
+        document.querySelectorAll('.zoom-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.zoom = b.dataset.zoom;
+            syncAllControlsUI();
+            applyZoomToSvg(document.querySelector('#flowchartCanvas svg'));
+          });
+        });
+
+        // Typography & Spacing Sliders
+        document.getElementById('sliderFontScale').addEventListener('input', e => {
+          state.fontScale = Number(e.target.value);
+          document.getElementById('lblFontScale').textContent = `${state.fontScale}%`;
+          saveState();
+          renderFlowchart();
+        });
+        document.getElementById('sliderCornerRadius').addEventListener('input', e => {
+          state.cornerRadius = Number(e.target.value);
+          document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`;
+          saveState();
+          renderFlowchart();
+        });
+        document.getElementById('sliderVerticalGap').addEventListener('input', e => {
+          state.verticalGap = Number(e.target.value);
+          const gapWord = state.verticalGap <= 18 ? 'Compact' : (state.verticalGap >= 30 ? 'Spacious' : 'Balanced');
+          document.getElementById('lblVerticalGap').textContent = `${gapWord} (${state.verticalGap} px)`;
+          saveState();
+          renderFlowchart();
+        });
+
+        // Export Settings & Frame Title
+        document.getElementById('selectExportPreset').addEventListener('change', e => {
+          state.exportPreset = e.target.value;
+          saveState();
+        });
+        document.getElementById('toggleJournalClean').addEventListener('change', e => {
+          state.journalClean = e.target.checked;
+          saveState();
+          syncAllControlsUI();
+        });
+        document.getElementById('inputExportTitle').addEventListener('input', e => {
+          state.exportTitle = e.target.value;
+          saveState();
+        });
+        document.getElementById('inputExportSubtitle').addEventListener('input', e => {
+          state.exportSubtitle = e.target.value;
+          saveState();
+        });
+
+        // Editable Takeaway
+        const ta = document.getElementById('takeawayInput');
+        ta.addEventListener('input', () => {
+          state.takeaway = ta.value;
+          autoResize(ta);
+          saveState();
+        });
+        document.getElementById('btnResetTakeaway').addEventListener('click', () => {
+          state.takeaway = (PRESETS[state.preset] || PRESETS.balanced).takeaway;
+          saveState();
+          syncAllControlsUI();
+          showToast('Figure caption restored');
+        });
+
+        // Export Actions
+        document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+        document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
+        document.getElementById('btnDrawerPNG').addEventListener('click', () => { closeDrawer(); exportPNG(); });
+        document.getElementById('btnDrawerSVG').addEventListener('click', () => { closeDrawer(); exportSVG(); });
+
+        // TikZ Modal
+        document.getElementById('btnOpenTikZ').addEventListener('click', openTikZModal);
+        document.getElementById('btnCloseTikZ').addEventListener('click', closeTikZModal);
+        document.getElementById('tikzModalBackdrop').addEventListener('click', e => {
+          if (e.target.id === 'tikzModalBackdrop') closeTikZModal();
+        });
+        document.getElementById('btnCopyTikZ').addEventListener('click', () => {
+          copyToClipboard(document.getElementById('tikzCodeArea').textContent, 'Copied LaTeX TikZ code');
+        });
+        document.getElementById('btnDownloadTikZ').addEventListener('click', () => {
+          const fname = `Allam_Startup_Control_Flowchart_${state.preset}.tex`;
+          downloadBlob(new Blob([document.getElementById('tikzCodeArea').textContent], { type: 'application/x-tex;charset=utf-8' }), fname);
+          showToast(`Downloaded ${fname}`);
+        });
+
+        // Config JSON Export / Import / Reset
+        document.getElementById('btnExportJSON').addEventListener('click', () => {
+          const payload = JSON.stringify({
+            preset: state.preset,
+            theme: state.theme,
+            fontScale: state.fontScale,
+            cornerRadius: state.cornerRadius,
+            verticalGap: state.verticalGap,
+            journalClean: state.journalClean,
+            exportPreset: state.exportPreset,
+            vis: state.vis,
+            exportTitle: state.exportTitle,
+            exportSubtitle: state.exportSubtitle,
+            takeaway: state.takeaway,
+            nodes: state.nodes
+          }, null, 2);
+          downloadBlob(new Blob([payload], { type: 'application/json;charset=utf-8' }), 'allam_startup_flowchart_config.json');
+          showToast('Exported flowchart config JSON');
+        });
+
+        document.getElementById('btnImportJSON').addEventListener('click', () => {
+          document.getElementById('fileImportJSON').click();
+        });
+        document.getElementById('fileImportJSON').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || '{}'));
+              if (!parsed.nodes || !parsed.nodes.phase_p0) throw new Error('Invalid flowchart config');
+              const def = buildDefaultState(parsed.preset || 'balanced');
+              state = {
+                ...def,
+                ...parsed,
+                vis: { ...def.vis, ...(parsed.vis || {}) },
+                nodes: { ...def.nodes, ...(parsed.nodes || {}) },
+                vivaMode: false,
+                showHideOpen: false
+              };
+              saveState();
+              syncAllControlsUI();
+              renderShowHideMenu();
+              renderFlowchart();
+              renderEditorForm(false);
+              showToast('Imported flowchart config JSON');
+            } catch (err) {
+              console.error('Import JSON error:', err);
+              showToast('Invalid JSON configuration file');
+            } finally {
+              e.target.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById('btnResetDefault').addEventListener('click', () => {
+          state = buildDefaultState('balanced');
+          saveState();
+          syncAllControlsUI();
+          renderShowHideMenu();
+          populateJumpSelect();
+          renderFlowchart();
+          renderEditorForm(false);
+          showToast('Restored Balanced Publication defaults');
+        });
+
+        // Print, Viva Mode, Drawer & Esc Key
+        document.getElementById('btnPrint').addEventListener('click', () => {
+          state.showHideOpen = false;
+          renderShowHideMenu();
+          window.print();
+        });
+        document.getElementById('btnVivaMode').addEventListener('click', () => setVivaMode(true));
+        document.getElementById('vivaExitPill').addEventListener('click', () => setVivaMode(false));
+
+        document.getElementById('btnOpenSettings').addEventListener('click', openDrawer);
+        document.getElementById('btnCloseSettings').addEventListener('click', closeDrawer);
+        document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            if (!document.getElementById('tikzModalBackdrop').classList.contains('hidden')) closeTikZModal();
+            else if (state.showHideOpen) { state.showHideOpen = false; renderShowHideMenu(); }
+            else if (state.vivaMode) setVivaMode(false);
+            else closeDrawer();
+          }
+        });
+      }
+
+      // =========================================================================
+      // 10. INITIALIZATION
+      // =========================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        populateJumpSelect();
+        renderShowHideMenu();
+        syncAllControlsUI();
+        renderFlowchart();
+        renderEditorForm(false);
+        bindEvents();
+
+        // Re-measure once web fonts finish loading so text wrapping & box heights are pixel-exact
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => renderFlowchart());
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
