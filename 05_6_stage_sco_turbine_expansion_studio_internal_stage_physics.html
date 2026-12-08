@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05 · 6-Stage sCO₂ Turbine Expansion Studio — Internal Stage Physics</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="./allam_data.js"></script>
+  <script src="./allam_studio_ui.js"></script>
+  <script src="./allam_chart_engine.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'ui-monospace', 'monospace'] } } }
+    };
+  </script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .drag-callout { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; transition: box-shadow 0.15s ease; }
+    .drag-callout:active, .drag-callout.is-dragging { cursor: grabbing; box-shadow: 0 12px 26px -6px rgba(15, 23, 42, 0.24); z-index: 40; }
+    .drag-callout .c-del { opacity: 0; transition: opacity 0.15s ease; }
+    .drag-callout:hover .c-del, .drag-callout:focus-within .c-del { opacity: 1; }
+    .drag-callout [contenteditable="true"] { user-select: text; cursor: text; outline: 1.5px solid #2563eb; border-radius: 3px; padding: 0 3px; background: #fff; }
+    .takeaway-input { resize: none; overflow: hidden; line-height: 1.45; }
+    body.viva-mode { background: #fff; }
+    body.viva-mode .viva-hide { display: none !important; }
+    body.viva-mode #vivaExitPill { display: inline-flex !important; }
+    body.viva-mode #mainWorkspace { max-width: 100% !important; padding: 10px 18px !important; }
+    body.viva-mode .stage-single { height: calc(100vh - 150px) !important; min-height: 460px; }
+    body.viva-mode .stage-split { height: calc(100vh - 180px) !important; min-height: 430px; }
+    @media print {
+      body { background: #fff !important; margin: 0 !important; }
+      .no-print, .showhide-popover { display: none !important; }
+      #mainWorkspace { max-width: 100% !important; padding: 0 !important; }
+      #primaryCard { border: none !important; box-shadow: none !important; }
+      .drag-callout .c-del { display: none !important; }
+      .takeaway-input { border: none !important; padding-left: 0 !important; background: transparent !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs viva-hide no-print">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>
+          05 &middot; 6-Stage sCO₂ Turbine
+        </span>
+        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+          <button type="button" data-tab="tab1" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">S1 &middot; P &amp; T + Diffuser</button>
+          <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">S2 &middot; PR Shift, Work &amp; &Phi;</button>
+          <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">S3 &middot; h–s &amp; T–s Mollier</button>
+          <button type="button" data-tab="tab4" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">S4 &middot; Stage Table &amp; LaTeX</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnExportPNG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"><span>PNG</span></button>
+        <button id="btnExportSVG" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"><span>SVG</span></button>
+        <button id="btnPrint" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer"><span class="hidden sm:inline">Print</span></button>
+        <button id="btnVivaMode" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-semibold transition cursor-pointer"><span class="hidden sm:inline">Viva Mode</span></button>
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer"><span>Settings</span></button>
+      </div>
+    </div>
+  </header>
+
+  <button id="vivaExitPill" type="button" class="hidden fixed top-3 right-4 z-50 items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg border border-slate-700 cursor-pointer transition no-print">Exit Viva Mode (Esc)</button>
+  <div id="drawerMount"></div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="mainWorkspace" class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3 flex-1">
+
+    <!-- Phase Overlay Bar -->
+    <section class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 no-print">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mr-0.5">Overlay Phases:</span>
+        <div id="phaseOverlayBar" class="flex flex-wrap items-center gap-1"></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1 text-[10.5px] shrink-0">
+        <span class="text-slate-400 font-semibold uppercase tracking-wide mr-0.5">Presets:</span>
+        <button type="button" data-ovpreset="milestones" class="ov-preset px-2 py-0.5 rounded-md border border-violet-300 bg-violet-50 text-violet-900 font-semibold hover:bg-violet-100 cursor-pointer transition">Key (P0/P1/P6/P9/P10)</button>
+        <button type="button" data-ovpreset="design" class="ov-preset px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">Design vs. Ref</button>
+        <button type="button" data-ovpreset="highload" class="ov-preset px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">High-Load (P5–P10)</button>
+        <button type="button" data-ovpreset="all" class="ov-preset px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition">All (P0–P10)</button>
+      </div>
+    </section>
+
+    <!-- 8-Station Stage-Level Telemetry Strip -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden viva-hide no-print">
+      <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Active Phase Stage Audit</span>
+          <span id="telemetryBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-sky-100 text-sky-900 border border-sky-300">P10 (Reference Point)</span>
+          <span id="telemetryNote" class="text-[11px] text-slate-600 font-medium"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="etaPill" class="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-violet-50 text-violet-900 border border-violet-200 text-[11px] font-mono font-semibold"></span>
+          <button id="btnToggleTelemetry" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded hover:bg-slate-200/70 cursor-pointer transition">Collapse</button>
+        </div>
+      </div>
+      <div id="telemetryBody" class="px-3.5 py-2.5">
+        <div id="telemetryGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs font-mono tabular-nums"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PRIMARY CHART CARD ==================== -->
+    <section id="primaryCard" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
+
+      <!-- TAB 1: S1 · STAGE P & T CASCADES (S1..S6 -> S6 EXIT -> DIFFUSER EXIT) -->
+      <div id="viewTab1" class="p-3 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 viva-hide no-print">
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <button type="button" data-t1layout="split" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Split (S1A + S1B)</button>
+            <button type="button" data-t1layout="s1a" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus S1A (Pressure)</button>
+            <button type="button" data-t1layout="s1b" class="t1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus S1B (Temperature)</button>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">8 Stations: S1 In &rarr; S6 In &rarr; <strong>S6 Exit</strong> &rarr; <strong>Diffuser Exit</strong></span>
+        </div>
+
+        <div id="gridTab1" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div id="wrap-S1A" class="flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span class="text-xs font-bold text-slate-800">S1A &middot; 6-Stage Pressure Cascade + Diffuser Recovery (bar)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="S1A"></div>
+            </div>
+            <div id="stage-S1A" class="stage-split relative w-full h-[435px] sm:h-[475px]">
+              <canvas id="canvas-S1A"></canvas>
+              <svg id="svg-S1A" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+              <div id="layer-S1A" class="absolute inset-0 pointer-events-none z-20"></div>
+            </div>
+          </div>
+
+          <div id="wrap-S1B" class="flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span class="text-xs font-bold text-slate-800">S1B &middot; 6-Stage Temperature Cascade + Diffuser Recovery (&deg;C)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="S1B"></div>
+            </div>
+            <div id="stage-S1B" class="stage-split relative w-full h-[435px] sm:h-[475px]">
+              <canvas id="canvas-S1B"></canvas>
+              <svg id="svg-S1B" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+              <div id="layer-S1B" class="absolute inset-0 pointer-events-none z-20"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: S2 · STAGE PR SHIFT, WORK & EXACT STODOLA PHI -->
+      <div id="viewTab2" class="hidden p-3 sm:p-4 space-y-3">
+        <div id="kpiRowTab2" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 text-xs viva-hide"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100 viva-hide no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+              <button type="button" data-t2layout="split" class="t2layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Split (S2A + S2B)</button>
+              <button type="button" data-t2layout="s2a" class="t2layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus S2A (PR by Stage)</button>
+              <button type="button" data-t2layout="s2b" class="t2layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus S2B (PR / Work / &Phi;)</button>
+            </div>
+            <div id="s2bModeWrap" class="inline-flex flex-wrap rounded-lg bg-violet-50/80 p-0.5 border border-violet-200">
+              <button type="button" data-s2bmode="phases" class="s2bmode-btn px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-violet-900 shadow-xs cursor-pointer transition">S2B: Stage PR (P0–P10)</button>
+              <button type="button" data-s2bmode="work" class="s2bmode-btn px-2.5 py-0.5 rounded-md text-[10.5px] font-medium text-violet-800 hover:text-violet-950 cursor-pointer transition">S2B: Stage Work (MW)</button>
+              <button type="button" data-s2bmode="stodola" class="s2bmode-btn px-2.5 py-0.5 rounded-md text-[10.5px] font-medium text-violet-800 hover:text-violet-950 cursor-pointer transition">S2B: Design PR &amp; &Phi;</button>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">Exact 6-dec &Phi;: 0.002617 &rarr; 0.011221</span>
+        </div>
+
+        <div id="gridTab2" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div id="wrap-S2A" class="flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span class="text-xs font-bold text-slate-800">S2A &middot; Stage Pressure Ratio Redistribution (Stages 1&ndash;6)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="S2A"></div>
+            </div>
+            <div id="stage-S2A" class="stage-split relative w-full h-[430px] sm:h-[470px]">
+              <canvas id="canvas-S2A"></canvas>
+              <svg id="svg-S2A" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+              <div id="layer-S2A" class="absolute inset-0 pointer-events-none z-20"></div>
+            </div>
+          </div>
+
+          <div id="wrap-S2B" class="flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span id="titleS2B" class="text-xs font-bold text-slate-800">S2B &middot; Individual Stage PR Evolution Across Startup (P0&ndash;P10)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="S2B"></div>
+            </div>
+            <div id="stage-S2B" class="stage-split relative w-full h-[430px] sm:h-[470px]">
+              <canvas id="canvas-S2B"></canvas>
+              <svg id="svg-S2B" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+              <div id="layer-S2B" class="absolute inset-0 pointer-events-none z-20"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3 (NEW): S3 · h-s (MOLLIER) & T-s STAGE EXPANSION DIAGRAMS -->
+      <div id="viewTab3" class="hidden p-3 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 viva-hide no-print">
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <button type="button" data-t3layout="split" class="t3layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Split (h–s + T–s)</button>
+            <button type="button" data-t3layout="s3a" class="t3layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus S3A (Mollier h–s)</button>
+            <button type="button" data-t3layout="s3b" class="t3layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Focus S3B (T–s)</button>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">P0 (&eta;<sub>is</sub>=0): flat isenthalpic line (h = 666.9 kJ/kg) &middot; P1–P10 (&eta;<sub>is</sub>=0.92): downward work extraction</span>
+        </div>
+
+        <div id="gridTab3" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div id="wrap-S3A" class="flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span class="text-xs font-bold text-slate-800">S3A &middot; Mollier Expansion Paths (Enthalpy h vs. Entropy s)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="S3A"></div>
+            </div>
+            <div id="stage-S3A" class="stage-split relative w-full h-[435px] sm:h-[475px]"><canvas id="canvas-S3A"></canvas></div>
+          </div>
+
+          <div id="wrap-S3B" class="flex flex-col">
+            <div class="flex items-center justify-between gap-2 px-1 mb-1">
+              <span class="text-xs font-bold text-slate-800">S3B &middot; Temperature–Entropy Stage Expansion (T vs. s)</span>
+              <div class="relative shrink-0 no-print" data-showhide-host="S3B"></div>
+            </div>
+            <div id="stage-S3B" class="stage-split relative w-full h-[435px] sm:h-[475px]"><canvas id="canvas-S3B"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: S4 · STAGE DATA TABLE & LATEX EXPORT -->
+      <div id="viewTab4" class="hidden p-3 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 no-print">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+              <span class="font-bold text-slate-600 text-[11px]">Inspect Phase:</span>
+              <select id="selectTablePhase" class="bg-white border border-slate-300 rounded px-2 py-0.5 text-xs font-mono font-semibold text-slate-900 cursor-pointer"></select>
+            </label>
+            <span class="text-[11px] font-mono text-slate-500">Includes S6 Exit, Diffuser Exit, h, s, &eta;<sub>is</sub> &amp; 6-dec &Phi;</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnDownloadCSV" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">All Phases CSV</button>
+            <button id="btnCopyCSV" type="button" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold cursor-pointer transition">Copy Active CSV</button>
+            <button id="btnCopyLatex" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition">Copy LaTeX</button>
+            <button id="btnDownloadTex" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer transition">Download .tex</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-[11px] font-mono tabular-nums">
+            <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 font-sans">
+              <tr>
+                <th class="py-2 px-2.5 font-bold">Stage / Station</th>
+                <th class="py-2 px-2 text-right font-bold bg-blue-50/70 text-blue-950">P (bar)</th>
+                <th class="py-2 px-2 text-right font-bold">Ref P</th>
+                <th class="py-2 px-2 text-right font-bold bg-rose-50/70 text-rose-950">T (&deg;C)</th>
+                <th class="py-2 px-2 text-right font-bold">Ref T</th>
+                <th class="py-2 px-2 text-right font-bold bg-violet-50/70 text-violet-950">PR</th>
+                <th class="py-2 px-2 text-right font-bold">&eta;<sub>is</sub></th>
+                <th class="py-2 px-2 text-right font-bold">Flow &Phi;</th>
+                <th class="py-2 px-2 text-right font-bold">h (kJ/kg)</th>
+                <th class="py-2 px-2 text-right font-bold">s (kJ/kgK)</th>
+                <th class="py-2 px-2 text-right font-bold bg-teal-50/70 text-teal-950">Mass</th>
+                <th class="py-2 px-2 text-right font-bold bg-emerald-50/70 text-emerald-950">Work (MW)</th>
+                <th class="py-2 px-2 text-right font-bold">Share</th>
+              </tr>
+            </thead>
+            <tbody id="stageTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden no-print">
+          <div class="px-3 py-2 border-b border-slate-200/80 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Live LaTeX <code>booktabs</code> 6-Stage + Diffuser Table</span>
+            <button id="btnToggleLatexPreview" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Show Preview</button>
+          </div>
+          <pre id="latexPreview" class="hidden p-3 text-[10.5px] font-mono text-slate-800 bg-white overflow-x-auto max-h-[260px] leading-relaxed select-all"></pre>
+        </div>
+      </div>
+
+      <!-- Editable Takeaway -->
+      <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
+        <div class="flex items-center justify-between gap-2 mb-1 no-print">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Editable Takeaway <span class="font-normal normal-case text-slate-400">(included in export only when Journal-Clean is OFF)</span></span>
+          <button id="btnResetTakeaway" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset</button>
+        </div>
+        <textarea id="takeawayInput" rows="2" class="takeaway-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
+    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700"><span id="toastText">Done</span></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      const UI = window.ALLAM_UI, CH = window.ALLAM_CHARTS;
+      CH.registerPlugins();
+
+      const STATIONS = ['S1 In', 'S2 In', 'S3 In', 'S4 In', 'S5 In', 'S6 In', 'S6 Exit', 'Diffuser Exit'];
+      const STAGE_LABELS = ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5', 'Stage 6'];
+      const PT_STYLES = ['circle', 'rectRot', 'triangle', 'rect', 'circle', 'rectRot', 'triangle', 'rect', 'circle', 'rectRot', 'triangle'];
+
+      let SUITE = UI.getSuiteData() || window.ALLAM_SUITE;
+      let PHASES = [], REF = null, FLOW_COEFFS = [];
+
+      function buildStageModel(sd) {
+        SUITE = sd || window.ALLAM_SUITE;
+        FLOW_COEFFS = (SUITE.constants && SUITE.constants.FLOW_COEFFS) || [0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221];
+        const rp = SUITE.refProfile || window.ALLAM_SUITE.refProfile;
+        // Place null at index 6 (S6 Exit) and HBD diffuser exit at index 7 (Diffuser Exit)
+        REF = { short: rp.short, p: [...rp.p.slice(0, 6), null, rp.p[6]], t: [...rp.t.slice(0, 6), null, rp.t[6]], pr: rp.pr };
+
+        PHASES = SUITE.phases.map(d => {
+          const ts = d.turbineStages;
+          const s6 = ts[5];
+          const sExit = Number((s6.sin + (s6.houtAct - s6.houtIs) / (s6.tout + 273.15)).toFixed(4));
+          return {
+            key: `p${d.p}`, p: d.p, short: d.p === 10 ? 'P10 (Ref)' : (d.p === 9 ? 'P9 (Dec)' : (d.p === 1 ? 'P1 (FSNL)' : `P${d.p} (${d.cond})`)),
+            label: `P${d.p} · ${d.mode} (${d.cond})`,
+            inletFlow: ts[0].mass, coolFlow: d.coolFlow, exhFlow: d.exhFlow, eta: ts[0].eta,
+            P: [...ts.map(s => s.pin), d.s6OutP, d.pexh],
+            T: [...ts.map(s => s.tin), d.s6OutT, d.texh],
+            PR: ts.map(s => s.pr),
+            W: ts.map(s => s.work),
+            wTotal: d.turbMechMW,
+            H: [...ts.map(s => s.hin), s6.houtAct],
+            S: [...ts.map(s => s.sin), sExit],
+            His: [...ts.map(s => s.hin), s6.houtIs],
+            stages: ts,
+            recupH: d.recup ? d.recup.hHotIn : null
+          };
+        });
+      }
+      buildStageModel(SUITE);
+
+      const SHOW_HIDE_SCHEMA = {
+        S1A: { series: [{ key: 'ref', label: 'Literature Reference Points', def: true }, { key: 'model', label: 'Selected Phase Curves', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'refLines', label: '80 bar & 73.8 bar Crit Lines', def: true }, { key: 'callouts', label: 'Draggable Callouts', def: true }] },
+        S1B: { series: [{ key: 'ref', label: 'Literature Reference Points', def: true }, { key: 'model', label: 'Selected Phase Curves', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'refLines', label: '1,150 °C TIT Ceiling', def: true }, { key: 'callouts', label: 'Draggable Callouts', def: true }] },
+        S2A: { series: [{ key: 'ref', label: 'Reference Curve-Fit PR', def: true }, { key: 'model', label: 'Selected Phase PR Curves', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'callouts', label: 'Draggable Callouts', def: true }] },
+        S2B: { series: [{ key: 'st1', label: 'Stage 1 (Φ=0.002617)', def: true }, { key: 'st2', label: 'Stage 2 (Φ=0.002681)', def: true }, { key: 'st3', label: 'Stage 3 (Φ=0.003750)', def: true }, { key: 'st4', label: 'Stage 4 (Φ=0.005398)', def: true }, { key: 'st5', label: 'Stage 5 (Φ=0.007959)', def: true }, { key: 'st6', label: 'Stage 6 (Φ=0.011221)', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'regimeStrip', label: 'Backpressure Split Guide', def: true }, { key: 'callouts', label: 'Draggable Callouts', def: true }] },
+        S3A: { series: [{ key: 'actual', label: 'Actual Expansion Paths (S1→S6 Exit)', def: true }, { key: 'isen', label: 'Isentropic Drop (Active Phase)', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }] },
+        S3B: { series: [{ key: 'actual', label: 'T–s Expansion Paths (S1→S6 Exit)', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }] }
+      };
+
+      const DEFAULT_TAKEAWAYS = {
+        tab1: 'Separating Stage 6 Exit from Diffuser Exit reveals the pressure and temperature recovery entering the recuperator (at P10: 27.99 → 31.21 bar and 757.7 → 775.0 °C). Across Stages 1–6, P10 matches the literature temperature profile within ≤0.02% while crossing the 73.8 bar critical point between Stages 4 and 5.',
+        tab2: 'Exact choked flow coefficients (Φ = 0.002617 → 0.011221) keep Stage 1 PR stable across P1–P10 (1.193 → 1.245, −4.2%) while rear Stage 6 absorbs the full off-design backpressure swing—falling from 134.5 MW (PR 1.725) at P10 to 48.8 MW at P6, 0.23 MW at FSNL (P1), and 0.00 MW at P0 (η_is = 0).',
+        tab3: 'On the Mollier (h–s) diagram, zero-fuel motoring (P0, η_is = 0) traces a flat isenthalpic path at h = 666.9 kJ/kg with slight entropy rise, whereas fired regimes (η_is = 0.92) drop steeply in enthalpy—extracting 510 kJ/kg across the 6 stages at P10 (1,811 → 1,301 kJ/kg).'
+      };
+
+      const DEFAULT_CALLOUTS = [
+        { id: 'cS1A-1', chartKey: 'S1A', stationIdx: 4, phaseP: 10, title: 'Supercritical Exit (S4→S5)', detail: 'Crosses 80 bar & 73.8 bar P_crit', accent: '#0284c7', x: 0.42, y: 0.14 },
+        { id: 'cS1A-2', chartKey: 'S1A', stationIdx: 7, phaseP: 10, title: 'Diffuser Recovery (+3.2 bar)', detail: 'S6 Exit 28.0 → Diffuser 31.2 bar', accent: '#7c3aed', x: 0.56, y: 0.42 },
+        { id: 'cS1B-1', chartKey: 'S1B', stationIdx: 2, phaseP: 10, title: 'Exact Ref. Lock (≤ 0.02%)', detail: 'S1–S6 match lit. within 0.14 °C', accent: '#0f172a', x: 0.36, y: 0.14 },
+        { id: 'cS1B-2', chartKey: 'S1B', stationIdx: 7, phaseP: 9,  title: 'P9 vs. P10 Diffuser Exit', detail: '808.7 (P9) vs. 775.0 °C (P10)', accent: '#d97706', x: 0.48, y: 0.46 },
+        { id: 'cS2A-1', chartKey: 'S2A', stationIdx: 5, phaseP: 10, title: 'Rear-Loaded @ P10', detail: 'Stage 6 PR = 1.725 (134.5 MW)', accent: '#0284c7', x: 0.46, y: 0.12 },
+        { id: 'cS2A-2', chartKey: 'S2A', stationIdx: 5, phaseP: 1,  title: 'Stage 6 Unloading (−39%)', detail: '1.725 (P10) → 1.050 (FSNL)', accent: '#e11d48', x: 0.42, y: 0.72 },
+        { id: 'cS2B-1', chartKey: 'S2B', phaseIdx: 10,  stageIdx: 5, title: 'P6→P10 Rear PR Surge', detail: 'Pexh step-down loads Stage 6', accent: '#e11d48', x: 0.14, y: 0.14 },
+        { id: 'cS2B-2', chartKey: 'S2B', phaseIdx: 5,   stageIdx: 0, title: 'Stage 1 Choked Flat', detail: 'PR1 = 1.193→1.245 across P1–P10', accent: '#1e3a8a', x: 0.16, y: 0.72 }
+      ];
+
+      const state = {
+        activeTab: 'tab1', tab1Layout: 'split', tab2Layout: 'split', tab3Layout: 'split', s2bMode: 'phases',
+        activePhases: new Set([0, 1, 6, 9, 10]), inspectP: 10, latexPreviewOpen: false,
+        theme: 'web', labelMode: 'milestones', showCallouts: true, journalClean: true, exportPreset: 'thesis-4x3',
+        vivaMode: false, telemetryCollapsed: false, openDropdown: null,
+        vis: UI.buildDefaultVisibility(SHOW_HIDE_SCHEMA),
+        takeaways: { ...DEFAULT_TAKEAWAYS }, callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })), nextCalloutId: 100
+      };
+
+      const charts = { S1A: null, S1B: null, S2A: null, S2B: null, S3A: null, S3B: null };
+      const getTheme = () => UI.getTheme(state.theme);
+      const getOrderedActive = () => PHASES.filter(ps => state.activePhases.has(ps.p)).sort((a, b) => b.p - a.p);
+
+      function isCalloutVisible(c) {
+        if (!state.showCallouts || !state.vis[c.chartKey].elements.callouts) return false;
+        if (c.chartKey === 'S2B' && state.s2bMode !== 'phases') return false;
+        if (c.phaseP !== undefined && !state.activePhases.has(c.phaseP)) return false;
+        if (c.chartKey === 'S2B' && c.stageIdx !== undefined && !state.vis.S2B.series[`st${c.stageIdx + 1}`]) return false;
+        return true;
+      }
+
+      // =========================================================================
+      // CHART CONFIG BUILDERS (S1A, S1B, S2A, S2B, S3A, S3B)
+      // =========================================================================
+      function buildCascadeConfig(which, sf = 1, isExport = false) {
+        const isP = which === 'S1A', th = getTheme(), fb = th.fontBump, cv = state.vis[which], datasets = [];
+        if (cv.series.ref) datasets.push({ _key: 'ref', label: REF.short, data: isP ? REF.p : REF.t, spanGaps: true, borderColor: th.phaseCols.ref, backgroundColor: th.phaseCols.ref, borderWidth: 1.6 * sf, borderDash: [4 * sf, 3 * sf], tension: 0.12, pointStyle: 'crossRot', pointRadius: (th.ptR + 1.5) * sf, pointBorderColor: th.phaseCols.ref, pointBorderWidth: 2 * sf, pointBackgroundColor: '#fff' });
+        if (cv.series.model) getOrderedActive().forEach((ps, i) => {
+          const col = th.phaseCols[ps.key], isP10 = ps.p === 10;
+          datasets.push({
+            _key: ps.key, _phaseP: ps.p, _isPrimaryLabel: isP10, label: ps.short, data: isP ? ps.P : ps.T, spanGaps: true,
+            borderColor: col, backgroundColor: col, borderWidth: (isP10 ? th.lineW + 0.5 : th.lineW - 0.3) * sf,
+            borderDash: ps.p === 9 ? [6 * sf, 3 * sf] : (ps.p === 0 ? [2 * sf, 2 * sf] : undefined), tension: 0.12,
+            pointStyle: PT_STYLES[i % PT_STYLES.length], pointRadius: (isP10 ? th.ptR + 0.5 : th.ptR - 0.3) * sf,
+            pointBackgroundColor: isP10 ? col : '#fff', pointBorderColor: col, pointBorderWidth: 1.9 * sf,
+            yLabelCfg: { color: col, format: v => `${Math.round(v)}`, offsetY: -12 }
+          });
+        });
+        return {
+          type: 'line', data: { labels: STATIONS, datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false, animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false },
+            onClick: isExport ? undefined : (e, els) => { if (els && els.length && datasets[els[0].datasetIndex]._phaseP !== undefined) setInspectPhase(datasets[els[0].datasetIndex]._phaseP, true); },
+            plugins: {
+              legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 9 * sf, color: '#0f172a', font: { size: 9.6 * sf * fb, weight: '500' } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `Station: ${STATIONS[it[0].dataIndex]}`, label: it => ` ${it.dataset.label}: ${Number(it.raw).toFixed(1)} ${isP ? 'bar' : '°C'}` } },
+              phaseDecor: { enabled: true, scaleFactor: sf, theme: th, isExport, vDividers: [{ idxL: 6, idxR: 7, color: th.violet, label: 'Diffuser', shadeRight: 'rgba(124, 58, 237, 0.06)' }], hRefs: cv.elements.refLines ? (isP ? [{ value: 80, color: th.spine, label: '80.0 bar Pump Suction', align: 'left', below: false }, { value: 73.8, color: th.sky, label: '73.8 bar CO₂ Critical P', align: 'left', below: true, dash: [3, 3] }] : [{ value: 1150, color: th.red, label: '1,150 °C TIT Ceiling', align: 'right', below: false }]) : [] },
+              smartLabels: { enabled: true, labelMode: state.labelMode, primaryOnlyOnMilestones: true, scaleFactor: sf, theme: th }
+            },
+            scales: {
+              x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 9.6 * sf * fb, weight: '600' }, color: '#0f172a' } },
+              y: { display: datasets.length > 0, min: 0, max: isP ? 330 : 1300, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: isP ? 'Stage Pressure (bar)' : 'Stage Temperature (°C)', font: { size: 10.5 * sf * fb, weight: '700' }, color: isP ? th.navy : th.red }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: isP ? 55 : 200, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toLocaleString() } }
+            }
+          }
+        };
+      }
+
+      function buildS2AConfig(sf = 1, isExport = false) {
+        const th = getTheme(), fb = th.fontBump, cv = state.vis.S2A, datasets = [];
+        if (cv.series.ref) datasets.push({ _key: 'ref', label: 'Ref. Curve Fit', data: REF.pr, borderColor: th.phaseCols.ref, backgroundColor: th.phaseCols.ref, borderWidth: 1.6 * sf, borderDash: [4 * sf, 3 * sf], tension: 0.14, pointStyle: 'crossRot', pointRadius: (th.ptR + 1.5) * sf, pointBorderColor: th.phaseCols.ref, pointBorderWidth: 2 * sf, pointBackgroundColor: '#fff' });
+        if (cv.series.model) getOrderedActive().forEach((ps, i) => {
+          const col = th.phaseCols[ps.key], isP10 = ps.p === 10;
+          datasets.push({ _key: ps.key, _phaseP: ps.p, _isPrimaryLabel: isP10, label: ps.short, data: ps.PR, borderColor: col, backgroundColor: col, borderWidth: (isP10 ? th.lineW + 0.5 : th.lineW - 0.3) * sf, borderDash: ps.p === 9 ? [6 * sf, 3 * sf] : undefined, tension: 0.14, pointStyle: PT_STYLES[i % PT_STYLES.length], pointRadius: (isP10 ? th.ptR + 0.5 : th.ptR - 0.3) * sf, pointBackgroundColor: isP10 ? col : '#fff', pointBorderColor: col, pointBorderWidth: 1.9 * sf, yLabelCfg: { color: col, format: v => v.toFixed(2), offsetY: -12 } });
+        });
+        return {
+          type: 'line', data: { labels: STAGE_LABELS, datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false, animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false },
+            onClick: isExport ? undefined : (e, els) => { if (els && els.length && datasets[els[0].datasetIndex]._phaseP !== undefined) setInspectPhase(datasets[els[0].datasetIndex]._phaseP, true); },
+            plugins: {
+              legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 9 * sf, color: '#0f172a', font: { size: 9.6 * sf * fb, weight: '500' } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `${STAGE_LABELS[it[0].dataIndex]} (Φ = ${FLOW_COEFFS[it[0].dataIndex].toFixed(6)})`, label: it => ` ${it.dataset.label}: PR = ${Number(it.raw).toFixed(4)}` } },
+              phaseDecor: { enabled: true, scaleFactor: sf, theme: th, isExport },
+              smartLabels: { enabled: true, labelMode: state.labelMode, primaryOnlyOnMilestones: true, scaleFactor: sf, theme: th }
+            },
+            scales: {
+              x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10 * sf * fb, weight: '600' }, color: '#0f172a' } },
+              y: { display: datasets.length > 0, min: 1.0, max: 1.85, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Stage Pressure Ratio (PR)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 0.15, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toFixed(2) } }
+            }
+          }
+        };
+      }
+
+      function buildS2BConfig(sf = 1, isExport = false) {
+        const th = getTheme(), fb = th.fontBump, cv = state.vis.S2B;
+        if (state.s2bMode === 'work') {
+          const datasets = getOrderedActive().map((ps, i) => {
+            const col = th.phaseCols[ps.key], isP10 = ps.p === 10;
+            return { _phaseP: ps.p, _isPrimaryLabel: isP10, label: `${ps.short} (${ps.wTotal.toFixed(0)} MW)`, data: ps.W, borderColor: col, backgroundColor: col, borderWidth: (isP10 ? th.lineW + 0.5 : th.lineW - 0.2) * sf, borderDash: ps.p === 9 ? [6 * sf, 3 * sf] : undefined, tension: 0.14, pointStyle: PT_STYLES[i % PT_STYLES.length], pointRadius: (isP10 ? th.ptR + 0.5 : th.ptR - 0.3) * sf, pointBackgroundColor: isP10 ? col : '#fff', pointBorderColor: col, pointBorderWidth: 1.9 * sf, yLabelCfg: { color: col, format: v => v.toFixed(1), offsetY: -12 } };
+          });
+          return {
+            type: 'line', data: { labels: STAGE_LABELS, datasets },
+            options: {
+              responsive: !isExport, maintainAspectRatio: false, animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+              interaction: { mode: 'index', intersect: false },
+              onClick: isExport ? undefined : (e, els) => { if (els && els.length) setInspectPhase(datasets[els[0].datasetIndex]._phaseP, true); },
+              plugins: { legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 9 * sf, color: '#0f172a', font: { size: 9.4 * sf * fb, weight: '500' } } }, tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { label: it => { const ps = PHASES[datasets[it.datasetIndex]._phaseP], w = Number(it.raw); return ` ${ps.short}: ${w.toFixed(2)} MW${ps.wTotal > 1 ? ` (${((w / ps.wTotal) * 100).toFixed(1)}%)` : ''}`; } } }, phaseDecor: { enabled: true, scaleFactor: sf, theme: th, isExport }, smartLabels: { enabled: true, labelMode: state.labelMode, primaryOnlyOnMilestones: true, scaleFactor: sf, theme: th } },
+              scales: { x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10 * sf * fb, weight: '600' }, color: '#0f172a' } }, y: { display: datasets.length > 0, min: -10, max: 155, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Stage Shaft Work (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 25, color: '#0f172a', font: { size: 9.8 * sf * fb } } } }
+            }
+          };
+        }
+        if (state.s2bMode === 'stodola') {
+          const p10 = PHASES[10];
+          return {
+            type: 'bar',
+            data: { labels: STAGE_LABELS, datasets: [
+              { type: 'line', label: 'Exact Flow Coeff. Φ (Right)', data: FLOW_COEFFS, yAxisID: 'y1', order: 0, _isPrimaryLabel: true, borderColor: th.teal, backgroundColor: th.teal, borderWidth: th.lineW * sf, borderDash: [5 * sf, 3 * sf], tension: 0.14, pointStyle: 'rectRot', pointRadius: (th.ptR + 0.6) * sf, pointBackgroundColor: '#fff', pointBorderColor: th.teal, pointBorderWidth: 2 * sf, yLabelCfg: { color: th.teal, format: v => v.toFixed(4), offsetY: -13 } },
+              { type: 'bar', label: 'Design Model PR (P10)', data: p10.PR, yAxisID: 'y', order: 1, _isPrimaryLabel: true, backgroundColor: th.p10, borderRadius: 3 * sf, barPercentage: 0.84, categoryPercentage: 0.72, yLabelCfg: { color: th.p10, format: v => v.toFixed(2), offsetY: -12 } },
+              { type: 'bar', label: 'Reference Curve-Fit PR', data: REF.pr, yAxisID: 'y', order: 2, backgroundColor: '#94a3b8', borderRadius: 3 * sf, barPercentage: 0.84, categoryPercentage: 0.72, yLabelCfg: { color: '#475569', format: v => v.toFixed(2), offsetY: -12 } }
+            ] },
+            options: {
+              responsive: !isExport, maintainAspectRatio: false, animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+              interaction: { mode: 'index', intersect: false },
+              plugins: { legend: { display: cv.elements.legend, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } }, tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase }, phaseDecor: { enabled: true, scaleFactor: sf, theme: th, isExport }, smartLabels: { enabled: true, labelMode: state.labelMode, primaryOnlyOnMilestones: true, scaleFactor: sf, theme: th } },
+              scales: {
+                x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10 * sf * fb, weight: '600' }, color: '#0f172a' } },
+                y: { position: 'left', min: 0.90, max: 1.80, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Design Stage PR', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 0.15, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toFixed(2) } },
+                y1: { position: 'right', min: 0, max: 0.012, border: { display: true, color: th.teal, width: 1.2 * sf }, title: { display: true, text: 'Stage Flow Coefficient Φ', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.teal }, grid: { drawOnChartArea: false }, ticks: { stepSize: 0.002, color: th.teal, font: { size: 9.6 * sf * fb }, callback: v => Number(v).toFixed(3) } }
+              }
+            }
+          };
+        }
+
+        const datasets = [];
+        for (let s = 0; s < 6; s++) {
+          if (!cv.series[`st${s + 1}`]) continue;
+          const col = th.stageCols[s], isEx = s === 0 || s === 5;
+          datasets.push({ _stageIdx: s, _isPrimaryLabel: isEx, label: `Stage ${s + 1} (Φ=${FLOW_COEFFS[s].toFixed(4)})`, data: PHASES.map(ps => ps.PR[s]), borderColor: col, backgroundColor: col, borderWidth: (isEx ? th.lineW + 0.4 : th.lineW - 0.3) * sf, borderDash: s === 5 ? [6 * sf, 3 * sf] : undefined, tension: 0.14, pointStyle: PT_STYLES[s], pointRadius: (isEx ? th.ptR + 0.4 : th.ptR - 0.4) * sf, pointBackgroundColor: isEx ? col : '#fff', pointBorderColor: col, pointBorderWidth: 1.8 * sf, yLabelCfg: { color: col, format: v => v.toFixed(2), skipFn: (v, i, isM) => isM && ![1, 5, 10].includes(i), offsetY: s === 0 ? 13 : -12 } });
+        }
+        return {
+          type: 'line', data: { labels: PHASES.map(ps => `P${ps.p}`), datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false, animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false },
+            onClick: isExport ? undefined : (e, els) => { if (els && els.length) setInspectPhase(els[0].index, true); },
+            plugins: {
+              legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 9 * sf, color: '#0f172a', font: { size: 9.2 * sf * fb, weight: '500' } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => PHASES[it[0].dataIndex].label, label: it => ` ${it.dataset.label}: PR = ${Number(it.raw).toFixed(4)}` } },
+              phaseDecor: { enabled: true, scaleFactor: sf, theme: th, isExport, vDividers: cv.elements.regimeStrip ? [{ idxL: 5, idxR: 6, color: th.teal, label: 'Pexh Step-Down →', shadeRight: 'rgba(14, 165, 233, 0.08)' }, { idxL: 9, idxR: 10, color: th.divider, label: 'ASU' }] : [] },
+              smartLabels: { enabled: true, labelMode: state.labelMode, primaryOnlyOnMilestones: true, scaleFactor: sf, theme: th }
+            },
+            scales: {
+              x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10 * sf * fb, weight: '600' }, color: '#0f172a' } },
+              y: { display: datasets.length > 0, min: 1.0, max: 1.85, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Stage Pressure Ratio (PR)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 0.15, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toFixed(2) } }
+            }
+          }
+        };
+      }
+
+      // NEW S3A (Mollier h-s) & S3B (T-s) Stage Expansion Scatter Diagrams
+      function buildThermoDiagram(which, sf = 1, isExport = false) {
+        const isHS = which === 'S3A', th = getTheme(), fb = th.fontBump, cv = state.vis[which], datasets = [];
+        const stTags = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'Exh'];
+        if (cv.series.actual) getOrderedActive().forEach((ps, i) => {
+          const col = th.phaseCols[ps.key], isP10 = ps.p === 10, isP0 = ps.p === 0;
+          datasets.push({
+            _phaseP: ps.p, _isTrajectory: true, _noPointLabels: state.labelMode === 'milestones' && !isP10 && !isP0, _labelColor: col,
+            label: `${ps.short}${isP0 ? ' (η=0)' : ''}`,
+            data: ps.S.map((sVal, idx) => ({ x: sVal, y: isHS ? ps.H[idx] : ps.T[idx], lbl: (idx === 0 || idx === 6) ? `${isP0 ? 'P0 ' : ''}${stTags[idx]}` : (state.labelMode === 'all' ? stTags[idx] : ''), stIdx: idx })),
+            showLine: true, borderColor: col, backgroundColor: col, borderWidth: (isP10 ? th.lineW + 0.5 : th.lineW - 0.2) * sf,
+            borderDash: ps.p === 9 ? [6 * sf, 3 * sf] : (isP0 ? [3 * sf, 2 * sf] : undefined), tension: 0,
+            pointStyle: PT_STYLES[i % PT_STYLES.length], pointRadius: (isP10 ? th.ptR + 0.3 : th.ptR - 0.5) * sf,
+            pointBackgroundColor: isP10 ? col : '#fff', pointBorderColor: col, pointBorderWidth: 1.8 * sf
+          });
+        });
+        if (isHS && cv.series.isen) {
+          const ps = PHASES[state.inspectP] || PHASES[10];
+          datasets.push({
+            _isTrajectory: false, _noPointLabels: true,
+            label: `P${ps.p} Isentropic Drop (s = const)`,
+            data: [{ x: ps.S[0], y: ps.H[0] }, { x: ps.S[0], y: ps.His[6] }],
+            showLine: true, borderColor: th.slate, backgroundColor: th.slate, borderWidth: 1.7 * sf, borderDash: [4 * sf, 3 * sf], pointRadius: 3.5 * sf, pointStyle: 'crossRot'
+          });
+        }
+        return {
+          type: 'scatter', data: { datasets },
+          options: {
+            responsive: !isExport, maintainAspectRatio: false, animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
+            onClick: isExport ? undefined : (e, els) => { if (els && els.length && datasets[els[0].datasetIndex]._phaseP !== undefined) setInspectPhase(datasets[els[0].datasetIndex]._phaseP, true); },
+            plugins: {
+              legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 9 * sf, color: '#0f172a', font: { size: 9.4 * sf * fb, weight: '500' } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `${it[0].dataset.label} · ${STATIONS[it[0].raw.stIdx ?? 0]}`, label: it => ` s = ${Number(it.parsed.x).toFixed(4)} kJ/kg·K · ${isHS ? 'h = ' + Number(it.parsed.y).toFixed(1) + ' kJ/kg' : 'T = ' + Number(it.parsed.y).toFixed(1) + ' °C'}` } },
+              scatterDecor: { enabled: true, labelMode: state.labelMode, showArrows: false, scaleFactor: sf, theme: th, isExport }
+            },
+            scales: {
+              x: { type: 'linear', min: 1.85, max: 3.50, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Specific Entropy s (kJ/kg·K)', font: { size: 10.4 * sf * fb, weight: '700' }, color: th.navy }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 0.25, color: '#0f172a', font: { size: 9.6 * sf * fb }, callback: v => Number(v).toFixed(2) } },
+              y: { display: datasets.length > 0, min: isHS ? 450 : 0, max: isHS ? 1900 : 1250, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: isHS ? 'Specific Enthalpy h (kJ/kg)' : 'Temperature T (°C)', font: { size: 10.4 * sf * fb, weight: '700' }, color: isHS ? th.indigo : th.red }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: isHS ? 200 : 200, color: '#0f172a', font: { size: 9.6 * sf * fb } } }
+            }
+          }
+        };
+      }
+
+      const BUILDERS = { S1A: (sf, ex) => buildCascadeConfig('S1A', sf, ex), S1B: (sf, ex) => buildCascadeConfig('S1B', sf, ex), S2A: buildS2AConfig, S2B: buildS2BConfig, S3A: (sf, ex) => buildThermoDiagram('S3A', sf, ex), S3B: (sf, ex) => buildThermoDiagram('S3B', sf, ex) };
+
+      function getCalloutAnchor(c, chart) {
+        if (!chart || !chart.scales || !chart.scales.x || !chart.scales.y) return null;
+        if (c.chartKey === 'S2B' && state.s2bMode === 'phases') {
+          const ps = PHASES[c.phaseIdx]; if (!ps) return null;
+          return { x: chart.scales.x.getPixelForValue(c.phaseIdx), y: chart.scales.y.getPixelForValue(ps.PR[c.stageIdx]) };
+        }
+        const ps = PHASES[c.phaseP]; if (!ps) return null;
+        const arr = c.chartKey === 'S1A' ? ps.P : (c.chartKey === 'S1B' ? ps.T : ps.PR);
+        const idx = Math.min(c.stationIdx, arr.length - 1);
+        return { x: chart.scales.x.getPixelForValue(idx), y: chart.scales.y.getPixelForValue(arr[idx]) };
+      }
+
+      function renderActiveCallouts() {
+        const keys = state.activeTab === 'tab1' ? ['S1A', 'S1B'] : (state.activeTab === 'tab2' ? ['S2A', 'S2B'] : []);
+        keys.forEach(k => {
+          if (charts[k]) CH.renderStageCallouts(k, { chart: charts[k], callouts: state.callouts, isVisible: isCalloutVisible, getAnchor: getCalloutAnchor, onDelete: id => { state.callouts = state.callouts.filter(c => c.id !== id); renderActiveCallouts(); } });
+        });
+      }
+
+      function rebuildCharts() {
+        Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+        if (state.activeTab === 'tab1') {
+          if (state.tab1Layout !== 's1b') charts.S1A = new Chart(document.getElementById('canvas-S1A'), buildCascadeConfig('S1A', 1, false));
+          if (state.tab1Layout !== 's1a') charts.S1B = new Chart(document.getElementById('canvas-S1B'), buildCascadeConfig('S1B', 1, false));
+        } else if (state.activeTab === 'tab2') {
+          if (state.tab2Layout !== 's2b') charts.S2A = new Chart(document.getElementById('canvas-S2A'), buildS2AConfig(1, false));
+          if (state.tab2Layout !== 's2a') charts.S2B = new Chart(document.getElementById('canvas-S2B'), buildS2BConfig(1, false));
+        } else if (state.activeTab === 'tab3') {
+          if (state.tab3Layout !== 's3b') charts.S3A = new Chart(document.getElementById('canvas-S3A'), buildThermoDiagram('S3A', 1, false));
+          if (state.tab3Layout !== 's3a') charts.S3B = new Chart(document.getElementById('canvas-S3B'), buildThermoDiagram('S3B', 1, false));
+        }
+        requestAnimationFrame(renderActiveCallouts);
+      }
+
+      // =========================================================================
+      // OVERLAY BAR, TELEMETRY, STAGE TABLE & LATEX
+      // =========================================================================
+      function renderOverlayBar() {
+        const th = getTheme();
+        document.getElementById('phaseOverlayBar').innerHTML = PHASES.map(ps => {
+          const on = state.activePhases.has(ps.p), col = th.phaseCols[ps.key];
+          return `<button type="button" data-ovp="${ps.p}" class="ov-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border cursor-pointer transition ${on ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}"><span class="w-2 h-2 rounded-full shrink-0" style="background:${col}"></span><span>P${ps.p}${ps.p === 10 ? ' Ref' : (ps.p === 9 ? ' Dec' : '')}</span></button>`;
+        }).join('');
+        document.querySelectorAll('.ov-pill').forEach(b => b.addEventListener('click', () => {
+          const p = Number(b.dataset.ovp);
+          if (state.activePhases.has(p) && state.activePhases.size > 1) state.activePhases.delete(p); else state.activePhases.add(p);
+          setInspectPhase(p, true); renderOverlayBar(); if (state.activeTab !== 'tab4') rebuildCharts();
+        }));
+      }
+
+      function setInspectPhase(p, notify = false) {
+        if (p === null || p === undefined) return;
+        state.inspectP = p;
+        const sel = document.getElementById('selectTablePhase'); if (sel) sel.value = String(p);
+        if (notify) UI.notifyParentPhase(p);
+        renderTelemetry(); renderStageTable();
+        if (state.activeTab === 'tab3') rebuildCharts();
+      }
+
+      function renderKPIsTab2() {
+        const p1 = PHASES[1], p10 = PHASES[10];
+        document.getElementById('kpiRowTab2').innerHTML = `
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Front Stage 1 Choking</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">PR<sub>1</sub>: ${p10.PR[0].toFixed(3)} &rarr; ${p1.PR[0].toFixed(3)}</div><div class="text-[10.5px] text-indigo-900/80 mt-0.5">Locked &Phi;<sub>1</sub> = ${FLOW_COEFFS[0].toFixed(6)} (&minus;4.2% across P1–P10)</div></div>
+          <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-rose-800">Rear Stage 6 Off-Design</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">PR<sub>6</sub>: ${p10.PR[5].toFixed(3)} &rarr; ${p1.PR[5].toFixed(3)}</div><div class="text-[10.5px] text-rose-900/80 mt-0.5">61.2–63.2 bar backpressure unloads Stage 6 (&minus;39.2%)</div></div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">P0 Zero-Fuel Motoring</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">&eta;<sub>is</sub> = 0.00 &middot; W<sub>st</sub> = 0.00 MW</div><div class="text-[10.5px] text-emerald-900/80 mt-0.5">Isenthalpic h = 666.9 kJ/kg (P1–P10: &eta;<sub>is</sub> = 0.92)</div></div>
+          <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-sky-800">P10 6-Stage Shaft Work</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">&Sigma;W = ${p10.wTotal.toFixed(1)} MW (S6: ${p10.W[5].toFixed(1)})</div><div class="text-[10.5px] text-sky-900/80 mt-0.5">Stage 6 delivers ${((p10.W[5] / p10.wTotal) * 100).toFixed(1)}% of total shaft work</div></div>
+        `;
+      }
+
+      function renderTelemetry() {
+        const ps = PHASES[state.inspectP] || PHASES[10];
+        document.getElementById('telemetryBadge').textContent = ps.label;
+        document.getElementById('telemetryNote').textContent = `Inlet ${ps.inletFlow.toFixed(1)} + ${ps.coolFlow.toFixed(1)} kg/s coolant → Exhaust ${ps.exhFlow.toFixed(1)} kg/s`;
+        document.getElementById('etaPill').innerHTML = `6 Cooled Stages &middot; &eta;<sub>is</sub> = ${ps.eta.toFixed(2)} &middot; &Sigma;W = ${ps.wTotal.toFixed(2)} MW`;
+        document.getElementById('telemetryGrid').innerHTML = STATIONS.map((st, idx) => {
+          const isS6Ex = idx === 6, isDiff = idx === 7;
+          const pr = idx < 6 ? ps.PR[idx] : null, w = idx < 6 ? ps.W[idx] : ps.wTotal;
+          return `<div class="rounded-lg border ${isDiff ? 'border-violet-200 bg-violet-50/60' : (isS6Ex ? 'border-sky-200 bg-sky-50/60' : 'border-slate-200/80 bg-slate-50/70')} px-2 py-1.5">
+            <div class="text-[10px] font-sans font-bold uppercase text-slate-500">${st}</div>
+            <div class="text-xs font-bold text-blue-900 mt-0.5">${ps.P[idx].toFixed(1)} bar</div>
+            <div class="text-[10.5px] font-semibold text-rose-700">${ps.T[idx].toFixed(1)} &deg;C</div>
+            <div class="text-[10px] font-sans text-slate-600 truncate">${pr !== null ? `PR ${pr.toFixed(2)} · ${w.toFixed(1)} MW` : (isS6Ex ? `h ${ps.H[6].toFixed(0)} kJ/kg` : `ΣW: ${w.toFixed(1)} MW`)}</div>
+          </div>`;
+        }).join('');
+      }
+
+      function renderStageTable() {
+        const ps = PHASES[state.inspectP] || PHASES[10];
+        document.getElementById('stageTbody').innerHTML = STATIONS.map((st, idx) => {
+          const isS6Ex = idx === 6, isDiff = idx === 7, stObj = idx < 6 ? ps.stages[idx] : null;
+          const mP = ps.P[idx], rP = REF.p[idx], mT = ps.T[idx], rT = REF.t[idx];
+          const mPR = stObj ? stObj.pr : null, rPR = idx < 6 ? REF.pr[idx] : null, phi = idx < 6 ? FLOW_COEFFS[idx] : null;
+          const hVal = idx <= 6 ? ps.H[idx] : ps.recupH, sVal = idx <= 6 ? ps.S[idx] : null;
+          const mass = stObj ? stObj.mass : ps.exhFlow, wk = stObj ? stObj.work : (isDiff ? ps.wTotal : null);
+          const share = (stObj && ps.wTotal > 1) ? `${((wk / ps.wTotal) * 100).toFixed(1)}%` : (isDiff && ps.wTotal > 1 ? '100.0%' : '—');
+          return `<tr class="${isDiff ? 'bg-violet-50/70 font-semibold' : (isS6Ex ? 'bg-sky-50/70 font-semibold' : 'hover:bg-slate-50')}">
+            <td class="py-1.5 px-2.5 font-sans font-bold text-slate-900 whitespace-nowrap">${idx < 6 ? `Stage ${idx + 1} In` : (isS6Ex ? 'Stage 6 Exit (Pre-Diffuser)' : 'Diffuser Exit (Recup. In)')}</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-blue-900">${mP.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-right text-slate-500">${rP !== null ? rP.toFixed(1) : '—'}</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-rose-800">${mT.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-right text-slate-500">${rT !== null ? rT.toFixed(1) : '—'}</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-violet-900">${mPR !== null ? mPR.toFixed(4) : '—'}</td>
+            <td class="py-1.5 px-2 text-right">${stObj ? stObj.eta.toFixed(2) : '—'}</td>
+            <td class="py-1.5 px-2 text-right text-slate-700">${phi !== null ? phi.toFixed(6) : '—'}</td>
+            <td class="py-1.5 px-2 text-right">${hVal !== null ? hVal.toFixed(1) : '—'}</td>
+            <td class="py-1.5 px-2 text-right">${sVal !== null ? sVal.toFixed(4) : '—'}</td>
+            <td class="py-1.5 px-2 text-right text-teal-900">${mass.toFixed(1)}</td>
+            <td class="py-1.5 px-2 text-right font-bold text-emerald-900">${wk !== null ? (isDiff ? `${wk.toFixed(2)} (ΣW)` : wk.toFixed(3)) : '—'}</td>
+            <td class="py-1.5 px-2 text-right text-emerald-800">${share}</td>
+          </tr>`;
+        }).join('');
+        document.getElementById('latexPreview').textContent = generateLatex();
+      }
+
+      const genActiveCSV = () => {
+        const ps = PHASES[state.inspectP] || PHASES[10];
+        return ['Station,P_bar,Ref_P_bar,T_C,Ref_T_C,PR,Eta_is,FlowCoeff_Phi,H_kJkg,S_kJkgK,Mass_kgs,Work_MW', ...STATIONS.map((st, i) => [st, ps.P[i].toFixed(3), REF.p[i] ?? '', ps.T[i].toFixed(2), REF.t[i] ?? '', i < 6 ? ps.PR[i].toFixed(4) : '', i < 6 ? ps.eta.toFixed(2) : '', i < 6 ? FLOW_COEFFS[i].toFixed(6) : '', i <= 6 ? ps.H[i].toFixed(2) : (ps.recupH ?? ''), i <= 6 ? ps.S[i].toFixed(4) : '', (i < 6 ? ps.stages[i].mass : ps.exhFlow).toFixed(3), i < 6 ? ps.W[i].toFixed(3) : (i === 7 ? ps.wTotal.toFixed(3) : '')].join(','))].join('\n');
+      };
+
+      const genAllCSV = () => {
+        const lines = ['Phase,Station,P_bar,T_C,PR,Eta_is,FlowCoeff_Phi,H_kJkg,S_kJkgK,Mass_kgs,Work_MW'];
+        PHASES.forEach(ps => STATIONS.forEach((st, i) => lines.push([`P${ps.p}`, st, ps.P[i].toFixed(3), ps.T[i].toFixed(2), i < 6 ? ps.PR[i].toFixed(4) : '', i < 6 ? ps.eta.toFixed(2) : '', i < 6 ? FLOW_COEFFS[i].toFixed(6) : '', i <= 6 ? ps.H[i].toFixed(2) : (ps.recupH ?? ''), i <= 6 ? ps.S[i].toFixed(4) : '', (i < 6 ? ps.stages[i].mass : ps.exhFlow).toFixed(3), i < 6 ? ps.W[i].toFixed(3) : (i === 7 ? ps.wTotal.toFixed(3) : '')].join(','))));
+        return lines.join('\n');
+      };
+
+      const generateLatex = () => {
+        const ps = PHASES[state.inspectP] || PHASES[10];
+        return ['% Requires \\usepackage{booktabs}', '\\begin{table*}[htbp]', '  \\centering', `  \\caption{6-stage sCO$_2$ turbine + diffuser profile for ${ps.label.replace(/%/g, '\\%')} ($\\eta_{\\text{is}}=${ps.eta.toFixed(2)}$, $\\Sigma W=${ps.wTotal.toFixed(2)}$ MW).}`, `  \\label{tab:sco2_stages_p${ps.p}}`, '  \\footnotesize', '  \\begin{tabular}{lrrrrrrrr}', '    \\toprule', '    Station & $P$ (bar) & $T$ ($^\\circ$C) & PR & $\\Phi$ & $h$ (kJ/kg) & $s$ (kJ/kgK) & $\\dot{m}$ (kg/s) & $W$ (MW) \\\\', '    \\midrule', ...STATIONS.map((st, i) => `    ${st} & ${ps.P[i].toFixed(2)} & ${ps.T[i].toFixed(1)} & ${i < 6 ? ps.PR[i].toFixed(3) : '--'} & ${i < 6 ? FLOW_COEFFS[i].toFixed(6) : '--'} & ${i <= 6 ? ps.H[i].toFixed(1) : (ps.recupH ? ps.recupH.toFixed(1) : '--')} & ${i <= 6 ? ps.S[i].toFixed(4) : '--'} & ${(i < 6 ? ps.stages[i].mass : ps.exhFlow).toFixed(1)} & ${i < 6 ? ps.W[i].toFixed(2) : (i === 7 ? ps.wTotal.toFixed(2) : '--')} \\\\`), '    \\bottomrule', '  \\end{tabular}', '\\end{table*}'].join('\n');
+      };
+
+      // =========================================================================
+      // LAYOUTS, EXPORTS & EVENTS
+      // =========================================================================
+      function renderAllShowHide() {
+        Object.keys(SHOW_HIDE_SCHEMA).forEach(ck => UI.renderShowHideMenu(ck, {
+          schema: SHOW_HIDE_SCHEMA, vis: state.vis, openDropdown: state.openDropdown,
+          onToggleOpen: next => { state.openDropdown = next; renderAllShowHide(); },
+          onChange: (k, t, sk, val) => { state.vis[k][t][sk] = val; renderAllShowHide(); rebuildCharts(); },
+          onReset: k => { SHOW_HIDE_SCHEMA[k].series.forEach(s => { state.vis[k].series[s.key] = s.def; }); SHOW_HIDE_SCHEMA[k].elements.forEach(e => { state.vis[k].elements[e.key] = e.def; }); renderAllShowHide(); rebuildCharts(); UI.showToast(`Reset ${k}`); },
+          onClose: () => { state.openDropdown = null; renderAllShowHide(); }
+        }));
+      }
+
+      function applyLayouts() {
+        const setPair = (l, kA, kB, gridId, btnCls, attr) => {
+          document.getElementById(`wrap-${kA}`).classList.toggle('hidden', l === kB.toLowerCase());
+          document.getElementById(`wrap-${kB}`).classList.toggle('hidden', l === kA.toLowerCase());
+          document.getElementById(gridId).className = l === 'split' ? 'grid grid-cols-1 lg:grid-cols-2 gap-4' : 'grid grid-cols-1 gap-4';
+          const c = l === 'split' ? 'stage-split relative w-full h-[435px] sm:h-[475px]' : 'stage-single relative w-full h-[470px] sm:h-[520px]';
+          document.getElementById(`stage-${kA}`).className = c; document.getElementById(`stage-${kB}`).className = c;
+          UI.syncPillGroup(`.${btnCls}`, attr, l, `${btnCls} px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition`, `${btnCls} px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition`);
+        };
+        setPair(state.tab1Layout, 'S1A', 'S1B', 'gridTab1', 't1layout-btn', 't1layout');
+        setPair(state.tab2Layout, 'S2A', 'S2B', 'gridTab2', 't2layout-btn', 't2layout');
+        document.getElementById('s2bModeWrap').classList.toggle('hidden', state.tab2Layout === 's2a');
+        setPair(state.tab3Layout, 'S3A', 'S3B', 'gridTab3', 't3layout-btn', 't3layout');
+      }
+
+      function setActiveTab(tab) {
+        if (tab === state.activeTab) return;
+        state.activeTab = tab; state.openDropdown = null; renderAllShowHide();
+        ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab));
+        UI.syncPillGroup('.tab-btn', 'tab', tab, 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
+        syncTakeaway();
+        if (tab === 'tab4') renderStageTable(); else requestAnimationFrame(rebuildCharts);
+      }
+
+      function setTheme(theme) {
+        state.theme = UI.THEMES[theme] ? theme : 'web';
+        UI.syncPillGroup('.theme-pill', 'theme', state.theme, 'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
+        renderOverlayBar(); if (state.activeTab !== 'tab4') rebuildCharts();
+      }
+
+      function syncTakeaway() {
+        document.getElementById('takeawayWrap').classList.toggle('hidden', state.activeTab === 'tab4');
+        if (state.activeTab !== 'tab4') { const ta = document.getElementById('takeawayInput'); ta.value = state.takeaways[state.activeTab] || ''; UI.autoResize(ta); }
+      }
+
+      function runExport(kind) {
+        if (state.activeTab === 'tab4') { UI.showToast('Switch to S1, S2, or S3 for PNG/SVG'); return; }
+        let plan;
+        if (state.activeTab === 'tab1') plan = state.tab1Layout === 's1a' ? { keys: ['S1A'], mode: 'single', tag: 'S1A_Pressure_Diffuser', title: 'S1A. 6-Stage Pressure Cascade + Diffuser', sub: 'S1–S6 → S6 Exit → Diffuser Exit.' } : (state.tab1Layout === 's1b' ? { keys: ['S1B'], mode: 'single', tag: 'S1B_Temp_Diffuser', title: 'S1B. 6-Stage Temperature Cascade + Diffuser', sub: 'S1–S6 → S6 Exit → Diffuser Exit.' } : { keys: ['S1A', 'S1B'], mode: 'side', splitFrac: 0.5, tag: 'S1_Stage_PT_Diffuser', title: 'S1. 6-Stage Pressure & Temperature Cascades (+ Diffuser)', sub: '8-station expansion across overlaid startup phases.' });
+        else if (state.activeTab === 'tab2') plan = state.tab2Layout === 's2a' ? { keys: ['S2A'], mode: 'single', tag: 'S2A_Stage_PR', title: 'S2A. Stage Pressure Ratio Redistribution', sub: 'Stages 1–6 loading shift.' } : (state.tab2Layout === 's2b' ? { keys: ['S2B'], mode: 'single', tag: `S2B_${state.s2bMode}`, title: `S2B. 6-Stage Turbine (${state.s2bMode})`, sub: 'Choking stability vs rear-stage unloading.' } : { keys: ['S2A', 'S2B'], mode: 'side', splitFrac: 0.5, tag: `S2_PR_Shift_${state.s2bMode}`, title: 'S2. 6-Stage Pressure-Ratio Shift, Shaft Work & Flow Coefficients', sub: 'Exact 6-decimal Stodola Φ across P0–P10.' });
+        else plan = state.tab3Layout === 's3a' ? { keys: ['S3A'], mode: 'single', tag: 'S3A_Mollier_hs', title: 'S3A. 6-Stage Turbine Mollier (h–s) Expansion Paths', sub: 'P0 isenthalpic motoring vs fired work extraction.' } : (state.tab3Layout === 's3b' ? { keys: ['S3B'], mode: 'single', tag: 'S3B_Ts_Expansion', title: 'S3B. 6-Stage Turbine T–s Expansion Paths', sub: 'Stage inlet through Stage 6 exit.' } : { keys: ['S3A', 'S3B'], mode: 'side', splitFrac: 0.5, tag: 'S3_Mollier_hs_Ts', title: 'S3. 6-Stage sCO₂ Turbine Mollier (h–s) & T–s Expansion Diagrams', sub: 'CoolProp-cached stage enthalpies and entropies across startup.' });
+        const opts = { presetKey: state.exportPreset, plan, builders: BUILDERS, journalClean: state.journalClean, takeawayText: state.takeaways[state.activeTab], theme: getTheme(), callouts: state.callouts, isCalloutVisible, getAnchor: getCalloutAnchor, accentBarColor: '#7c3aed', filePrefix: 'sCO2_Studio5' };
+        if (kind === 'png') CH.exportPNG(opts); else CH.exportSVG(opts);
+      }
+
+      function bindEvents() {
+        document.addEventListener('click', () => { if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHide(); } });
+        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setActiveTab(b.dataset.tab)));
+        document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+        document.querySelectorAll('.t1layout-btn').forEach(b => b.addEventListener('click', () => { state.tab1Layout = b.dataset.t1layout; applyLayouts(); requestAnimationFrame(rebuildCharts); }));
+        document.querySelectorAll('.t2layout-btn').forEach(b => b.addEventListener('click', () => { state.tab2Layout = b.dataset.t2layout; applyLayouts(); requestAnimationFrame(rebuildCharts); }));
+        document.querySelectorAll('.t3layout-btn').forEach(b => b.addEventListener('click', () => { state.tab3Layout = b.dataset.t3layout; applyLayouts(); requestAnimationFrame(rebuildCharts); }));
+
+        const OV = { milestones: [0, 1, 6, 9, 10], design: [10], highload: [5, 6, 7, 8, 9, 10], all: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
+        document.querySelectorAll('.ov-preset').forEach(b => b.addEventListener('click', () => {
+          state.activePhases = new Set(OV[b.dataset.ovpreset]);
+          document.querySelectorAll('.ov-preset').forEach(btn => { btn.className = btn === b ? 'ov-preset px-2 py-0.5 rounded-md border border-violet-300 bg-violet-50 text-violet-900 font-semibold hover:bg-violet-100 cursor-pointer transition' : 'ov-preset px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer transition'; });
+          renderOverlayBar(); if (state.activeTab !== 'tab4') rebuildCharts();
+        }));
+        document.querySelectorAll('.s2bmode-btn').forEach(b => b.addEventListener('click', () => {
+          state.s2bMode = b.dataset.s2bmode;
+          UI.syncPillGroup('.s2bmode-btn', 's2bmode', state.s2bMode, 's2bmode-btn px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold bg-white text-violet-900 shadow-xs cursor-pointer transition', 's2bmode-btn px-2.5 py-0.5 rounded-md text-[10.5px] font-medium text-violet-800 hover:text-violet-950 cursor-pointer transition');
+          document.getElementById('titleS2B').innerHTML = state.s2bMode === 'stodola' ? 'S2B &middot; Design Stage PR Validation &amp; Exact Flow Coefficient &Phi;' : (state.s2bMode === 'work' ? 'S2B &middot; Stage-by-Stage Shaft Work Split (MW)' : 'S2B &middot; Individual Stage PR Evolution Across Startup (P0&ndash;P10)');
+          if (state.activeTab === 'tab2') rebuildCharts();
+        }));
+        document.querySelectorAll('.labelmode-btn').forEach(b => b.addEventListener('click', () => {
+          state.labelMode = b.dataset.labelmode;
+          UI.syncPillGroup('.labelmode-btn', 'labelmode', state.labelMode, 'labelmode-btn py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'labelmode-btn py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
+          rebuildCharts();
+        }));
+
+        document.getElementById('selectTablePhase').addEventListener('change', e => setInspectPhase(Number(e.target.value), true));
+        document.getElementById('btnDownloadCSV').addEventListener('click', () => UI.downloadFile('\uFEFF' + genAllCSV(), 'sCO2_6Stage_Turbine_Rev3_AllPhases.csv', 'text/csv;charset=utf-8;'));
+        document.getElementById('btnCopyCSV').addEventListener('click', () => UI.copyToClipboard(genActiveCSV(), `Copied P${state.inspectP} stage CSV`));
+        document.getElementById('btnCopyLatex').addEventListener('click', () => UI.copyToClipboard(generateLatex(), `Copied P${state.inspectP} LaTeX table`));
+        document.getElementById('btnDownloadTex').addEventListener('click', () => UI.downloadFile(generateLatex(), `sCO2_6Stage_Turbine_P${state.inspectP}.tex`, 'application/x-tex;charset=utf-8;'));
+        document.getElementById('btnToggleLatexPreview').addEventListener('click', e => { state.latexPreviewOpen = !state.latexPreviewOpen; document.getElementById('latexPreview').classList.toggle('hidden', !state.latexPreviewOpen); e.currentTarget.textContent = state.latexPreviewOpen ? 'Hide Preview' : 'Show Preview'; });
+
+        document.getElementById('toggleCallouts').addEventListener('change', e => { state.showCallouts = e.target.checked; renderActiveCallouts(); });
+        document.getElementById('btnAddCallout').addEventListener('click', () => { document.getElementById('newCalloutChart').value = state.activeTab === 'tab1' ? 'S1A' : 'S2A'; document.getElementById('addCalloutForm').classList.toggle('hidden'); });
+        document.getElementById('btnCancelAddCallout').addEventListener('click', () => document.getElementById('addCalloutForm').classList.add('hidden'));
+        document.getElementById('addCalloutForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const ck = document.getElementById('newCalloutChart').value, stI = Number(document.getElementById('newCalloutTarget').value), ps = PHASES[state.inspectP] || PHASES[10];
+          const safeI = Math.min(stI, ck === 'S2A' ? 5 : 7); state.activePhases.add(ps.p); renderOverlayBar();
+          state.callouts.push({ id: `c${state.nextCalloutId++}`, chartKey: ck, stationIdx: safeI, phaseP: ps.p, phaseIdx: ps.p, stageIdx: Math.min(safeI, 5), title: document.getElementById('newCalloutTitle').value.trim() || `${ps.short} · ${STATIONS[safeI]}`, detail: document.getElementById('newCalloutDetail').value.trim() || `${ps.P[safeI].toFixed(1)} bar / ${ps.T[safeI].toFixed(1)} °C`, accent: '#7c3aed', x: 0.34, y: 0.24 });
+          state.showCallouts = true; document.getElementById('toggleCallouts').checked = true; state.vis[ck].elements.callouts = true; renderAllShowHide();
+          document.getElementById('newCalloutTitle').value = ''; document.getElementById('newCalloutDetail').value = ''; document.getElementById('addCalloutForm').classList.add('hidden');
+          const tTab = (ck === 'S1A' || ck === 'S1B') ? 'tab1' : 'tab2';
+          if (state.activeTab !== tTab) setActiveTab(tTab); else rebuildCharts();
+          UI.showToast(`Added callout on ${ck}`);
+        });
+        document.getElementById('btnResetCallouts').addEventListener('click', () => { state.callouts = DEFAULT_CALLOUTS.map(c => ({ ...c })); renderActiveCallouts(); UI.showToast('Callouts restored'); });
+
+        document.getElementById('btnPrint').addEventListener('click', () => { state.openDropdown = null; renderAllShowHide(); window.print(); });
+        document.getElementById('btnVivaMode').addEventListener('click', () => { state.vivaMode = true; document.body.classList.add('viva-mode'); UI.closeDrawer(); requestAnimationFrame(() => { Object.values(charts).forEach(ch => { if (ch) ch.resize(); }); setTimeout(renderActiveCallouts, 90); }); });
+        document.getElementById('vivaExitPill').addEventListener('click', () => { state.vivaMode = false; document.body.classList.remove('viva-mode'); requestAnimationFrame(() => { Object.values(charts).forEach(ch => { if (ch) ch.resize(); }); setTimeout(renderActiveCallouts, 90); }); });
+        document.getElementById('btnOpenSettings').addEventListener('click', UI.openDrawer);
+        document.getElementById('btnCloseSettings').addEventListener('click', UI.closeDrawer);
+        document.getElementById('drawerBackdrop').addEventListener('click', UI.closeDrawer);
+        document.getElementById('selectExportPreset').addEventListener('change', e => { state.exportPreset = e.target.value; });
+        document.getElementById('toggleJournalClean').addEventListener('change', e => { state.journalClean = e.target.checked; const b = document.getElementById('journalBadge'); b.textContent = state.journalClean ? 'ON' : 'OFF'; b.className = state.journalClean ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white' : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white'; });
+        document.getElementById('btnExportPNG').addEventListener('click', () => runExport('png'));
+        document.getElementById('btnExportSVG').addEventListener('click', () => runExport('svg'));
+        document.getElementById('btnDrawerPNG').addEventListener('click', () => { UI.closeDrawer(); runExport('png'); });
+        document.getElementById('btnDrawerSVG').addEventListener('click', () => { UI.closeDrawer(); runExport('svg'); });
+        const dCsv = document.getElementById('btnDrawerCSV'); if (dCsv) dCsv.addEventListener('click', () => { UI.closeDrawer(); UI.downloadFile('\uFEFF' + genAllCSV(), 'sCO2_6Stage_Turbine_Rev3_AllPhases.csv', 'text/csv;charset=utf-8;'); });
+        document.getElementById('btnToggleTelemetry').addEventListener('click', e => { state.telemetryCollapsed = !state.telemetryCollapsed; document.getElementById('telemetryBody').classList.toggle('hidden', state.telemetryCollapsed); e.currentTarget.textContent = state.telemetryCollapsed ? 'Expand' : 'Collapse'; });
+        const ta = document.getElementById('takeawayInput'); ta.addEventListener('input', () => { state.takeaways[state.activeTab] = ta.value; UI.autoResize(ta); });
+        document.getElementById('btnResetTakeaway').addEventListener('click', () => { state.takeaways[state.activeTab] = DEFAULT_TAKEAWAYS[state.activeTab]; syncTakeaway(); UI.showToast('Takeaway restored'); });
+        window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHide(); } else if (state.vivaMode) { state.vivaMode = false; document.body.classList.remove('viva-mode'); } else UI.closeDrawer(); } });
+        let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderActiveCallouts, 110); });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        UI.mountSettingsDrawer(document.getElementById('drawerMount'), {
+          showCallouts: true,
+          calloutCharts: [{ value: 'S1A', label: 'S1A · Pressure Cascade' }, { value: 'S1B', label: 'S1B · Temp Cascade' }, { value: 'S2A', label: 'S2A · Stage PR' }, { value: 'S2B', label: 'S2B · Stage PR Trajectory' }],
+          calloutTargetType: 'station',
+          calloutTargetOptions: STATIONS.map((s, i) => ({ value: String(i), label: s })),
+          csvButtonLabel: 'Download Full 6-Stage Matrix (CSV)'
+        });
+        document.getElementById('selectTablePhase').innerHTML = PHASES.slice().reverse().map(ps => `<option value="${ps.p}">${ps.label}</option>`).join('');
+        document.getElementById('selectTablePhase').value = '10';
+        renderKPIsTab2(); renderOverlayBar(); renderAllShowHide(); renderTelemetry(); renderStageTable(); syncTakeaway(); applyLayouts(); rebuildCharts(); bindEvents();
+
+        UI.initSync({
+          onDataUpdate: sd => { buildStageModel(sd); renderKPIsTab2(); renderOverlayBar(); renderTelemetry(); renderStageTable(); rebuildCharts(); },
+          onPhaseSync: p => { if (p !== null) { state.activePhases.add(p); renderOverlayBar(); setInspectPhase(p, false); if (state.activeTab !== 'tab4') rebuildCharts(); } },
+          onThemeSync: t => setTheme(t)
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
