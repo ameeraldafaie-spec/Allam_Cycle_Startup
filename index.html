@@ -118,7 +118,7 @@
       </button>
     </div>
 
-    <!-- Grouped 8-Studio Navigation List -->
+    <!-- Grouped 9-Studio Navigation List -->
     <nav id="sidebarNav" class="flex-1 overflow-y-auto p-2 space-y-3 slim-scroll-dark"></nav>
 
     <!-- Sidebar Footer: Live JSON Import, Path Config & Shortcuts -->
@@ -134,8 +134,8 @@
         <span class="sb-hide-collapsed truncate">Path Config</span>
       </button>
       <div class="px-2 flex items-center justify-between text-[10px] font-mono text-slate-500 sb-hide-collapsed">
-        <span>Alt+0..8 · [ Rail</span>
-        <span id="loadedCounter">0/8 loaded</span>
+        <span>Alt+0..9 · [ Rail</span>
+        <span id="loadedCounter">0/9 loaded</span>
       </div>
     </div>
   </aside>
@@ -267,12 +267,15 @@
                   Allam Cycle sCO₂ Cold-Startup &amp; ASU Integration Suite
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Unified interactive doctoral suite spanning zero-fuel motoring (<span class="font-mono text-white">P0, &eta;<sub>is</sub>=0</span>), FSNL ignition (<span class="font-mono text-white">P1</span>), fired part-load ramp (<span class="font-mono text-white">P2–P8</span>), ASU-decoupled base load (<span class="font-mono text-white">P9</span>), and the IEAGHG HBD-validated design point (<span class="font-mono text-white">P10</span>). Global phase pinning, themes, and JSON imports sync live across all 8 studios.
+                  Unified interactive doctoral suite spanning zero-fuel motoring (<span class="font-mono text-white">P0, &eta;<sub>is</sub>=0</span>), FSNL ignition (<span class="font-mono text-white">P1</span>), fired part-load ramp (<span class="font-mono text-white">P2–P8</span>), ASU-decoupled base load (<span class="font-mono text-white">P9</span>), and the IEAGHG HBD-validated design point (<span class="font-mono text-white">P10</span>). Global phase pinning, themes, and JSON imports sync live across all 9 studios.
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" data-launch="09" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer">
+                  Startup Calculator (09) &rarr;
+                </button>
                 <button type="button" data-launch="08" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-                  Play HMB Startup Movie (08) &rarr;
+                  HMB Movie (08)
                 </button>
                 <button type="button" data-launch="07" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer">
                   PFD Studio (07)
@@ -290,10 +293,10 @@
           <!-- Interactive Search & Category Filter Bar -->
           <section class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter Studios">
-              <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer transition">All (8)</button>
+              <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer transition">All (9)</button>
               <button type="button" data-filter="analysis" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Analysis (01–03)</button>
               <button type="button" data-filter="validation" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Validation &amp; Stages (04–05)</button>
-              <button type="button" data-filter="control" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Control, PFD &amp; HMB Movie (06–08)</button>
+              <button type="button" data-filter="control" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Control, PFD, Movie &amp; Calc (06–09)</button>
             </div>
 
             <div class="relative w-full sm:w-72">
@@ -302,7 +305,7 @@
             </div>
           </section>
 
-          <!-- 8 Rich Studio Launch Cards -->
+          <!-- 9 Rich Studio Launch Cards -->
           <section id="studioCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
 
           <!-- Dynamic P0–P10 Startup Roadmap Strip -->
@@ -345,7 +348,7 @@
 
       <div class="p-4 space-y-3 overflow-y-auto flex-1 slim-scroll text-xs">
         <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-sky-950 leading-relaxed">
-          <strong class="font-bold">Deployment Layout:</strong> Place <code class="font-mono font-bold">index.html</code>, <code class="font-mono font-bold">allam_data.js</code>, and the 8 studio HTML files (<code class="font-mono font-bold">01_...</code> to <code class="font-mono font-bold">08_...</code>) in the same folder or GitHub Pages root. Use <strong>Import JSON Data</strong> in the sidebar anytime you run the v4 Python extractor on a newer <code class="font-mono">.xlsm</code> model.
+          <strong class="font-bold">Deployment Layout:</strong> Place <code class="font-mono font-bold">index.html</code>, <code class="font-mono font-bold">allam_data.js</code>, and the 9 studio HTML files (<code class="font-mono font-bold">01_...</code> to <code class="font-mono font-bold">09_...</code>) in the same folder or GitHub Pages root. Use <strong>Import JSON Data</strong> in the sidebar anytime you run the v4 Python extractor on a newer <code class="font-mono">.xlsm</code> model.
         </div>
         <div id="pathInputsList" class="space-y-2"></div>
       </div>
@@ -449,6 +452,15 @@
           defaultFile: './08_hmb_movie_studio_allam_cycle_startup.html',
           dotClass: 'bg-rose-400', accentHex: '#f43f5e', badgeBg: 'bg-rose-50 text-rose-900 border-rose-200',
           tags: ['P0→P10 Startup Movie', 'Moving Flow Particles', 'Live HMB Ledger']
+        },
+        {
+          id: '09', group: 'control', groupLabel: 'Control Logic & Process Schematics',
+          title: 'Startup & ASU Calculator',
+          shortDesc: 'What-If ASU Coupling (α), Fixed Fuel vs TIT',
+          description: 'Interactive Rev3-calibrated startup calculator with continuous ASU coupling (0–100%), LOX handoff, Mode A (Fixed Fuel) vs. Mode B (Fixed TIT), 80 bar split work, and Stodola Φ choking guardrails.',
+          defaultFile: './09_startup_calculator_studio_allam_cycle.html',
+          dotClass: 'bg-emerald-400', accentHex: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+          tags: ['ASU Coupling (0–100%)', 'Fixed Fuel vs TIT', '80 bar Split & Φ Check']
         }
       ];
 
@@ -768,7 +780,7 @@
           ? 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-xs transition cursor-pointer sb-center-collapsed'
           : 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer sb-center-collapsed';
 
-        document.getElementById('loadedCounter').textContent = `${Object.keys(state.mountedFrames).length}/8 loaded`;
+        document.getElementById('loadedCounter').textContent = `${Object.keys(state.mountedFrames).length}/9 loaded`;
         renderSidebarNav();
       }
 
@@ -1069,7 +1081,7 @@
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
           if (tag === 'input' || tag === 'textarea') return;
           if (e.key === '[') setSidebarCollapsed(!state.sidebarCollapsed);
-          else if (e.altKey && e.key >= '0' && e.key <= '8') {
+          else if (e.altKey && e.key >= '0' && e.key <= '9') {
             e.preventDefault();
             navigateTo(e.key === '0' ? 'home' : `0${e.key}`);
           }
