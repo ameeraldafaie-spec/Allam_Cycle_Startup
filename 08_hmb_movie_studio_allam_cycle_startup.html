@@ -35,8 +35,6 @@
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .takeaway-input { resize: none; overflow: hidden; line-height: 1.45; }
-    .pfd-editable { cursor: pointer; }
-    .pfd-editable:hover .pfd-hover { opacity: 1 !important; }
     #movieStageHost svg { display: block; margin: 0 auto; width: 100%; height: auto; }
     input[type="range"] { accent-color: #0284c7; }
     body.viva-mode { background: #fff; }
@@ -145,9 +143,9 @@
       <!-- LEFT 9 COLS: ANIMATED MOVING HMB DIAGRAM -->
       <section class="xl:col-span-9 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
         <div class="px-3.5 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 viva-hide">
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-slate-800">Moving Heat &amp; Mass Balance (HMB) Process Diagram</span>
-            <span class="text-[10.5px] font-mono text-slate-500">Click any box, zone, or pill to edit labels &middot; Particle speed &prop; &dot;m</span>
+            <span class="text-[10.5px] font-mono text-slate-500">Particle speed &prop; mass flow (&dot;m) &middot; Pipe hue &prop; temperature (T)</span>
           </div>
           <!-- Thermal Gradient Legend -->
           <div class="flex items-center gap-1.5 text-[10px] font-mono text-slate-600">
@@ -171,33 +169,8 @@
         </div>
       </section>
 
-      <!-- RIGHT 3 COLS: EDITABLE BOX LABELS + LIVE MASS & ENERGY LEDGER -->
+      <!-- RIGHT 3 COLS: LIVE MASS & ENERGY BALANCE LEDGER -->
       <aside class="xl:col-span-3 space-y-3 viva-hide">
-
-        <!-- Editable Box & Stream Labels Card (Matches Studio 07) -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-            <div>
-              <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-800">Editable Box &amp; Stream Labels</h2>
-              <p class="text-[10px] text-slate-500">Click any box or pill on the diagram</p>
-            </div>
-            <button id="btnResetAllLabels" type="button" class="px-2 py-0.5 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[10px] font-semibold cursor-pointer">Reset All</button>
-          </div>
-
-          <div class="p-3 space-y-2.5 text-xs">
-            <div>
-              <label for="selectEditLabel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Selected Element</label>
-              <select id="selectEditLabel" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer"></select>
-            </div>
-
-            <div id="labelEditorFields" class="space-y-2 pt-2 border-t border-slate-100"></div>
-
-            <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
-              <button id="btnResetOneLabel" type="button" class="px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-semibold cursor-pointer">Reset Element</button>
-              <button id="btnClearSelection" type="button" class="text-[10.5px] font-medium text-slate-500 hover:text-slate-900 cursor-pointer">Clear Highlight</button>
-            </div>
-          </div>
-        </div>
 
         <!-- Mass Balance Card -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
@@ -205,7 +178,7 @@
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800">Live Mass Balance (kg/s)</span>
             <span id="massClosureBadge" class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[10px] font-bold">CLOSED</span>
           </div>
-          <div id="massBalanceList" class="p-3 space-y-1 text-[11px] font-mono tabular-nums"></div>
+          <div id="massBalanceList" class="p-3 space-y-1.5 text-[11px] font-mono tabular-nums"></div>
         </div>
 
         <!-- Energy & Shaft Work Balance Card -->
@@ -214,7 +187,7 @@
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800">Live Energy &amp; Work (MW)</span>
             <span id="effBadge" class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 font-mono text-[10px] font-bold">Eff: --</span>
           </div>
-          <div id="energyBalanceList" class="p-3 space-y-1 text-[11px] font-mono tabular-nums"></div>
+          <div id="energyBalanceList" class="p-3 space-y-1.5 text-[11px] font-mono tabular-nums"></div>
         </div>
 
         <!-- Active Stage & Valve Status -->
@@ -239,7 +212,6 @@
 
       const UI = window.ALLAM_UI;
       let PHASES = (UI.getSuiteData() || window.ALLAM_SUITE).phases;
-      const STORAGE_LABELS_KEY = 'allam_studio08_custom_labels_v1';
 
       const THEMES = {
         web:     { bg: '#ffffff', text: '#0f172a', sub: '#475569', boxFill: '#ffffff', boxStroke: '#334155', recupFill: '#f8fafc', zoneHot: '#fef2f2', zoneCold: '#f0f9ff', zoneInt: '#fff7ed', idleFill: '#f8fafc', idleStroke: '#cbd5e1', idleText: '#94a3b8', pillBg: '#ffffff', hot: '#dc2626', warm: '#d97706', diffuser: '#7c3aed', cold: '#0284c7', dense: '#0f766e', fuel: '#b45309', o2: '#0d9488', heat: '#ea580c', bleed: '#be123c', shaft: '#334155' },
@@ -248,69 +220,16 @@
         bw:      { bg: '#ffffff', text: '#000000', sub: '#262626', boxFill: '#ffffff', boxStroke: '#000000', recupFill: '#fafafa', zoneHot: '#f5f5f5', zoneCold: '#ffffff', zoneInt: '#f5f5f5', idleFill: '#ffffff', idleStroke: '#a3a3a3', idleText: '#737373', pillBg: '#ffffff', hot: '#000000', warm: '#262626', diffuser: '#000000', cold: '#404040', dense: '#171717', fuel: '#262626', o2: '#404040', heat: '#000000', bleed: '#000000', shaft: '#000000' }
       };
 
-      // Catalog of every editable equipment box, recuperator zone, and stream pill
-      const LABEL_CATALOG = [
-        { id: 'eq_pump',      group: 'Equipment Boxes',   label: 'sCO₂ Pump Title',            def: 'sCO₂ Pump' },
-        { id: 'eq_pump_sub',  group: 'Equipment Boxes',   label: 'sCO₂ Pump Subtitle (Custom)',def: '' },
-        { id: 'eq_comp',      group: 'Equipment Boxes',   label: 'Main CO₂ Compressor Title',  def: 'Main CO₂ Compressor' },
-        { id: 'eq_comp_sub',  group: 'Equipment Boxes',   label: 'Compressor Subtitle (Custom)',def: '' },
-        { id: 'eq_comb',      group: 'Equipment Boxes',   label: 'Combustor Title',            def: 'Oxy-Fuel Combustor' },
-        { id: 'eq_comb_sub',  group: 'Equipment Boxes',   label: 'Combustor Subtitle',         def: '100% CO₂ Lumped Basis' },
-        { id: 'eq_turb',      group: 'Equipment Boxes',   label: 'Turbine Title',              def: '6-Stage sCO₂ Turbine' },
-        { id: 'eq_diff',      group: 'Equipment Boxes',   label: 'Diffuser Title',             def: 'Diffuser' },
-        { id: 'eq_gen',       group: 'Equipment Boxes',   label: 'Generator Title',            def: 'Generator (η=98%)' },
-        { id: 'eq_cooler',    group: 'Equipment Boxes',   label: 'CO₂ Cooler Title',           def: 'CO₂ Cooler & Knockout' },
-        { id: 'eq_cooler_sub',group: 'Equipment Boxes',   label: 'CO₂ Cooler Subtitle',        def: 'H₂O Separation · 15 °C' },
-        { id: 'eq_recup',     group: 'Recuperator Zones', label: 'Recuperator Title',          def: 'Multi-Stream Recuperator' },
-        { id: 'rz_hot',       group: 'Recuperator Zones', label: 'Zone 1 (Hot Exhaust)',       def: 'Hot Exhaust Pass (LP CO₂)' },
-        { id: 'rz_cold',      group: 'Recuperator Zones', label: 'Zone 2 (HP Recycle)',        def: 'HP Recycle & Diluent Pass' },
-        { id: 'rz_cool',      group: 'Recuperator Zones', label: 'Zone 3 (Coolant / Heat)',    def: 'Blade Coolant + Heat Int.' },
-        { id: 'eq_fuel',      group: 'Utilities & Feeds', label: 'Fuel Compressor Title',      def: 'CH₄ Fuel Comp.' },
-        { id: 'eq_lox',       group: 'Utilities & Feeds', label: 'Stored LOX Title',           def: 'Stored LOX Supply' },
-        { id: 'eq_preheat',   group: 'Utilities & Feeds', label: 'External Preheat Title',     def: 'External Preheat' },
-        { id: 'eq_asu',       group: 'Utilities & Feeds', label: 'Integrated ASU Title',       def: 'Integrated ASU + Heat Rec.' },
-        { id: 'eq_bleed',     group: 'Utilities & Feeds', label: 'Loop Bleed (V-CUS) Title',   def: 'CO₂ Bleed (V-CUS)' },
-        { id: 'st_tit',       group: 'Stream Pills',      label: 'Pill 1: Turbine Inlet',      def: '' },
-        { id: 'st_s6',        group: 'Stream Pills',      label: 'Pill 2: S6 Exit',            def: '' },
-        { id: 'st_exh',       group: 'Stream Pills',      label: 'Pill 3: Diffuser Exit',      def: '' },
-        { id: 'st_80bar',     group: 'Stream Pills',      label: 'Pill 4: 80 bar Suction',     def: '' },
-        { id: 'st_hp_cold',   group: 'Stream Pills',      label: 'Pill 5: Pump Discharge',     def: '' },
-        { id: 'st_dil',       group: 'Stream Pills',      label: 'Pill 6: Diluent CO₂',        def: '' },
-        { id: 'st_blade',     group: 'Stream Pills',      label: 'Pill 7: Blade Coolant',      def: '' },
-        { id: 'st_qint',      group: 'Stream Pills',      label: 'Pill 8: Comp/ASU Heat',      def: '' },
-        { id: 'st_bleed',     group: 'Stream Pills',      label: 'Pill 9: Bleed Flow',         def: '' },
-        { id: 'basis_bar',    group: 'Footer',            label: 'Bottom Model Basis Text',    def: 'Model Basis: 100% CO₂ Lumped Working Fluid · Exclusive ASU/Compressor Thermal Integration · 80.0 bar / 15 °C Pump Boundary · Diffuser Recovery Included' }
-      ];
-
-      const DEFAULT_LABELS = Object.fromEntries(LABEL_CATALOG.map(x => [x.id, x.def]));
-      const SUBTITLE_PAIRS = {
-        eq_pump: 'eq_pump_sub',
-        eq_comp: 'eq_comp_sub',
-        eq_comb: 'eq_comb_sub',
-        eq_cooler: 'eq_cooler_sub'
-      };
-
-      function loadSavedLabels() {
-        try {
-          const raw = localStorage.getItem(STORAGE_LABELS_KEY);
-          if (raw) return { ...DEFAULT_LABELS, ...JSON.parse(raw) };
-        } catch (_) {}
-        return { ...DEFAULT_LABELS };
-      }
-
-      function saveLabelsToStorage() {
-        try { localStorage.setItem(STORAGE_LABELS_KEY, JSON.stringify(state.labels)); } catch (_) {}
-      }
-
       const REGIME_STORIES = [
         { min: 0,   max: 0.5,  badge: 'P0 · Zero-Fuel Motoring',      story: 'External heat source (3.18 MW) warms loop to 223.4 °C while motored compressor circulates 224.4 kg/s sCO₂ (η_is = 0, pump idle below 80 bar).' },
-        { min: 0.5, max: 1.5,  badge: 'P1 · FSNL Ignition',           story: 'Combustor ignites CH₄ + stored LOX at min TIT (131.9 °C); sCO₂ pump engages above 80.0 bar suction; turbine balances compressor at 0.0 MW net.' },
+        { min: 0.5, max: 1.5,  badge: 'P1 · FSNL Ignition',           story: 'Combustor ignites CH₄ + stored LOX at min TIT (131.9 °C); 3-stage sCO₂ pump engages above 80.0 bar suction; turbine balances compressor at 0.0 MW net.' },
         { min: 1.5, max: 5.5,  badge: 'P2–P5 · Pump-Led Lift',        story: 'Fuel ramps 35% → 65% with CO₂ bleed CLOSED; pump lifts pressure (179 → 266 bar) while diffuser exit holds a steady 61.2 bar plateau.' },
         { min: 5.5, max: 8.5,  badge: 'P6–P8 · Backpressure Step-Down', story: 'Multi-stage CO₂ compressor steps up (3 → 6 stages), lowering diffuser exit pressure (56.0 → 40.0 bar) and peaking part-load efficiency at 68.7% (P6).' },
         { min: 8.5, max: 9.5,  badge: 'P9 · Base Load (ASU Decoupled)',story: 'TIT reaches 1,150 °C ceiling (530.4 MW); V-CUS loop bleed valve OPENS (81.18 kg/s) to export net CO₂ + H₂O and close loop mass balance.' },
         { min: 9.5, max: 10.1, badge: 'P10 · Design Point (ASU ON)',   story: 'Integrated ASU takes over O₂ supply and injects thermal recovery into the recuperator, lifting T_dil +40.5 °C (to 720 °C) and boosting output to 583.2 MW (76.0% eff.).' }
       ];
 
+      // Pipe geometry definitions for moving fluid particles
       const STREAMS = [
         { id: 'comb_turb', pts: [[340, 210], [416, 210]], r: 4.5, count: 4 },
         { id: 'turb_diff', pts: [[584, 210], [648, 210]], r: 4.5, count: 3 },
@@ -330,6 +249,7 @@
         { id: 'blade_cool',pts: [[860, 296], [500, 296], [500, 268]], r: 3.5, count: 6 }
       ];
 
+      // Precompute polyline segment lengths for fast particle interpolation
       STREAMS.forEach(st => {
         st.segs = [];
         st.totalLen = 0;
@@ -354,15 +274,13 @@
       }
 
       const state = {
-        t: 0.0,
+        t: 0.0,              // Continuous phase progress [0..10]
         playing: false,
         loop: true,
         speed: 1.0,
         theme: 'web',
         thermalColor: true,
         syncParent: true,
-        selectedId: 'eq_pump',
-        labels: loadSavedLabels(),
         customTakeaway: false,
         lastAnnouncedP: 0,
         flowPhase: 0,
@@ -372,12 +290,7 @@
       const lerp = (a, b, f) => a + (b - a) * f;
       const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-      function getLbl(id, autoVal) {
-        const custom = state.labels[id];
-        if (custom !== undefined && custom !== '') return custom;
-        return autoVal !== undefined ? autoVal : (DEFAULT_LABELS[id] || '');
-      }
-
+      // Continuous thermodynamic state interpolation across P0..P10
       function getInterpolatedState(t) {
         const tc = clamp(t, 0, 10);
         const i0 = Math.floor(tc);
@@ -395,6 +308,7 @@
         const out = { t: tc, pNearest: Math.round(tc), i0, i1, frac: f };
         numFields.forEach(k => { out[k] = lerp(a[k] || 0, b[k] || 0, f); });
 
+        // Efficiency & BWR handle null at P0
         const effA = a.eff === null ? 0 : a.eff;
         const effB = b.eff === null ? 0 : b.eff;
         out.eff = tc < 0.25 ? null : lerp(effA, effB, f);
@@ -403,30 +317,33 @@
         const bwrB = b.bwrPct === null ? 0 : b.bwrPct;
         out.bwrPct = tc < 1.5 ? null : lerp(bwrA, bwrB, f);
 
+        // Discrete/smooth stage & valve weights
         out.etaTurb = tc < 0.35 ? 0.00 : 0.92;
         out.activeCompStages = f < 0.5 ? a.activeCompStages : b.activeCompStages;
         out.activePumpStages = f < 0.5 ? a.activePumpStages : b.activePumpStages;
 
-        out.wPreheat = clamp(1 - tc / 0.85, 0, 1);
-        out.wFired   = clamp((tc - 0.15) / 0.65, 0, 1);
-        out.wAsu     = clamp((tc - 9.0) / 0.85, 0, 1);
-        out.wLox     = out.wFired * (1 - out.wAsu);
-        out.wBleed   = clamp(out.extraction / 76.76, 0, 1);
-        out.wPump    = clamp(out.pumpMW / 10.0, 0, 1);
+        // Smooth blend weights for operating switches
+        out.wPreheat = clamp(1 - tc / 0.85, 0, 1);                  // ON at P0, fades during ignition
+        out.wFired   = clamp((tc - 0.15) / 0.65, 0, 1);             // Ramps ON approaching P1
+        out.wAsu     = clamp((tc - 9.0) / 0.85, 0, 1);              // Engages smoothly P9 -> P10
+        out.wLox     = out.wFired * (1 - out.wAsu);                 // Active P1..P9, hands off to ASU at P10
+        out.wBleed   = clamp(out.extraction / 76.76, 0, 1);         // Opens at P9..P10
+        out.wPump    = clamp(out.pumpMW / 10.0, 0, 1);              // Engages at P1
 
         out.modeLabel = f < 0.5 ? a.mode : b.mode;
         out.condLabel = `${(out.fuelRatio * 100).toFixed(1)}%`;
         return out;
       }
 
+      // Map temperature (°C) to continuous thermal color (15 °C cool blue -> 1150 °C incandescent red)
       function tempToColor(tempC, fallbackCol) {
         if (!state.thermalColor || state.theme === 'bw') return fallbackCol;
         const stops = [
-          { t: 15,   c: [2, 132, 199] },
-          { t: 120,  c: [13, 148, 136] },
-          { t: 380,  c: [217, 119, 6] },
-          { t: 750,  c: [234, 88, 12] },
-          { t: 1150, c: [220, 38, 38] }
+          { t: 15,   c: [2, 132, 199] },   // #0284c7 deep cool blue
+          { t: 120,  c: [13, 148, 136] },  // #0d9488 teal
+          { t: 380,  c: [217, 119, 6] },   // #d97706 amber
+          { t: 750,  c: [234, 88, 12] },   // #ea580c orange-red
+          { t: 1150, c: [220, 38, 38] }    // #dc2626 incandescent red
         ];
         const tc = clamp(tempC, 15, 1150);
         for (let i = 1; i < stops.length; i++) {
@@ -444,6 +361,7 @@
       const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const f1 = n => Number(n.toFixed(1));
 
+      // Build static + dynamic SVG structure once, then update attributes smoothly at 60 FPS
       function buildBaseSVG() {
         const W = 1240, H = 640;
         const host = document.getElementById('movieStageHost');
@@ -488,159 +406,92 @@
             <!-- Moving Fluid Particles Layer -->
             <g id="particlesLayer"></g>
 
-            <!-- Equipment Boxes (All Click-to-Edit) -->
+            <!-- Equipment Boxes -->
             <g id="equipLayer">
               <!-- Combustor -->
-              <g class="pfd-editable" data-edit-id="eq_comb">
-                <rect id="box_comb" x="195" y="162" width="145" height="100" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
-                <text id="txt_comb" x="267.5" y="202" text-anchor="middle" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="#0f172a">Oxy-Fuel Combustor</text>
-                <text id="sub_comb" x="267.5" y="222" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.2" font-weight="600" fill="#475569">Motoring (0 MW)</text>
-                <text id="sub_comb2" x="267.5" y="238" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.6" fill="#64748b">100% CO₂ Lumped Basis</text>
-                <rect class="pfd-hover" x="192" y="159" width="151" height="106" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_comb" x="192" y="159" width="151" height="106" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect id="box_comb" x="195" y="162" width="145" height="100" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+              <text x="267.5" y="202" text-anchor="middle" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="#0f172a">Oxy-Fuel Combustor</text>
+              <text id="sub_comb" x="267.5" y="222" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.2" font-weight="600" fill="#475569">Motoring (0 MW)</text>
+              <text id="sub_comb2" x="267.5" y="238" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.6" fill="#64748b">100% CO₂ Lumped Basis</text>
 
               <!-- 6-Stage Turbine -->
-              <g class="pfd-editable" data-edit-id="eq_turb">
-                <polygon id="box_turb" points="418,176 584,154 584,266 418,244" fill="#eef2ff" stroke="#334155" stroke-width="2.2"/>
-                <text id="txt_turb" x="501" y="203" text-anchor="middle" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="#0f172a">6-Stage sCO₂ Turbine</text>
-                <text id="sub_turb" x="501" y="222" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.2" font-weight="600" fill="#475569">η_is=0.00 · ΣW=0.0 MW</text>
-                <rect class="pfd-hover" x="415" y="151" width="172" height="118" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_turb" x="415" y="151" width="172" height="118" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <polygon id="box_turb" points="418,176 584,154 584,266 418,244" fill="#eef2ff" stroke="#334155" stroke-width="2.2"/>
+              <text x="501" y="203" text-anchor="middle" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="#0f172a">6-Stage sCO₂ Turbine</text>
+              <text id="sub_turb" x="501" y="222" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.2" font-weight="600" fill="#475569">η_is=0.00 · ΣW=0.0 MW</text>
 
               <!-- Diffuser -->
-              <g class="pfd-editable" data-edit-id="eq_diff">
-                <polygon id="box_diff" points="650,184 745,172 745,248 650,236" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2"/>
-                <text id="txt_diff" x="698" y="206" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="800" fill="#7c3aed">Diffuser</text>
-                <text id="sub_diff" x="698" y="222" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.5" fill="#475569">+5.9 bar Recov.</text>
-                <rect class="pfd-hover" x="647" y="169" width="101" height="82" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_diff" x="647" y="169" width="101" height="82" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <polygon id="box_diff" points="650,184 745,172 745,248 650,236" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2"/>
+              <text x="698" y="206" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="800" fill="#7c3aed">Diffuser</text>
+              <text id="sub_diff" x="698" y="222" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.5" fill="#475569">+5.9 bar Recov.</text>
 
               <!-- Generator -->
-              <g class="pfd-editable" data-edit-id="eq_gen">
-                <rect id="box_gen" x="434" y="68" width="132" height="46" rx="8" fill="#eff6ff" stroke="#0284c7" stroke-width="2.2"/>
-                <text id="txt_gen" x="500" y="88" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#0f172a">Generator (η=98%)</text>
-                <text id="sub_gen" x="500" y="104" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.2" font-weight="700" fill="#0284c7">-0.9 MW Elec.</text>
-                <rect class="pfd-hover" x="431" y="65" width="138" height="52" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_gen" x="431" y="65" width="138" height="52" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect id="box_gen" x="434" y="68" width="132" height="46" rx="8" fill="#eff6ff" stroke="#0284c7" stroke-width="2.2"/>
+              <text x="500" y="88" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#0f172a">Generator (η=98%)</text>
+              <text id="sub_gen" x="500" y="104" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.2" font-weight="700" fill="#0284c7">-0.9 MW Elec.</text>
 
-              <!-- Multi-Stream Recuperator + 3 Editable Zones -->
-              <g class="pfd-editable" data-edit-id="eq_recup">
-                <rect id="box_recup" x="860" y="145" width="205" height="240" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
-                <text id="txt_recup" x="962.5" y="166" text-anchor="middle" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="#0f172a">Multi-Stream Recuperator</text>
-                <rect class="pfd-hover" x="857" y="142" width="211" height="246" rx="12" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_recup" x="857" y="142" width="211" height="246" rx="12" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <!-- Multi-Stream Recuperator -->
+              <rect id="box_recup" x="860" y="145" width="205" height="240" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+              <text x="962.5" y="166" text-anchor="middle" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="#0f172a">Multi-Stream Recuperator</text>
 
-              <g class="pfd-editable" data-edit-id="rz_hot">
-                <rect x="872" y="178" width="181" height="56" rx="6" fill="#fef2f2" stroke="#d97706" stroke-width="1.1"/>
-                <text id="txt_rz_hot" x="962.5" y="201" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.5" font-weight="700" fill="#0f172a">Hot Exhaust Pass (LP CO₂)</text>
-                <text id="sub_rz_hot" x="962.5" y="219" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#475569">In: 229.1 °C · 74.6 bar</text>
-                <rect class="pfd-hover" x="869" y="175" width="187" height="62" rx="8" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_rz_hot" x="869" y="175" width="187" height="62" rx="8" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect x="872" y="178" width="181" height="56" rx="6" fill="#fef2f2" stroke="#d97706" stroke-width="1.1"/>
+              <text x="962.5" y="201" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.5" font-weight="700" fill="#0f172a">Hot Exhaust Pass (LP CO₂)</text>
+              <text id="sub_rz_hot" x="962.5" y="219" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#475569">In: 229.1 °C · 74.6 bar</text>
 
-              <g class="pfd-editable" data-edit-id="rz_cold">
-                <rect x="872" y="244" width="181" height="56" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.1"/>
-                <text id="txt_rz_cold" x="962.5" y="267" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.5" font-weight="700" fill="#0f172a">HP Recycle &amp; Diluent Pass</text>
-                <text id="sub_rz_cold" x="962.5" y="285" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#475569">T_dil Out: 223.4 °C</text>
-                <rect class="pfd-hover" x="869" y="241" width="187" height="62" rx="8" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_rz_cold" x="869" y="241" width="187" height="62" rx="8" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect x="872" y="244" width="181" height="56" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.1"/>
+              <text x="962.5" y="267" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.5" font-weight="700" fill="#0f172a">HP Recycle &amp; Diluent Pass</text>
+              <text id="sub_rz_cold" x="962.5" y="285" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#475569">T_dil Out: 223.4 °C</text>
 
-              <g class="pfd-editable" data-edit-id="rz_cool">
-                <rect id="box_rz_cool" x="872" y="310" width="181" height="62" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="1.1" stroke-dasharray="4 2"/>
-                <text id="txt_rz_cool" x="962.5" y="333" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.3" font-weight="700" fill="#0f172a">Blade Coolant + Heat Int.</text>
-                <text id="sub_rz_cool" x="962.5" y="351" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.6" fill="#475569">Cool 223 °C · ASU OFF</text>
-                <rect class="pfd-hover" x="869" y="307" width="187" height="68" rx="8" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_rz_cool" x="869" y="307" width="187" height="68" rx="8" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect id="box_rz_cool" x="872" y="310" width="181" height="62" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="1.1" stroke-dasharray="4 2"/>
+              <text x="962.5" y="333" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.3" font-weight="700" fill="#0f172a">Blade Coolant + Heat Int.</text>
+              <text id="sub_rz_cool" x="962.5" y="351" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.6" fill="#475569">Cool 223 °C · ASU OFF</text>
 
               <!-- Cooler & Knockout -->
-              <g class="pfd-editable" data-edit-id="eq_cooler">
-                <rect x="892" y="492" width="156" height="72" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2"/>
-                <text id="txt_cooler" x="970" y="522" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#0f172a">CO₂ Cooler &amp; Knockout</text>
-                <text id="sub_cooler" x="970" y="542" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.0" fill="#475569">H₂O Separation · 15 °C</text>
-                <rect class="pfd-hover" x="889" y="489" width="162" height="78" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_cooler" x="889" y="489" width="162" height="78" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect x="892" y="492" width="156" height="72" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2"/>
+              <text x="970" y="522" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#0f172a">CO₂ Cooler &amp; Knockout</text>
+              <text x="970" y="542" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.0" fill="#475569">H₂O Separation · 15 °C</text>
 
               <!-- Main CO2 Compressor -->
-              <g class="pfd-editable" data-edit-id="eq_comp">
-                <rect x="635" y="492" width="167" height="72" rx="8" fill="#eef2ff" stroke="#334155" stroke-width="2.2"/>
-                <text id="txt_comp" x="718.5" y="522" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#0f172a">Main CO₂ Compressor</text>
-                <text id="sub_comp" x="718.5" y="542" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.0" fill="#475569">1 Stg · 0.9 MW (Q 14.6)</text>
-                <rect class="pfd-hover" x="632" y="489" width="173" height="78" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_comp" x="632" y="489" width="173" height="78" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect x="635" y="492" width="167" height="72" rx="8" fill="#eef2ff" stroke="#334155" stroke-width="2.2"/>
+              <text x="718.5" y="522" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#0f172a">Main CO₂ Compressor</text>
+              <text id="sub_comp" x="718.5" y="542" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.0" fill="#475569">1 Stg · 0.9 MW (Q 14.6)</text>
 
-              <!-- sCO2 Pump -->
-              <g class="pfd-editable" data-edit-id="eq_pump">
-                <rect id="box_pump" x="380" y="492" width="165" height="72" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="5 3"/>
-                <text id="txt_pump" x="462.5" y="522" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#94a3b8">sCO₂ Pump</text>
-                <text id="sub_pump" x="462.5" y="542" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.0" fill="#94a3b8">IDLE (P_in &lt; 80 bar)</text>
-                <rect class="pfd-hover" x="377" y="489" width="171" height="78" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_pump" x="377" y="489" width="171" height="78" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <!-- 3-Stage sCO2 Pump -->
+              <rect id="box_pump" x="380" y="492" width="165" height="72" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="5 3"/>
+              <text id="txt_pump" x="462.5" y="522" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#94a3b8">3-Stage sCO₂ Pump</text>
+              <text id="sub_pump" x="462.5" y="542" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.0" fill="#94a3b8">IDLE (P_in &lt; 80 bar)</text>
 
               <!-- Utilities: Fuel, LOX, Preheat, ASU, Bleed -->
-              <g class="pfd-editable" data-edit-id="eq_fuel">
-                <rect id="box_fuel" x="18" y="120" width="127" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
-                <text id="txt_fuel" x="81.5" y="143" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="700" fill="#94a3b8">CH₄ Fuel Comp.</text>
-                <text id="sub_fuel" x="81.5" y="160" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">OFF (0.00 kg/s)</text>
-                <rect class="pfd-hover" x="15" y="117" width="133" height="62" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_fuel" x="15" y="117" width="133" height="62" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect id="box_fuel" x="18" y="120" width="127" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="txt_fuel" x="81.5" y="143" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="700" fill="#94a3b8">CH₄ Fuel Comp.</text>
+              <text id="sub_fuel" x="81.5" y="160" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">OFF (0.00 kg/s)</text>
 
-              <g class="pfd-editable" data-edit-id="eq_lox">
-                <rect id="box_lox" x="18" y="186" width="127" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
-                <text id="txt_lox" x="81.5" y="209" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="700" fill="#94a3b8">Stored LOX Supply</text>
-                <text id="sub_lox" x="81.5" y="226" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">OFF</text>
-                <rect class="pfd-hover" x="15" y="183" width="133" height="62" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_lox" x="15" y="183" width="133" height="62" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect id="box_lox" x="18" y="186" width="127" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="txt_lox" x="81.5" y="209" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="700" fill="#94a3b8">Stored LOX Supply</text>
+              <text id="sub_lox" x="81.5" y="226" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">OFF</text>
 
-              <g class="pfd-editable" data-edit-id="eq_preheat">
-                <rect id="box_preheat" x="18" y="252" width="127" height="56" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2.0"/>
-                <text id="txt_preheat" x="81.5" y="275" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">External Preheat</text>
-                <text id="sub_preheat" x="81.5" y="292" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#ea580c">ACTIVE · 3.18 MW</text>
-                <rect class="pfd-hover" x="15" y="249" width="133" height="62" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_preheat" x="15" y="249" width="133" height="62" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect id="box_preheat" x="18" y="252" width="127" height="56" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2.0"/>
+              <text id="txt_preheat" x="81.5" y="275" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">External Preheat</text>
+              <text id="sub_preheat" x="81.5" y="292" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#ea580c">ACTIVE · 3.18 MW</text>
 
-              <g class="pfd-editable" data-edit-id="eq_asu">
-                <rect id="box_asu" x="860" y="26" width="205" height="80" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
-                <text id="txt_asu" x="962.5" y="58" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#94a3b8">Integrated ASU + Heat Rec.</text>
-                <text id="sub_asu" x="962.5" y="78" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">DECOUPLED / STANDBY</text>
-                <rect class="pfd-hover" x="857" y="23" width="211" height="86" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_asu" x="857" y="23" width="211" height="86" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect id="box_asu" x="860" y="26" width="205" height="80" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="txt_asu" x="962.5" y="58" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#94a3b8">Integrated ASU + Heat Rec.</text>
+              <text id="sub_asu" x="962.5" y="78" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">DECOUPLED / STANDBY</text>
 
-              <g class="pfd-editable" data-edit-id="eq_bleed">
-                <rect id="box_bleed" x="1098" y="494" width="124" height="68" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
-                <text id="txt_bleed" x="1160" y="523" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="800" fill="#94a3b8">CO₂ Bleed (V-CUS)</text>
-                <text id="sub_bleed" x="1160" y="541" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">CLOSED (0.0 kg/s)</text>
-                <rect class="pfd-hover" x="1095" y="491" width="130" height="74" rx="10" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_bleed" x="1095" y="491" width="130" height="74" rx="10" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
+              <rect id="box_bleed" x="1098" y="494" width="124" height="68" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="txt_bleed" x="1160" y="523" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="800" fill="#94a3b8">CO₂ Bleed (V-CUS)</text>
+              <text id="sub_bleed" x="1160" y="541" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">CLOSED (0.0 kg/s)</text>
             </g>
 
-            <!-- Live Telemetry Pills Layer (Click-to-Edit) -->
+            <!-- Live Telemetry Pills Layer -->
             <g id="pillsLayer"></g>
 
-            <!-- Bottom Model Basis Bar (Click-to-Edit) -->
-            <g class="pfd-editable" data-edit-id="basis_bar">
-              <rect x="18" y="588" width="${W - 36}" height="36" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
-              <text id="txt_basis_bar" x="${W / 2}" y="610" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.8" font-weight="600" fill="#475569">Model Basis: 100% CO₂ Lumped Working Fluid · Exclusive ASU/Compressor Thermal Integration · 80.0 bar / 15 °C Pump Boundary · Diffuser Recovery Included</text>
-              <rect class="pfd-hover" x="15" y="585" width="${W - 30}" height="42" rx="9" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-              <rect id="sel_basis_bar" x="15" y="585" width="${W - 30}" height="42" rx="9" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-            </g>
+            <!-- Bottom Model Basis Bar -->
+            <rect x="18" y="588" width="${W - 36}" height="36" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+            <text x="${W / 2}" y="610" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.8" font-weight="600" fill="#475569">Model Basis: 100% CO₂ Lumped Working Fluid · Exclusive ASU/Compressor Thermal Integration · 80.0 bar / 15 °C Pump Boundary · Diffuser Recovery Included</text>
           </svg>
         `;
 
+        // Prebuild particle circles in particlesLayer
         const pLayer = document.getElementById('particlesLayer');
         STREAMS.forEach(st => {
           st.domDots = [];
@@ -655,22 +506,17 @@
         });
       }
 
-      function makePillMarkup(id, cx, cy, line1, line2, col, th) {
+      function makePillMarkup(cx, cy, line1, line2, col, th) {
         const w = Math.max(88, Math.max(line1.length, line2.length) * 6.4 + 16);
         const h = 28, x = cx - w / 2, y = cy - h / 2;
-        const isSel = state.selectedId === id;
         return `
-          <g class="pfd-editable" data-edit-id="${id}">
-            <rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="5" fill="${th.pillBg}" fill-opacity="0.95" stroke="${col}" stroke-width="1.2"/>
-            <text x="${f1(cx)}" y="${f1(y + 11.2)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.1" font-weight="700" fill="${col}">${esc(line1)}</text>
-            <text x="${f1(cx)}" y="${f1(y + 22.8)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.3" font-weight="500" fill="${th.sub}">${esc(line2)}</text>
-            <rect class="pfd-hover" x="${f1(x - 3)}" y="${f1(y - 3)}" width="${f1(w + 6)}" height="${f1(h + 6)}" rx="7" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-            ${isSel ? `<rect x="${f1(x - 3)}" y="${f1(y - 3)}" width="${f1(w + 6)}" height="${f1(h + 6)}" rx="7" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>` : ''}
-          </g>
+          <rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="5" fill="${th.pillBg}" fill-opacity="0.95" stroke="${col}" stroke-width="1.2"/>
+          <text x="${f1(cx)}" y="${f1(y + 11.2)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.1" font-weight="700" fill="${col}">${esc(line1)}</text>
+          <text x="${f1(cx)}" y="${f1(y + 22.8)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.3" font-weight="500" fill="${th.sub}">${esc(line2)}</text>
         `;
       }
 
-      function setBoxState(boxId, txtId, subId, active, fill, stroke, subColor, titleText, subText) {
+      function setBoxState(boxId, txtId, subId, active, fill, stroke, subColor, subText) {
         const th = THEMES[state.theme] || THEMES.web;
         const box = document.getElementById(boxId);
         const txt = txtId ? document.getElementById(txtId) : null;
@@ -682,21 +528,11 @@
           if (active) box.removeAttribute('stroke-dasharray');
           else box.setAttribute('stroke-dasharray', '5 3');
         }
-        if (txt) {
-          txt.setAttribute('fill', active ? th.text : th.idleText);
-          if (titleText !== undefined) txt.textContent = titleText;
-        }
+        if (txt) txt.setAttribute('fill', active ? th.text : th.idleText);
         if (sub) {
           sub.setAttribute('fill', active ? subColor : th.idleText);
           if (subText !== undefined) sub.textContent = subText;
         }
-      }
-
-      function updateSelectionRings() {
-        LABEL_CATALOG.forEach(item => {
-          const el = document.getElementById(`sel_${item.id}`);
-          if (el) el.setAttribute('opacity', state.selectedId === item.id ? '1' : '0');
-        });
       }
 
       function renderScene() {
@@ -722,6 +558,7 @@
           UI.autoResize(ta);
         }
 
+        // Highlight nearest chapter button
         document.querySelectorAll('#chapterBar button').forEach(btn => {
           const p = Number(btn.dataset.p);
           const isCur = p === s.pNearest;
@@ -732,7 +569,7 @@
               : 'py-1 rounded-md text-[11px] font-mono font-medium bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white cursor-pointer transition');
         });
 
-        // 2. Pipe Colors & Moving Particles
+        // 2. Pipe Colors & Active Status
         const cTit  = tempToColor(s.tin, th.hot);
         const cS6   = tempToColor(s.s6OutT, th.diffuser);
         const cExh  = tempToColor(s.texh, th.warm);
@@ -767,6 +604,7 @@
             pathEl.setAttribute('stroke', sp.col);
             pathEl.setAttribute('stroke-opacity', sp.active ? '1' : '0.45');
           }
+          // Update moving particles along this stream
           const speedPxPerSec = sp.active ? clamp(22 + (sp.flow / 1350) * 145, 24, 175) : 0;
           st.domDots.forEach((dot, idx) => {
             if (!sp.active || speedPxPerSec <= 0) {
@@ -782,80 +620,51 @@
           });
         });
 
-        // 3. Equipment Boxes & Subtitles (Honoring User Label Overrides!)
-        setBoxState('box_comb', 'txt_comb', 'sub_comb', true, s.wFired > 0.1 ? '#fef2f2' : '#f8fafc', s.wFired > 0.1 ? cTit : th.boxStroke, s.wFired > 0.1 ? cTit : th.sub,
-          getLbl('eq_comb'),
+        // 3. Equipment Boxes & Subtitles
+        setBoxState('box_comb', null, 'sub_comb', true, s.wFired > 0.1 ? '#fef2f2' : '#f8fafc', s.wFired > 0.1 ? cTit : th.boxStroke, s.wFired > 0.1 ? cTit : th.sub,
           s.wFired > 0.05 ? `Q_in: ${s.qInMW.toFixed(1)} MW (${s.condLabel})` : `Preheat: ${s.qPreheatMW.toFixed(2)} MW (0% Fuel)`);
-        document.getElementById('sub_comb2').textContent = getLbl('eq_comb_sub');
 
-        document.getElementById('txt_turb').textContent = getLbl('eq_turb');
         document.getElementById('sub_turb').textContent = `η_is=${s.etaTurb.toFixed(2)} · ΣW=${s.turbMechMW.toFixed(1)} MW`;
-
-        document.getElementById('txt_diff').textContent = getLbl('eq_diff');
         document.getElementById('sub_diff').textContent = `+${(s.pexh - s.s6OutP).toFixed(1)} bar Recov.`;
-
-        document.getElementById('txt_gen').textContent = getLbl('eq_gen');
         document.getElementById('sub_gen').textContent = `${s.grossMW.toFixed(1)} MW Elec.`;
-
-        document.getElementById('txt_recup').textContent = getLbl('eq_recup');
-        document.getElementById('txt_rz_hot').textContent = getLbl('rz_hot');
         document.getElementById('sub_rz_hot').textContent = `In: ${s.texh.toFixed(1)} °C · ${s.pexh.toFixed(1)} bar`;
-        document.getElementById('txt_rz_cold').textContent = getLbl('rz_cold');
         document.getElementById('sub_rz_cold').textContent = `T_dil Out: ${s.tDil.toFixed(1)} °C`;
-        document.getElementById('txt_rz_cool').textContent = getLbl('rz_cool');
         document.getElementById('sub_rz_cool').textContent = `Cool ${s.tCoolSupply.toFixed(0)} °C · ${s.wAsu > 0.5 ? 'ASU ON' : 'Comp Q_rej'}`;
+        document.getElementById('sub_comp').textContent = `${s.activeCompStages} Stg · ${s.compMW.toFixed(1)} MW (Q ${s.compQRejTotalMW.toFixed(1)})`;
 
-        document.getElementById('txt_cooler').textContent = getLbl('eq_cooler');
-        document.getElementById('sub_cooler').textContent = getLbl('eq_cooler_sub');
-
-        document.getElementById('txt_comp').textContent = getLbl('eq_comp');
-        const autoCompSub = `${s.activeCompStages} Stg · ${s.compMW.toFixed(1)} MW (Q ${s.compQRejTotalMW.toFixed(1)})`;
-        document.getElementById('sub_comp').textContent = getLbl('eq_comp_sub', autoCompSub);
-
-        const autoPumpSub = s.wPump > 0.05 ? `${s.pumpMW.toFixed(1)} MW · ${s.pMax.toFixed(0)} bar` : 'IDLE (P_in < 80 bar)';
         setBoxState('box_pump', 'txt_pump', 'sub_pump', s.wPump > 0.05, '#f0fdfa', th.dense, th.dense,
-          getLbl('eq_pump'),
-          getLbl('eq_pump_sub', autoPumpSub));
+          s.wPump > 0.05 ? `${s.activePumpStages} Stg · ${s.pumpMW.toFixed(1)} MW` : 'IDLE (P_in < 80 bar)');
 
         setBoxState('box_fuel', 'txt_fuel', 'sub_fuel', s.wFired > 0.05, '#fffbeb', th.fuel, th.fuel,
-          getLbl('eq_fuel'),
           s.wFired > 0.05 ? `${s.fuel.toFixed(2)} kg/s · ${s.wFuelCompMW.toFixed(1)} MW` : 'OFF (0.00 kg/s)');
 
         setBoxState('box_lox', 'txt_lox', 'sub_lox', s.wLox > 0.05, '#f0fdfa', th.o2, th.o2,
-          getLbl('eq_lox'),
           s.wLox > 0.05 ? `${s.o2.toFixed(2)} kg/s LOX` : (s.wAsu > 0.5 ? 'STANDBY (ASU ON)' : 'OFF'));
 
         setBoxState('box_preheat', 'txt_preheat', 'sub_preheat', s.wPreheat > 0.05, '#fff7ed', th.heat, th.heat,
-          getLbl('eq_preheat'),
           s.wPreheat > 0.05 ? `ACTIVE · ${s.qPreheatMW.toFixed(2)} MW` : 'OFF (Fired)');
 
         setBoxState('box_asu', 'txt_asu', 'sub_asu', s.wAsu > 0.05, '#f0f9ff', th.cold, th.cold,
-          getLbl('eq_asu'),
           s.wAsu > 0.05 ? `ONLINE · O₂ ${s.o2.toFixed(1)} kg/s (+40.5°C)` : 'DECOUPLED / STANDBY');
 
         setBoxState('box_bleed', 'txt_bleed', 'sub_bleed', s.wBleed > 0.03, '#fff1f2', th.bleed, th.bleed,
-          getLbl('eq_bleed'),
           s.wBleed > 0.03 ? `OPEN · ${s.extraction.toFixed(1)} kg/s` : 'CLOSED (0.0 kg/s)');
 
-        document.getElementById('txt_basis_bar').textContent = getLbl('basis_bar');
-
-        // 4. Live Stream Telemetry Pills (Also Click-to-Edit)
+        // 4. Live Stream Telemetry Pills
         const pills = [
-          makePillMarkup('st_tit', 378, 182, getLbl('st_tit', `${s.tin.toFixed(1)} °C`), `${s.pin.toFixed(1)} bar`, cTit, th),
-          makePillMarkup('st_s6', 616, 182, getLbl('st_s6', `S6: ${s.s6OutT.toFixed(0)} °C`), `${s.s6OutP.toFixed(1)} bar`, cS6, th),
-          makePillMarkup('st_exh', 800, 182, getLbl('st_exh', `Diff: ${s.texh.toFixed(0)} °C`), `${s.pexh.toFixed(1)} bar · ${s.exhFlow.toFixed(0)} kg/s`, cExh, th),
-          makePillMarkup('st_80bar', 590, 560, getLbl('st_80bar', '80.0 bar / 15 °C'), 'Pump Suction Split', th.dense, th),
-          makePillMarkup('st_hp_cold', 515, 386, getLbl('st_hp_cold', `HP CO₂: ${s.hpFlow.toFixed(0)} kg/s`), `${s.pMax.toFixed(1)} bar`, th.dense, th),
-          makePillMarkup('st_dil', 430, 332, getLbl('st_dil', `Diluent: ${s.tDil.toFixed(1)} °C`), `${s.dilFlow.toFixed(0)} kg/s CO₂`, cDil, th),
-          makePillMarkup('st_blade', 690, 296, getLbl('st_blade', `Coolant: ${s.tCoolSupply.toFixed(0)} °C`), `${s.coolFlow.toFixed(1)} kg/s`, cCool, th),
-          makePillMarkup('st_qint', 805, 442, getLbl('st_qint', `Comp Q_rej: ${s.compQRejTotalMW.toFixed(1)} MW`), 'Exclusive Heat Integration', th.heat, th)
+          makePillMarkup(378, 182, `${s.tin.toFixed(1)} °C`, `${s.pin.toFixed(1)} bar`, cTit, th),
+          makePillMarkup(616, 182, `S6: ${s.s6OutT.toFixed(0)} °C`, `${s.s6OutP.toFixed(1)} bar`, cS6, th),
+          makePillMarkup(800, 182, `Diff: ${s.texh.toFixed(0)} °C`, `${s.pexh.toFixed(1)} bar · ${s.exhFlow.toFixed(0)} kg/s`, cExh, th),
+          makePillMarkup(590, 560, '80.0 bar / 15 °C', 'Pump Suction Split', th.dense, th),
+          makePillMarkup(515, 386, `HP CO₂: ${s.hpFlow.toFixed(0)} kg/s`, `${s.pMax.toFixed(1)} bar`, th.dense, th),
+          makePillMarkup(430, 332, `Diluent: ${s.tDil.toFixed(1)} °C`, `${s.dilFlow.toFixed(0)} kg/s CO₂`, cDil, th),
+          makePillMarkup(690, 296, `Coolant: ${s.tCoolSupply.toFixed(0)} °C`, `${s.coolFlow.toFixed(1)} kg/s`, cCool, th),
+          makePillMarkup(805, 442, `Comp Q_rej: ${s.compQRejTotalMW.toFixed(1)} MW`, 'Exclusive Heat Integration', th.heat, th)
         ];
         if (s.wBleed > 0.03) {
-          pills.push(makePillMarkup('st_bleed', 1160, 466, getLbl('st_bleed', `Bleed = ${s.extraction.toFixed(2)} kg/s`), 'Matches Fuel + O₂', th.bleed, th));
+          pills.push(makePillMarkup(1160, 466, `Bleed = ${s.extraction.toFixed(2)} kg/s`, 'Matches Fuel + O₂', th.bleed, th));
         }
         document.getElementById('pillsLayer').innerHTML = pills.join('');
-
-        updateSelectionRings();
 
         // 5. Right-hand Live Mass & Energy Ledger
         const mIn = s.fuel + s.o2;
@@ -888,7 +697,7 @@
           ['6-Stage Turbine Shaft', `+${s.turbMechMW.toFixed(1)} MW`, 'text-emerald-700 font-bold'],
           ['Main CO₂ Compressor', `−${s.compMW.toFixed(1)} MW`, 'text-indigo-700'],
           ['Gross Elec. Output', `${s.grossMW.toFixed(1)} MW`, 'text-blue-700 font-extrabold'],
-          ['sCO₂ Pump Power', `−${s.pumpMW.toFixed(1)} MW`, 'text-teal-700'],
+          ['3-Stage sCO₂ Pump', `−${s.pumpMW.toFixed(1)} MW`, 'text-teal-700'],
           ['CH₄ Fuel Compressor', `−${s.wFuelCompMW.toFixed(2)} MW`, 'text-slate-700'],
           ['Comp. Intercooler Q_rej', `${s.compQRejTotalMW.toFixed(1)} MW`, 'text-orange-700']
         ];
@@ -902,7 +711,7 @@
         const equipItems = [
           ['Turbine η_is', s.etaTurb.toFixed(2)],
           ['Comp. Stages', `${s.activeCompStages} active`],
-          ['sCO₂ Pump', s.wPump > 0.05 ? `${s.pumpMW.toFixed(1)} MW` : 'IDLE'],
+          ['Pump Stages', s.wPump > 0.05 ? `${s.activePumpStages} active` : 'IDLE'],
           ['O₂ Source', s.wAsu > 0.5 ? 'Online ASU' : (s.wFired > 0.05 ? 'Stored LOX' : 'OFF')],
           ['V-CUS Valve', s.wBleed > 0.03 ? 'OPEN' : 'CLOSED'],
           ['ASU Heat Int.', s.wAsu > 0.5 ? 'ACTIVE' : 'DECOUPLED']
@@ -915,65 +724,6 @@
         `).join('');
       }
 
-      // =========================================================================
-      // CLICK-TO-EDIT LABEL ENGINE (MATCHES STUDIO 07)
-      // =========================================================================
-      function populateLabelDropdown() {
-        const groups = {};
-        LABEL_CATALOG.forEach(it => { (groups[it.group] = groups[it.group] || []).push(it); });
-        const sel = document.getElementById('selectEditLabel');
-        sel.innerHTML = Object.entries(groups).map(([g, items]) =>
-          `<optgroup label="${esc(g)}">${items.map(i => `<option value="${i.id}">${esc(i.label)}</option>`).join('')}</optgroup>`
-        ).join('');
-        sel.value = state.selectedId || 'eq_pump';
-      }
-
-      function selectLabel(id) {
-        state.selectedId = id;
-        const sel = document.getElementById('selectEditLabel');
-        if (sel && id) sel.value = id;
-        renderEditorFields();
-        renderScene();
-      }
-
-      function renderEditorFields() {
-        const host = document.getElementById('labelEditorFields');
-        const id = state.selectedId;
-        const meta = LABEL_CATALOG.find(x => x.id === id);
-        if (!meta) {
-          host.innerHTML = '<p class="text-[11px] text-slate-500 italic">Click any box, recuperator zone, or stream pill on the diagram to rename it.</p>';
-          return;
-        }
-        const subId = SUBTITLE_PAIRS[id];
-        const isAuto = id.startsWith('st_') || id.endsWith('_sub');
-        let html = `
-          <div>
-            <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">${esc(meta.label)}</label>
-            <input type="text" data-lid="${id}" value="${esc(state.labels[id] || '')}" placeholder="${isAuto ? 'Leave blank for live telemetry' : 'Enter custom text...'}"
-              class="lbl-inp w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs ${isAuto ? 'font-mono' : ''} focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
-          </div>
-        `;
-        if (subId) {
-          const subMeta = LABEL_CATALOG.find(x => x.id === subId);
-          const subAuto = subId === 'eq_pump_sub' || subId === 'eq_comp_sub';
-          html += `
-            <div>
-              <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">${esc(subMeta.label)}</label>
-              <input type="text" data-lid="${subId}" value="${esc(state.labels[subId] || '')}" placeholder="${subAuto ? 'Blank = live MW / bar telemetry' : 'Enter subtitle...'}"
-                class="lbl-inp w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
-            </div>
-          `;
-        }
-        host.innerHTML = html;
-        host.querySelectorAll('.lbl-inp').forEach(inp => {
-          inp.addEventListener('input', () => {
-            state.labels[inp.dataset.lid] = inp.value;
-            saveLabelsToStorage();
-            renderScene();
-          });
-        });
-      }
-
       // 60 FPS Animation Loop
       function tick(nowMs) {
         const dt = Math.min(0.1, (nowMs - state.lastFrameMs) / 1000);
@@ -984,6 +734,7 @@
         if (shaftEl) shaftEl.setAttribute('stroke-dashoffset', (-state.flowPhase * 28).toFixed(1));
 
         if (state.playing) {
+          // Advance ~0.65 phases per second at 1x speed (~15.4s for full P0 -> P10 movie)
           state.t += dt * 0.65 * state.speed;
           if (state.t >= 10) {
             if (state.loop) {
@@ -1037,53 +788,14 @@
       }
 
       function exportFrameSVG() {
-        const prevSel = state.selectedId;
-        state.selectedId = null;
-        renderScene();
         const svgEl = document.getElementById('hmbMovieSvg');
-        if (svgEl) {
-          const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svgEl);
-          const tag = `P${state.t.toFixed(1).replace('.', '_')}`;
-          UI.downloadFile(xml, `Allam_HMB_Movie_Frame_${tag}.svg`, 'image/svg+xml;charset=utf-8');
-        }
-        state.selectedId = prevSel;
-        renderScene();
+        if (!svgEl) return;
+        const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svgEl);
+        const tag = `P${state.t.toFixed(1).replace('.', '_')}`;
+        UI.downloadFile(xml, `Allam_HMB_Movie_Frame_${tag}.svg`, 'image/svg+xml;charset=utf-8');
       }
 
       function bindEvents() {
-        // Click any box, zone, or pill on SVG to select & edit it
-        document.getElementById('movieStageHost').addEventListener('click', e => {
-          const target = e.target.closest('.pfd-editable');
-          if (target && target.dataset.editId) {
-            e.stopPropagation();
-            selectLabel(target.dataset.editId);
-          }
-        });
-
-        document.getElementById('selectEditLabel').addEventListener('change', e => selectLabel(e.target.value));
-        document.getElementById('btnClearSelection').addEventListener('click', () => {
-          state.selectedId = null;
-          renderEditorFields();
-          renderScene();
-        });
-        document.getElementById('btnResetOneLabel').addEventListener('click', () => {
-          const id = state.selectedId;
-          if (!id) return;
-          state.labels[id] = DEFAULT_LABELS[id];
-          if (SUBTITLE_PAIRS[id]) state.labels[SUBTITLE_PAIRS[id]] = DEFAULT_LABELS[SUBTITLE_PAIRS[id]];
-          saveLabelsToStorage();
-          renderEditorFields();
-          renderScene();
-          UI.showToast('Element label reset');
-        });
-        document.getElementById('btnResetAllLabels').addEventListener('click', () => {
-          state.labels = { ...DEFAULT_LABELS };
-          saveLabelsToStorage();
-          renderEditorFields();
-          renderScene();
-          UI.showToast('All box & stream labels reset');
-        });
-
         document.getElementById('btnPlayPause').addEventListener('click', () => {
           if (!state.playing && state.t >= 9.99) state.t = 0;
           setPlaying(!state.playing);
@@ -1149,9 +861,8 @@
         document.getElementById('btnVivaMode').addEventListener('click', () => document.body.classList.add('viva-mode'));
         document.getElementById('vivaExitPill').addEventListener('click', () => document.body.classList.remove('viva-mode'));
         window.addEventListener('keydown', e => {
-          const tag = document.activeElement ? document.activeElement.tagName : '';
           if (e.key === 'Escape') document.body.classList.remove('viva-mode');
-          else if (e.code === 'Space' && tag !== 'TEXTAREA' && tag !== 'INPUT') {
+          else if (e.code === 'Space' && document.activeElement.tagName !== 'TEXTAREA') {
             e.preventDefault();
             setPlaying(!state.playing);
           }
@@ -1160,8 +871,6 @@
 
       window.addEventListener('DOMContentLoaded', () => {
         buildBaseSVG();
-        populateLabelDropdown();
-        renderEditorFields();
         buildChapterBar();
         bindEvents();
         renderScene();
