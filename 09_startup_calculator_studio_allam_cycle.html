@@ -414,10 +414,77 @@
     (function () {
       'use strict';
 
-      const UI = window.ALLAM_UI;
-      let SUITE = UI.getSuiteData() || window.ALLAM_SUITE;
-      let PHASES = SUITE.phases;
-      const C = SUITE.constants;
+      const UI = window.ALLAM_UI || {
+        getSuiteData: () => {
+          try {
+            const c = sessionStorage.getItem('allam_suite_live_override_v1');
+            if (c) return JSON.parse(c);
+          } catch (_) {}
+          return window.ALLAM_SUITE || null;
+        },
+        syncPillGroup: (sel, attr, val, actCls, inactCls) => {
+          document.querySelectorAll(sel).forEach(b => {
+            b.className = b.dataset[attr] === String(val) ? actCls : inactCls;
+          });
+        },
+        initSync: ({ onDataUpdate, onPhaseSync } = {}) => {
+          window.addEventListener('message', e => {
+            const msg = e.data;
+            if (!msg || typeof msg !== 'object' || msg.type !== 'ALLAM_SUITE_SYNC') return;
+            if (msg.suiteData && typeof onDataUpdate === 'function') onDataUpdate(msg.suiteData);
+            if (msg.phase !== undefined && typeof onPhaseSync === 'function') onPhaseSync(msg.phase);
+          });
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'ALLAM_CHILD_READY' }, '*');
+            }
+          } catch (_) {}
+        },
+        showToast: msg => {
+          const el = document.getElementById('toast'), txt = document.getElementById('toastText');
+          if (!el || !txt) return;
+          txt.textContent = msg;
+          el.classList.remove('opacity-0', 'translate-y-2');
+          el.classList.add('opacity-100', 'translate-y-0');
+          setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); el.classList.remove('opacity-100', 'translate-y-0'); }, 2200);
+        },
+        downloadFile: (content, filename, mime) => {
+          const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
+        copyToClipboard: (text, msg) => {
+          try {
+            const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+            document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+            UI.showToast(msg || 'Copied');
+          } catch (_) {}
+        }
+      };
+
+      const FALLBACK_PHASES = [
+        { p: 0, cond: '0%', mode: 'Zero Fuel flow', fuel: 0, o2: 0, o2ToFuel: null, qInMW: 0, tin: 223.425, pin: 75, pMax: 80, s6OutT: 220.797, s6OutP: 68.711, texh: 229.104, pexh: 74.622, turbMechMW: 0, compMW: 0.904, grossMW: -0.886, pumpMW: 0, wFuelCompMW: 0, exhFlow: 224.375, hpFlow: 224.375, coolFlow: 18.151, dilFlow: 206.224, tDil: 223.425, tCoolSupply: 223.425, qPreheatMW: 3.183, extraction: 0, PR_turb: 1.0, turbineStages: [{ eta: 0.00 }] },
+        { p: 1, cond: '24.7%', mode: 'Full-Speed-No-Load (FSNL)', fuel: 3.791, o2: 15.163, o2ToFuel: 4.0, qInMW: 189.575, tin: 131.902, pin: 147.5, pMax: 152.5, s6OutT: 76.785, s6OutP: 58.905, texh: 82.67, pexh: 63.172, turbMechMW: 15.43, compMW: 15.43, grossMW: 0, pumpMW: 10.287, wFuelCompMW: 0.525, exhFlow: 1135.395, hpFlow: 1135.395, coolFlow: 90.316, dilFlow: 1026.125, tDil: 57.336, tCoolSupply: 57.336, qPreheatMW: 0, extraction: 0, PR_turb: 2.33, turbineStages: [{ eta: 0.92 }] },
+        { p: 2, cond: '35%', mode: 'Part-Load Ramp', fuel: 5.373, o2: 21.494, o2ToFuel: 4.0, qInMW: 268.723, tin: 272.796, pin: 174.134, pMax: 179.134, s6OutT: 180.247, s6OutP: 56.44, texh: 187.872, pexh: 61.15, turbMechMW: 83.629, compMW: 18.455, grossMW: 63.87, pumpMW: 14.623, wFuelCompMW: 0.897, exhFlow: 1195.1, hpFlow: 1195.1, coolFlow: 94.506, dilFlow: 1073.727, tDil: 107.044, tCoolSupply: 107.044, qPreheatMW: 0, extraction: 0, PR_turb: 2.85, turbineStages: [{ eta: 0.92 }] },
+        { p: 3, cond: '45%', mode: 'Part-Load Ramp', fuel: 6.909, o2: 27.635, o2ToFuel: 4.0, qInMW: 345.501, tin: 486.203, pin: 203.344, pMax: 208.344, s6OutT: 348.473, s6OutP: 55.766, texh: 358.927, pexh: 61.15, turbMechMW: 166.145, compMW: 18.574, grossMW: 144.62, pumpMW: 18.873, wFuelCompMW: 1.339, exhFlow: 1202.778, hpFlow: 1202.778, coolFlow: 94.506, dilFlow: 1073.729, tDil: 242.439, tCoolSupply: 242.439, qPreheatMW: 0, extraction: 0, PR_turb: 3.33, turbineStages: [{ eta: 0.92 }] },
+        { p: 4, cond: '55%', mode: 'Part-Load Ramp', fuel: 8.444, o2: 33.776, o2ToFuel: 4.0, qInMW: 422.279, tin: 649.886, pin: 230.746, pMax: 235.746, s6OutT: 474.45, s6OutP: 55.409, texh: 487.022, pexh: 61.15, turbMechMW: 242.086, compMW: 19.291, grossMW: 218.339, pumpMW: 23.62, wFuelCompMW: 1.822, exhFlow: 1249.22, hpFlow: 1249.22, coolFlow: 97.642, dilFlow: 1109.358, tDil: 369.05, tCoolSupply: 369.05, qPreheatMW: 0, extraction: 0, PR_turb: 3.77, turbineStages: [{ eta: 0.92 }] },
+        { p: 5, cond: '65%', mode: 'Part-Load Ramp', fuel: 9.979, o2: 39.917, o2ToFuel: 4.0, qInMW: 499.057, tin: 903.568, pin: 260.526, pMax: 265.526, s6OutT: 673.122, s6OutP: 55.006, texh: 689.036, pexh: 61.15, turbMechMW: 348.757, compMW: 19.41, grossMW: 322.76, pumpMW: 28.037, wFuelCompMW: 2.365, exhFlow: 1256.899, hpFlow: 1256.899, coolFlow: 97.642, dilFlow: 1109.36, tDil: 592.879, tCoolSupply: 400, qPreheatMW: 0, extraction: 0, PR_turb: 4.26, turbineStages: [{ eta: 0.92 }] },
+        { p: 6, cond: '75%', mode: 'Part-Load Ramp', fuel: 11.515, o2: 46.059, o2ToFuel: 4.0, qInMW: 575.835, tin: 1022.358, pin: 277.056, pMax: 282.056, s6OutT: 751.109, s6OutP: 50.277, texh: 768.334, pexh: 56.021, turbMechMW: 429.493, compMW: 26.067, grossMW: 395.357, pumpMW: 30.971, wFuelCompMW: 2.852, exhFlow: 1281.599, hpFlow: 1281.599, coolFlow: 99.019, dilFlow: 1125.006, tDil: 679.534, tCoolSupply: 400, qPreheatMW: 0, extraction: 0, PR_turb: 4.95, turbineStages: [{ eta: 0.92 }] },
+        { p: 7, cond: '85%', mode: 'Part-Load Ramp', fuel: 13.05, o2: 52.2, o2ToFuel: 4.0, qInMW: 652.613, tin: 1064.613, pin: 281.665, pMax: 286.665, s6OutT: 758.611, s6OutP: 42.279, texh: 775.962, pexh: 47.13, turbMechMW: 490.753, compMW: 38.522, grossMW: 443.187, pumpMW: 31.823, wFuelCompMW: 3.27, exhFlow: 1289.273, hpFlow: 1289.273, coolFlow: 99.019, dilFlow: 1125.005, tDil: 679.535, tCoolSupply: 400, qPreheatMW: 0, extraction: 0, PR_turb: 5.98, turbineStages: [{ eta: 0.92 }] },
+        { p: 8, cond: '95%', mode: 'Part-Load Ramp', fuel: 14.585, o2: 58.341, o2ToFuel: 4.0, qInMW: 729.391, tin: 1106.146, pin: 286.701, pMax: 291.701, s6OutT: 765.821, s6OutP: 35.874, texh: 783.294, pexh: 40.004, turbMechMW: 552.483, compMW: 50.502, grossMW: 491.941, pumpMW: 32.745, wFuelCompMW: 3.7, exhFlow: 1296.95, hpFlow: 1296.95, coolFlow: 99.019, dilFlow: 1125.005, tDil: 679.535, tCoolSupply: 400, qPreheatMW: 0, extraction: 0, PR_turb: 7.17, turbineStages: [{ eta: 0.92 }] },
+        { p: 9, cond: '105.7%', mode: 'Base Load - ASU Decoupled', fuel: 16.236, o2: 64.942, o2ToFuel: 4.0, qInMW: 811.922, tin: 1150, pin: 293.071, pMax: 298.071, s6OutT: 790.801, s6OutP: 34.29, texh: 808.694, pexh: 38.262, turbMechMW: 591.954, compMW: 50.773, grossMW: 530.358, pumpMW: 31.873, wFuelCompMW: 4.181, exhFlow: 1308.908, hpFlow: 1227.73, coolFlow: 102.724, dilFlow: 1125.006, tDil: 679.535, tCoolSupply: 400, qPreheatMW: 0, extraction: 81.178, PR_turb: 7.66, turbineStages: [{ eta: 0.92 }] },
+        { p: 10, cond: '100%', mode: 'Base Load - Reference Point', fuel: 15.353, o2: 61.411, o2ToFuel: 4.0, qInMW: 767.78, tin: 1149.515, pin: 300, pMax: 305, s6OutT: 757.664, s6OutP: 27.99, texh: 775, pexh: 31.213, turbMechMW: 661.579, compMW: 66.467, grossMW: 583.21, pumpMW: 33.814, wFuelCompMW: 4.016, exhFlow: 1341.491, hpFlow: 1264.726, coolFlow: 102.312, dilFlow: 1162.415, tDil: 720, tCoolSupply: 400, qPreheatMW: 0, extraction: 76.765, PR_turb: 9.61, turbineStages: [{ eta: 0.92 }] }
+      ];
+
+      let SUITE = UI.getSuiteData() || window.ALLAM_SUITE || {
+        phases: FALLBACK_PHASES,
+        constants: { P_MID: 80.0, LHV_CH4: 50009.0, ETA_GEN: 0.98, FLOW_COEFFS: [0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221] },
+        plantCalibration1200: { units: 2, summary: { turbMechMW: 1323.158, co2CompMechMW: 132.934, turbGrossElecMW: 1190.224, co2CompElecMW: 67.628, asuMW: 154.788, gasCompMW: 8.032, utilitiesAuxMW: 29.0, plantNetMW: 930.776, plantNetEffPct: 58.87 } }
+      };
+      let PHASES = (SUITE && SUITE.phases && SUITE.phases.length >= 11) ? SUITE.phases : FALLBACK_PHASES;
+      const C = (SUITE && SUITE.constants) ? SUITE.constants : { P_MID: 80.0, LHV_CH4: 50009.0, ETA_GEN: 0.98, FLOW_COEFFS: [0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221] };
 
       // Calibrated ASU constants from Rev3 & 1200 MW 2-block calibration (154.788 MW / (2 * 61.411 kg/s) = 1.2603 MW/(kg/s O2); 267.006 / 61.411 = 4.3478 kg air/kg O2)
       const AIR_TO_O2_RATIO = 267.006 / 61.411;
@@ -491,9 +558,11 @@
         // At anchor: Q_in + m_dil*cp*T_dil + m_cool*cp*T_cool ~ m_exh*cp*T_in
         const cpEff = 1.24; // Representative high-pressure sCO2 cp (kJ/kg-K)
 
-        // Load-scaled ASU diluent temperature boost (scales gently with flow/load so low-load pinch stays physical)
-        const loadFactor = clamp(0.45 + 0.55 * (Math.max(state.fuel, 1.0) / PHASES[10].fuel), 0.45, 1.05);
-        const dtDilBoost = alpha * state.asuMaxDtDil * loadFactor;
+        // Fuel- & pressure-responsive ASU diluent temperature boost:
+        // Higher fuel flow increases ASU O2/heat recovery duty; higher Pin / lower Pexh improves recuperative heat-exchange driving force
+        const fuelRatioFactor = clamp(0.35 + 0.65 * (Math.max(state.fuel, 0.5) / PHASES[10].fuel), 0.35, 1.15);
+        const pressDriveFactor = clamp(0.85 + 0.15 * ((state.pin - 200) / 100) - 0.10 * ((state.pexh - 50) / 30), 0.70, 1.20);
+        const dtDilBoost = alpha * state.asuMaxDtDil * fuelRatioFactor * pressDriveFactor;
         const tDil = base.tDil + dtDilBoost;
 
         // Determine Fuel Flow and TIT depending on Control Mode
@@ -558,10 +627,11 @@
           : (0.904 / 224.375);
         const compMW = hpFlow * compWorkPerKg;
 
-        // Dense-phase pump work scales linearly with (P_max - 80 bar) and mass flow
+        // Dense-phase pump work responds to (P_max - 80 bar), fuel/reactant mass flow, and pump hydraulic efficiency (eta_pump ~ 0.84)
         const basePumpDp = Math.max(1, base.pMax - pMid);
         const pumpSpecific = base.pumpMW > 0.01 ? (base.pumpMW / (base.hpFlow * basePumpDp)) : (33.814 / (1264.726 * 225.0));
-        const pumpMW = dP_pump > 0 ? hpFlow * dP_pump * pumpSpecific : 0.0;
+        const pumpFuelFactor = clamp(0.80 + 0.20 * (Math.max(state.fuel, 0.5) / Math.max(0.5, base.fuel || PHASES[10].fuel)), 0.75, 1.30);
+        const pumpMW = dP_pump > 0 ? hpFlow * dP_pump * pumpSpecific * pumpFuelFactor : 0.0;
 
         // Fuel compressor work
         const prFuel = pMax / 70.0;
@@ -662,8 +732,9 @@
       function evalPhaseWithAsu(d, alphaOverride) {
         const alpha = clamp(alphaOverride, 0, 1);
         const cpEff = 1.24;
-        const loadFactor = clamp(0.45 + 0.55 * (Math.max(d.fuel, 1.0) / PHASES[10].fuel), 0.45, 1.05);
-        const dtDilBoost = alpha * state.asuMaxDtDil * loadFactor;
+        const fuelRatioFactor = clamp(0.35 + 0.65 * (Math.max(d.fuel, 0.5) / PHASES[10].fuel), 0.35, 1.15);
+        const pressDriveFactor = clamp(0.85 + 0.15 * ((state.pin - 200) / 100) - 0.10 * ((state.pexh - 50) / 30), 0.70, 1.20);
+        const dtDilBoost = alpha * state.asuMaxDtDil * fuelRatioFactor * pressDriveFactor;
         const tDil = d.tDil + dtDilBoost;
 
         let fuel = d.fuel;
@@ -708,7 +779,8 @@
 
         const basePumpDp = Math.max(1, d.pMax - pMid);
         const pumpSpecific = d.pumpMW > 0.01 ? (d.pumpMW / (d.hpFlow * basePumpDp)) : (33.814 / (1264.726 * 225.0));
-        const pumpMW = dP_pump > 0 ? hpFlow * dP_pump * pumpSpecific : 0.0;
+        const pumpFuelFactor = clamp(0.80 + 0.20 * (Math.max(d.fuel, 0.5) / Math.max(0.5, d.fuel || PHASES[10].fuel)), 0.75, 1.30);
+        const pumpMW = dP_pump > 0 ? hpFlow * dP_pump * pumpSpecific * pumpFuelFactor : 0.0;
         const wFuelCompMW = fuel > 0.01 ? fuel * 0.143 * Math.log(Math.max(1.05, pMax / 70.0)) : 0.0;
 
         const grossMW = (turbMechMW - compMW) * C.ETA_GEN;
@@ -734,26 +806,51 @@
         const pTbody = document.getElementById('fullPowerBreakdownTbody');
         if (pTbody) {
           const alpha = clamp(state.alphaAsu, 0, 1);
+          const pMid = C.P_MID;
+          const pMax = state.pin + 5.0;
+          const dP_pump = Math.max(0, pMax - pMid);
+          const prComp = pMid / Math.max(20, state.pexh);
+          const prTurb = state.pin / Math.max(20, state.pexh);
+
           pTbody.innerHTML = PHASES.map(d => {
-            const netCycle = d.grossMW - d.pumpMW - d.wFuelCompMW;
-            const o2Req = d.fuel * state.o2Ratio;
+            const ev = evalPhaseWithAsu(d, alpha);
+            const o2Req = ev.fuel * state.o2Ratio;
             const o2FromAsu = alpha * o2Req;
             const o2TurndownRatio = o2FromAsu / Math.max(0.001, PHASES[10].o2);
             const turndownPenalty = alpha > 0.01 ? (1 + 0.18 * Math.pow(Math.max(0, 1 - o2TurndownRatio), 1.4)) : 1.0;
             const asuAuxMW = o2FromAsu * state.asuSpecMWPerKgs * turndownPenalty;
+
+            const basePrComp = pMid / Math.max(20, d.pexh);
+            const compWorkPerKg = basePrComp > 1.001 ? (d.compMW / d.hpFlow) * (Math.log(prComp) / Math.log(basePrComp)) : (0.904 / 224.375);
+            const compMW = d.hpFlow * compWorkPerKg;
+
+            const basePumpDp = Math.max(1, d.pMax - pMid);
+            const pumpSpecific = d.pumpMW > 0.01 ? (d.pumpMW / (d.hpFlow * basePumpDp)) : (33.814 / (1264.726 * 225.0));
+            const pumpFuelFactor = clamp(0.80 + 0.20 * (Math.max(ev.fuel, 0.5) / Math.max(0.5, d.fuel || PHASES[10].fuel)), 0.75, 1.30);
+            const pumpMW = dP_pump > 0 ? d.hpFlow * dP_pump * pumpSpecific * pumpFuelFactor : 0.0;
+
+            const prRatioFactor = d.PR_turb > 1.01 ? (Math.log(prTurb) / Math.log(d.PR_turb)) : 1.0;
+            const tempKelvinRatio = (ev.tin + 273.15) / (d.tin + 273.15);
+            const etaRatio = d.turbineStages[0].eta > 0.05 ? (state.eta / d.turbineStages[0].eta) : (state.eta / 0.92);
+            const turbMechMW = state.eta <= 0.001 ? 0.0 : d.turbMechMW * (d.exhFlow / Math.max(200, d.exhFlow)) * tempKelvinRatio * prRatioFactor * etaRatio;
+
+            const wFuelCompMW = ev.fuel > 0.01 ? ev.fuel * 0.143 * Math.log(Math.max(1.05, pMax / 70.0)) : 0.0;
+            const grossMW = (turbMechMW - compMW) * C.ETA_GEN;
+            const netCycle = grossMW - pumpMW - wFuelCompMW;
             const netWithAsu = netCycle - asuAuxMW;
-            const grossEff = d.qInMW > 0 ? `${((d.grossMW / d.qInMW) * 100).toFixed(1)}%` : 'N/A';
-            const netEff = d.qInMW > 0 ? `${((netWithAsu / d.qInMW) * 100).toFixed(1)}%` : 'N/A';
+
+            const grossEff = ev.qInMW > 0.5 ? `${((grossMW / ev.qInMW) * 100).toFixed(1)}%` : 'N/A';
+            const netEff = ev.qInMW > 0.5 ? `${((netWithAsu / ev.qInMW) * 100).toFixed(1)}%` : 'N/A';
             const isAnchor = d.p === state.anchorP;
             return `
               <tr class="${isAnchor ? 'bg-sky-50/70 font-semibold' : 'hover:bg-slate-50/80'}">
                 <td class="py-1.5 px-2 font-bold text-slate-900">P${d.p} <span class="text-[10px] font-normal text-slate-500">(${d.cond})</span>${isAnchor ? ' ★' : ''}</td>
-                <td class="py-1.5 px-2 text-right text-amber-800">${d.qInMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-slate-800">${d.turbMechMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-indigo-700">${d.compMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-blue-700 font-bold">${d.grossMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-teal-700">${d.pumpMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-slate-600">${d.wFuelCompMW.toFixed(2)}</td>
+                <td class="py-1.5 px-2 text-right text-amber-800">${ev.qInMW.toFixed(1)}</td>
+                <td class="py-1.5 px-2 text-right text-slate-800">${turbMechMW.toFixed(1)}</td>
+                <td class="py-1.5 px-2 text-right text-indigo-700">${compMW.toFixed(1)}</td>
+                <td class="py-1.5 px-2 text-right text-blue-700 font-bold">${grossMW.toFixed(1)}</td>
+                <td class="py-1.5 px-2 text-right text-teal-700">${pumpMW.toFixed(1)}</td>
+                <td class="py-1.5 px-2 text-right text-slate-600">${wFuelCompMW.toFixed(2)}</td>
                 <td class="py-1.5 px-2 text-right text-slate-800 font-semibold">${netCycle.toFixed(1)}</td>
                 <td class="py-1.5 px-2 text-right text-sky-700">${asuAuxMW.toFixed(1)}</td>
                 <td class="py-1.5 px-2 text-right text-emerald-800 font-bold">${netWithAsu.toFixed(1)}</td>
