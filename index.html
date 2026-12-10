@@ -307,7 +307,7 @@
           <!-- Interactive Search & Category Filter Bar -->
           <section class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter Studios">
-              <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white cursor-pointer transition">All (9)</button>
+              <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer transition">All (9)</button>
               <button type="button" data-filter="analysis" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Analysis (01–03)</button>
               <button type="button" data-filter="validation" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Validation &amp; Stages (04–05)</button>
               <button type="button" data-filter="control" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Control, PFD, Movie &amp; Calc (06–09)</button>
@@ -491,7 +491,8 @@
           id: '01', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Fuel-Driven Studio',
           shortDesc: 'Output, Willans, Firing Temps, Loop Bleed',
-          description: 'Connects natural gas firing rate (P0–P10) to gross electrical output, turbine efficiency, Willans trajectory, firing/diluent temperatures, and pure-CO₂ loop mass bleed closure.',
+          leadDesc: 'Examines natural gas firing across P0–P10',
+          clauses: [ { featureKey: 'f2_willans', text: 'gross electrical output, turbine efficiency, and Willans trajectory' }, { featureKey: 'f3_temps', text: 'firing and diluent temperatures' }, { featureKey: 'f1_bleed', text: 'reactant demand and loop mass bleed closure' } ],
           defaultFile: './01_fuel_driven_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-amber-400', accentHex: '#f59e0b', badgeBg: 'bg-amber-50 text-amber-900 border-amber-200',
           tags: ['F2 Output & Willans', 'F3 Firing & Diluent Temps', 'F1 Reactants & Loop Bleed'],
@@ -507,7 +508,8 @@
           id: '02', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Pressure-Driven Studio',
           shortDesc: '80 bara Split, Coupling, BWR, Stage Train',
-          description: 'Isolates the 80.0 bar / 15 °C 3-stage sCO₂ pump suction boundary, compression-work coupling, expansion waterfall & BWR, plus the full 1–9 stage CO₂ compressor & pump intercooler train.',
+          leadDesc: 'Analyzes pressure boundaries across the cycle',
+          clauses: [ { featureKey: 'p1_p2_split', text: 'the 80.0 bar / 15 °C pump suction boundary' }, { featureKey: 'p3_coupling', text: 'compression-work coupling' }, { featureKey: 'p4_bwr', text: 'expansion work distribution and back-work ratio' }, { featureKey: 'p5_stages', text: 'the multi-stage compressor and intercooler train' } ],
           defaultFile: './02_pressure_driven_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-indigo-400', accentHex: '#6366f1', badgeBg: 'bg-indigo-50 text-indigo-900 border-indigo-200',
           tags: ['P1+P2 80 bara Split', 'P3 Coupling', 'P4 Waterfall & BWR', 'P5 Stage Train'],
@@ -522,7 +524,8 @@
           id: '03', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Comparison & Workbench',
           shortDesc: 'Phase A→B Delta, Multi-Y XY, Master Table',
-          description: 'Interactive phase-to-phase delta analyzer (P9→P10 ASU integration), 6-axis milestone radar, multi-series XY cross-plot sandbox (dual Y-axes), and LaTeX/CSV master data export with S6 & Diffuser exit.',
+          leadDesc: 'Provides comparative operating diagnostics',
+          clauses: [ { featureKey: 'c1_delta', text: 'phase-to-phase deltas and milestone comparison' }, { featureKey: 'c2_sandbox', text: 'multi-series XY cross-plotting' }, { featureKey: 'c3_master', text: 'tabular data and structured export' } ],
           defaultFile: './03_comparison_workbench_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-emerald-400', accentHex: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-900 border-emerald-200',
           tags: ['C1 Phase A→B & Radar', 'C2 Multi-Y XY Sandbox', 'C3 Master Data & LaTeX'],
@@ -534,9 +537,10 @@
         },
         {
           id: '04', group: 'validation', groupLabel: 'Validation & Turbomachinery',
-          title: 'IEAGHG HBD Validation',
-          shortDesc: '1-Block HBD + 1200 MW 2-Block Calibration',
-          description: 'Benchmarks the 1-block design point (P10) against IEAGHG HBD across 16 parameters AND calibrates the 2-block 1200 MW plant against Net Power in IEAGHG and IEAGHG AmecFWI models.',
+          title: 'Benchmark & Calibration Studio',
+          shortDesc: 'Single-Unit & Multi-Unit Reference Comparison',
+          leadDesc: 'Compares operating points against reference plant data',
+          clauses: [ { featureKey: 'v1_parity', text: 'error and parity metrics' }, { featureKey: 'v2_subsystems', text: 'subsystem-level indicators' }, { featureKey: 'v3_1200mw', text: 'multi-unit net power scaling' }, { featureKey: 'v4_table', text: 'reference comparison tables' } ],
           defaultFile: './04_ieaghg_hbd_validation_studio_allam_cycle_model_benchmark.html',
           dotClass: 'bg-teal-400', accentHex: '#14b8a6', badgeBg: 'bg-teal-50 text-teal-900 border-teal-200',
           tags: ['V1 Error & Parity', 'V2 Subsystems', 'V3 1200 MW Calibration', 'V4 LaTeX Table'],
@@ -551,7 +555,8 @@
           id: '05', group: 'validation', groupLabel: 'Validation & Turbomachinery',
           title: '6-Stage sCO₂ Turbine',
           shortDesc: 'P/T + S6/Diffuser, PR Shift, h–s / T–s Mollier',
-          description: 'Reveals internal 6-stage expansion physics (η_is = 0.92 fired, 0.00 motoring at P0): S1–S6 → S6 Exit → Diffuser Exit cascades, exact 6-decimal Φ choking, stage work, and h–s / T–s Mollier plots.',
+          leadDesc: 'Models internal multi-stage turbine expansion',
+          clauses: [ { featureKey: 's1_cascade', text: 'pressure, temperature, and diffuser recovery cascades' }, { featureKey: 's2_pr_phi', text: 'stage pressure ratios, work, and flow coefficients' }, { featureKey: 's3_mollier', text: 'enthalpy–entropy and temperature–entropy diagrams' }, { featureKey: 's4_table', text: 'stage-by-stage numerical tables' } ],
           defaultFile: './05_6_stage_sco_turbine_expansion_studio_internal_stage_physics.html',
           dotClass: 'bg-violet-400', accentHex: '#8b5cf6', badgeBg: 'bg-violet-50 text-violet-900 border-violet-200',
           tags: ['S1 P & T + Diffuser', 'S2 PR, Work & Φ', 'S3 h–s / T–s Mollier', 'S4 Stage Table'],
@@ -566,10 +571,11 @@
           id: '06', group: 'control', groupLabel: 'Control Logic & Process Schematics',
           title: 'Startup Control Flowchart',
           shortDesc: '3-Col State Transitions, Live Editor, TikZ',
-          description: 'Publication-grade supervisory startup control flowchart translating optimization objectives (P0–P8) and steady-state benchmarks (P9–P10) into sequential gates, with live editing and TikZ export.',
+          leadDesc: 'Maps startup operating gates from P0 to P10',
+          clauses: [ { featureKey: 'flowchart_canvas', text: 'sequential supervisory control transitions' }, { featureKey: 'editor_sidebar', text: 'interactive node editing and diagram export' } ],
           defaultFile: './06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html',
           dotClass: 'bg-sky-400', accentHex: '#0ea5e9', badgeBg: 'bg-sky-50 text-sky-900 border-sky-200',
-          tags: ['3-Col Transitions', 'Dynamic Presets', 'Pure SVG / PNG / TikZ'],
+          tags: ['3-Col Transitions', 'Sequential Presets', 'Pure SVG / PNG / TikZ'],
           features: [
             { key: 'flowchart_canvas', label: '3-Column Control Flowchart Canvas', defaultOn: true, selectors: ['#flowchartHost', '#svgStage'] },
             { key: 'editor_sidebar', label: 'Live Node Editor & TikZ/SVG Export', defaultOn: true, selectors: ['aside', '#editorPanel'] }
@@ -579,7 +585,8 @@
           id: '07', group: 'control', groupLabel: 'Control Logic & Process Schematics',
           title: 'Phase Schematics & PFD',
           shortDesc: 'Planar PFD + Diffuser, Editable Labels, CV',
-          description: 'Zero-crossing planar PFD with Turbine Diffuser, exclusive ASU/compressor thermal integration, 100% CO₂ lumped flow basis, 2×2 progression matrix, recuperator CV, and fully editable stream & box labels.',
+          leadDesc: 'Illustrates cycle flow paths and ASU thermal integration',
+          clauses: [ { featureKey: 'pfd_diagram', text: 'process flow diagram with diffuser recovery' }, { featureKey: 'matrix_2x2', text: 'multi-phase comparison matrix' }, { featureKey: 'label_editor', text: 'editable stream and component labels' } ],
           defaultFile: './07_phase_schematics_pfd_studio_allam_cycle_startup_asu_integration.html',
           dotClass: 'bg-cyan-400', accentHex: '#06b6d4', badgeBg: 'bg-cyan-50 text-cyan-900 border-cyan-200',
           tags: ['PFD + Diffuser', '4-Panel Matrix (2×2)', 'Fully Editable Labels'],
@@ -593,7 +600,8 @@
           id: '08', group: 'control', groupLabel: 'Control Logic & Process Schematics',
           title: 'Moving HMB Movie',
           shortDesc: 'P0→P10 Animated Flow, Live Mass/Energy Ledger',
-          description: 'Continuous state-change movie interpolating all streams, temperatures, pressures, valves, and stage counts across P0–P10 with moving flow particles and a live mass & energy balance ledger.',
+          leadDesc: 'Interpolates operating states across P0–P10',
+          clauses: [ { featureKey: 'cinema_transport', text: 'timeline playback controls' }, { featureKey: 'live_delta_strip', text: 'step-to-step state deltas' }, { featureKey: 'movie_stage', text: 'animated flow and balance schematic' }, { featureKey: 'side_ledgers', text: 'mass and energy balance ledgers' } ],
           defaultFile: './08_hmb_movie_studio_allam_cycle_startup.html',
           dotClass: 'bg-rose-400', accentHex: '#f43f5e', badgeBg: 'bg-rose-50 text-rose-900 border-rose-200',
           tags: ['P0→P10 Startup Movie', 'Moving Flow Particles', 'Live HMB Ledger'],
@@ -608,7 +616,8 @@
           id: '09', group: 'control', groupLabel: 'Control Logic & Process Schematics',
           title: 'Startup & ASU Calculator',
           shortDesc: 'What-If ASU Coupling (α), Fixed Fuel vs TIT',
-          description: 'Interactive startup calculator with continuous ASU coupling (0–100%), LOX handoff, Mode A (Fixed Fuel) vs. Mode B (Fixed TIT), 80 bar split work, and Mathematical Principles tab.',
+          leadDesc: 'Evaluates what-if ASU coupling and control modes',
+          clauses: [ { featureKey: 'live_power_bars', text: 'real-time power indicators' }, { featureKey: 'math_tab', text: 'governing equations' }, { featureKey: 'kpi_cards', text: 'key performance tiles' }, { featureKey: 'sweep_chart', text: 'part-load sweep curves' }, { featureKey: 'power_table', text: 'phase power balance tables' } ],
           defaultFile: './09_startup_calculator_studio_allam_cycle.html',
           dotClass: 'bg-emerald-400', accentHex: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-900 border-emerald-200',
           tags: ['ASU Coupling (0–100%)', 'Fixed Fuel vs TIT', 'Math Principles Tab'],
@@ -769,7 +778,8 @@
               });
             }
           });
-          styleTag.textContent = hiddenRules.join('\n');
+          styleTag.textContent = hiddenRules.join('
+');
         } catch (_) {}
       }
 
@@ -888,7 +898,7 @@
         const p10S6 = p10.turbineStages[5];
         const cal = activeSuite.plantCalibration1200 && activeSuite.plantCalibration1200.summary;
 
-        document.getElementById('sidebarDataTag').textContent = `Reference Model (P0–P10)`;
+        document.getElementById('sidebarDataTag').textContent = `${activeSuite.meta.revision || 'Rev3'} (P0–P10)`;
         document.getElementById('heroDataBadge').textContent = `Coupled Cycle Reference Dataset (P0–P10)`;
 
         document.getElementById('executiveKpiGrid').innerHTML = `
@@ -1150,6 +1160,22 @@
         });
       }
 
+      function formatDynamicDescription(studio) {
+        const cfg = state.adminConfig[studio.id] || { enabled: true, features: {} };
+        const activeClauses = (studio.clauses || [])
+          .filter(c => cfg.features[c.featureKey] !== false)
+          .map(c => c.text);
+        if (!activeClauses.length) {
+          return `${studio.leadDesc}.`;
+        }
+        if (activeClauses.length === 1) {
+          return `${studio.leadDesc}, focusing on ${activeClauses[0]}.`;
+        }
+        const head = activeClauses.slice(0, -1).join(', ');
+        const tail = activeClauses[activeClauses.length - 1];
+        return `${studio.leadDesc}, covering ${head}, and ${tail}.`;
+      }
+
       function renderHomeCards() {
         const grid = document.getElementById('studioCardsGrid');
         const q = state.search.trim().toLowerCase();
@@ -1158,7 +1184,7 @@
           if (!isStudioEnabled(s.id)) return false;
           if (state.filter !== 'all' && s.group !== state.filter) return false;
           if (!q) return true;
-          const hay = `${s.id} ${s.title} ${s.shortDesc} ${s.description} ${s.tags.join(' ')} ${getStudioUrl(s)}`.toLowerCase();
+          const hay = `${s.id} ${s.title} ${s.shortDesc} ${formatDynamicDescription(s)} ${(s.features || []).map(f => f.label).join(' ')}`.toLowerCase();
           return hay.includes(q);
         });
 
@@ -1185,7 +1211,7 @@
                   </div>
                   ${isLoaded ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Loaded</span>' : ''}
                 </div>
-                <p class="text-xs text-slate-600 leading-relaxed flex-1">${s.description}</p>
+                <p class="text-xs text-slate-600 leading-relaxed flex-1">${formatDynamicDescription(s)}</p>
                 <div class="flex flex-wrap gap-1.5">
                   ${(s.features || []).filter(f => !state.adminConfig[s.id] || state.adminConfig[s.id].features[f.key] !== false).map(f =>
                     `<button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md text-[10.5px] font-medium cursor-pointer transition bg-slate-100 hover:bg-slate-200 text-slate-700">${f.label}</button>`
@@ -1547,7 +1573,7 @@
             state.filter = btn.dataset.filter;
             document.querySelectorAll('.filter-btn').forEach(b => {
               b.className = b.dataset.filter === state.filter
-                ? 'filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white cursor-pointer transition'
+                ? 'filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer transition'
                 : 'filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition';
             });
             renderHomeCards();
