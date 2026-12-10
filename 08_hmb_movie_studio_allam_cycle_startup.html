@@ -859,7 +859,7 @@
         const autoCompSub = `${s.activeCompStages} Stg · ${s.compMW.toFixed(1)} MW (Q ${s.compQRejTotalMW.toFixed(1)})`;
         document.getElementById('sub_comp').textContent = getLbl('eq_comp_sub', autoCompSub);
 
-        const autoPumpSub = s.wPump > 0.05 ? `${s.pumpMW.toFixed(1)} MW · ${s.pMax.toFixed(0)} bar` : 'IDLE (P_in < 80 bar)';
+        const autoPumpSub = s.wPump > 0.05 ? `${s.activePumpStages} Stg · ${s.pumpMW.toFixed(1)} MW (${s.pMax.toFixed(0)} bar)` : 'IDLE (P_in < 80 bar)';
         setBoxState('box_pump', 'txt_pump', 'sub_pump', s.wPump > 0.05, '#f0fdfa', th.dense, th.dense,
           getLbl('eq_pump'),
           getLbl('eq_pump_sub', autoPumpSub));
