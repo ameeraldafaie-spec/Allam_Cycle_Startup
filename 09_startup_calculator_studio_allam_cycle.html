@@ -20,6 +20,13 @@
       }
     };
   </script>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -64,6 +71,22 @@
         </div>
       </div>
     </header>
+
+    <!-- TOP-LEVEL STUDIO 09 TAB BAR -->
+    <nav class="bg-white rounded-xl border border-slate-200 p-1.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs" role="tablist">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="tabBtnCalc" type="button" data-main-tab="calc" class="main-tab-btn px-3.5 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-2xs cursor-pointer transition">
+          1. Interactive Calculator &amp; Sweeps
+        </button>
+        <button id="tabBtnMath" type="button" data-main-tab="math" class="main-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition">
+          2. Mathematical Principles &amp; Governing Equations
+        </button>
+      </div>
+      <span class="text-[11px] font-mono text-slate-500 px-2">Rev3 Calibrated Surrogate · CoolProp sCO₂ Basis</span>
+    </nav>
+
+    <!-- TAB 1 PANEL: INTERACTIVE CALCULATOR -->
+    <div id="panelCalc" class="space-y-3">
 
     <!-- PHASE ANCHOR BUTTONS -->
     <section class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -194,6 +217,151 @@
         </div>
       </section>
     </div>
+    </div><!-- END TAB 1 PANEL -->
+
+    <!-- TAB 2 PANEL: MATHEMATICAL PRINCIPLES & GOVERNING EQUATIONS -->
+    <section id="panelMath" class="hidden space-y-4">
+
+      <!-- Overview Banner -->
+      <div class="rounded-2xl bg-slate-900 text-white p-5 border border-slate-800 shadow-sm space-y-2">
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 font-mono text-[11px] font-bold">
+          MATHEMATICAL FORMULATION · REDUCED-ORDER THERMODYNAMIC SURROGATE
+        </div>
+        <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Mathematical Principles of the Allam Cycle Startup &amp; ASU Coupling Model</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-4xl">
+          Studio 09 evaluates off-design and cold-startup operating points ($P_0 	o P_{10}$) by perturbing your CoolProp-verified Rev3 thermodynamic baseline with algebraic mass, energy, turbomachinery, and Air Separation Unit (ASU) coupling equations. Every slider on Tab 1 directly drives the equations below—and the live values in the right-hand column update in real time from your active slider state.
+        </p>
+      </div>
+
+      <!-- Live Numeric Evaluation Card (mirrors active Tab 1 state in the equations) -->
+      <div class="bg-sky-50/80 rounded-xl border border-sky-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-900">Live Equation State Evaluator (Synced to Your Sliders)</div>
+          <div id="mathLiveEvalLine" class="font-mono text-xs text-slate-800 mt-1 tabular-nums">Loading live equation terms...</div>
+        </div>
+        <button id="btnJumpToCalc" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold cursor-pointer transition">
+          &larr; Adjust Levers in Calculator
+        </button>
+      </div>
+
+      <!-- 6 Structured Principle Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- 1. Stoichiometric Oxy-Fuel Combustion & Mass Closure -->
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-extrabold text-slate-900">1. Oxy-Fuel Stoichiometry &amp; V-CUS Mass Closure</h3>
+            <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[10.5px] font-bold">Mass Balance</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Methane ($	ext{CH}_4$) combusts with pure oxygen ($	ext{O}_2$) in a recycled supercritical $	ext{CO}_2$ diluent bath ($	ext{CH}_4 + 2	ext{O}_2 	o 	ext{CO}_2 + 2	ext{H}_2	ext{O}$). Under the 100% $	ext{CO}_2$ lumped working-fluid basis after water knockout, stoichiometric oxygen demand and thermal heat input scale linearly with fuel flow $\dot{m}_{	ext{CH}_4}$:
+          </p>
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+            $$\dot{m}_{	ext{O}_2,	ext{req}} = r_{	ext{O}_2/	ext{CH}_4}\,\dot{m}_{	ext{CH}_4}, \qquad Q_{	ext{in}} = rac{\dot{m}_{	ext{CH}_4}\,	ext{LHV}_{	ext{CH}_4}}{1000}\;	ext{[MW]}$$
+          </div>
+          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>Calibrated Constants:</strong> $r_{	ext{O}_2/	ext{CH}_4} = 4.00	ext{ kg O}_2/	ext{kg CH}_4$ and $	ext{LHV}_{	ext{CH}_4} = 50,009	ext{ kJ/kg}$.</li>
+            <li><strong>Loop Inventory Closure:</strong> During part-load ramp ($P_2	ext{–}P_8$), the V-CUS bleed valve is closed ($\dot{m}_{	ext{bleed}} = 0$). At steady base load ($P_9	ext{–}P_{10}$), $\dot{m}_{	ext{bleed}} = \dot{m}_{	ext{CH}_4} + \dot{m}_{	ext{O}_2,	ext{req}}$ closes loop mass conservation.</li>
+          </ul>
+        </article>
+
+        <!-- 2. ASU Coupling, LOX Handoff & Separation Power -->
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-extrabold text-slate-900">2. ASU Coupling ($lpha_{	ext{ASU}}$), LOX Handoff &amp; Auxiliary Load</h3>
+            <span class="px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 font-mono text-[10.5px] font-bold">ASU Sub-Model</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            The dimensionless ASU coupling fraction $lpha_{	ext{ASU}} \in [0, 1]$ partitions oxygen supply between the online Air Separation Unit and stored liquid oxygen (LOX) backup, while computing main air feed and cryogenic separation power with a low-load turndown penalty:
+          </p>
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+            $$\dot{m}_{	ext{O}_2,	ext{ASU}} = lpha_{	ext{ASU}}\,\dot{m}_{	ext{O}_2,	ext{req}}, \qquad \dot{m}_{	ext{O}_2,	ext{LOX}} = (1 - lpha_{	ext{ASU}})\,\dot{m}_{	ext{O}_2,	ext{req}}$$
+            $$W_{	ext{ASU}} = \dot{m}_{	ext{O}_2,	ext{ASU}}\,s_{	ext{ASU}}\left[1 + 0.18\max\!\left(0,\,1 - rac{\dot{m}_{	ext{O}_2,	ext{ASU}}}{\dot{m}_{	ext{O}_2,P10}}ight)^{1.4}ight]$$
+          </div>
+          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>Calibrated Specific Power:</strong> $s_{	ext{ASU}} = 1.2602	ext{ MW}/(	ext{kg/s O}_2)$ ($1,260.2	ext{ kJ/kg O}_2$), derived from the 2-block 1200 MW benchmark ($154.788	ext{ MW}$ across $122.824	ext{ kg/s O}_2$).</li>
+            <li><strong>Air-to-Oxygen Ratio:</strong> $\dot{m}_{	ext{air,ASU}} = 4.3479\,\dot{m}_{	ext{O}_2,	ext{ASU}}$, calibrated from $P_{10}$ ($267.006 / 61.411	ext{ kg/s}$).</li>
+          </ul>
+        </article>
+
+        <!-- 3. Diluent Thermal Integration & Combustor Control Modes -->
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-extrabold text-slate-900">3. Thermal Integration &amp; Dual Combustor Control Modes</h3>
+            <span class="px-2 py-0.5 rounded bg-orange-50 border border-orange-200 text-orange-900 font-mono text-[10.5px] font-bold">Energy Balance</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Engaging ASU heat recovery injects compression/intercooling heat into the multi-stream recuperator, raising diluent temperature $T_{	ext{dil}}$ above the decoupled baseline ($+40.465	ext{ }^\circ	ext{C}$ at $P_9 	o P_{10}$):
+          </p>
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+            $$\Delta T_{	ext{dil,ASU}} = lpha_{	ext{ASU}}\,\Delta T_{	ext{dil,max}}\,\lambda_{	ext{fuel}}\,\lambda_{P}, \qquad T_{	ext{dil}} = T_{	ext{dil,base}} + \Delta T_{	ext{dil,ASU}}$$
+            $$T_{	ext{in}} = T_{	ext{in,base}} + rac{(\dot{m}_{	ext{CH}_4} - \dot{m}_{	ext{CH}_4,	ext{base}})\,	ext{LHV}_{	ext{CH}_4}}{\dot{m}_{	ext{exh}}\,c_{p,	ext{eff}}} + \Delta T_{	ext{dil,ASU}}rac{\dot{m}_{	ext{dil}}}{\dot{m}_{	ext{exh}}}$$
+          </div>
+          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>Mode A (Fixed Fuel):</strong> Holds $\dot{m}_{	ext{CH}_4}$ constant; higher $T_{	ext{dil}}$ raises Turbine Inlet Temperature ($T_{	ext{in}}$) and shaft output.</li>
+            <li><strong>Mode B (Fixed TIT):</strong> Inverts the combustor energy equation at fixed $T_{	ext{in}}$ (e.g., $1,150	ext{ }^\circ	ext{C}$ ceiling), trimming required fuel flow $\dot{m}_{	ext{CH}_4}$.</li>
+          </ul>
+        </article>
+
+        <!-- 4. 80 bar Split Compression & Dense-Phase Pumping -->
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-extrabold text-slate-900">4. The 80.0 bar Compression / Pumping Split</h3>
+            <span class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-900 font-mono text-[10.5px] font-bold">80 bar Boundary</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Recycled $	ext{CO}_2$ is cooled to $15	ext{ }^\circ	ext{C}$ and split at the supercritical boundary $P_{	ext{mid}} = 80.0	ext{ bar}$ between a multi-stage vapor compressor ($P_{	ext{exh}} 	o 80	ext{ bar}$) and a dense-phase $	ext{sCO}_2$ pump ($80	ext{ bar} 	o P_{	ext{max}} = P_{	ext{in}} + 5	ext{ bar}$):
+          </p>
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+            $$W_{	ext{comp}} = \dot{m}_{	ext{HP}}\,w_{	ext{comp,base}}rac{\ln(80 / P_{	ext{exh}})}{\ln(80 / P_{	ext{exh,base}})}, \qquad W_{	ext{pump}} = \dot{m}_{	ext{HP}}\,(P_{	ext{max}} - 80)\,k_{	ext{pump}}\,\phi_{	ext{fuel}}$$
+          </div>
+          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>Why the Split Matters:</strong> Above $80	ext{ bar}$ at $15	ext{ }^\circ	ext{C}$, liquid-like $	ext{sCO}_2$ density ($ho pprox 850	ext{ kg/m}^3$) cuts specific pumping work dramatically compared to vapor compression.</li>
+            <li><strong>Idle Pump Threshold:</strong> At $P_0$ ($P_{	ext{in}} = 75	ext{ bar} &lt; 80	ext{ bar}$), $\Delta P_{	ext{pump}} = 0$ and the $	ext{sCO}_2$ pump remains idle ($W_{	ext{pump}} = 0	ext{ MW}$).</li>
+          </ul>
+        </article>
+
+        <!-- 5. 6-Stage Turbine Expansion & Stodola Flow Coefficient -->
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-extrabold text-slate-900">5. 6-Stage Turbine Expansion &amp; Stodola Choking Law</h3>
+            <span class="px-2 py-0.5 rounded bg-violet-50 border border-violet-200 text-violet-900 font-mono text-[10.5px] font-bold">Turbomachinery</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Turbine shaft power scales with exhaust mass flow, absolute inlet temperature ($T_{	ext{in}} + 273.15$), logarithmic expansion ratio $\ln(P_{	ext{in}}/P_{	ext{exh}})$, and isentropic efficiency ($\eta_{	ext{is}} = 0.00$ motoring at $P_0$; $\eta_{	ext{is}} = 0.92$ fired):
+          </p>
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+            $$W_{	ext{turb,mech}} = W_{	ext{turb,base}}\left(rac{\dot{m}_{	ext{exh}}}{\dot{m}_{	ext{exh,base}}}ight)\left(rac{T_{	ext{in}} + 273.15}{T_{	ext{in,base}} + 273.15}ight)rac{\ln(P_{	ext{in}}/P_{	ext{exh}})}{\ln(	ext{PR}_{	ext{base}})}\left(rac{\eta_{	ext{is}}}{\eta_{	ext{is,base}}}ight)$$
+            $$\Phi_i = rac{\dot{m}_i \sqrt{T_{i,	ext{in}}\;[	ext{K}]}}{P_{i,	ext{in}}\;[	ext{bar}]}$$
+          </div>
+          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>Stage Flow Coefficients ($\Phi_1 \dots \Phi_6$):</strong> Design choking invariants are $[0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221]$ across stages 1 to 6.</li>
+            <li><strong>Diffuser Recovery:</strong> Exhaust diffuser static-pressure recovery lifts $P_{S6,	ext{out}} 	o P_{	ext{exh}}$ ($27.99 	o 31.21	ext{ bar}$ at $P_{10}$), increasing overall turbine expansion ratio.</li>
+          </ul>
+        </article>
+
+        <!-- 6. Net Plant Power & LHV Efficiency Hierarchy -->
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-extrabold text-slate-900">6. Gross-to-Net Power &amp; LHV Efficiency Definitions</h3>
+            <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-[10.5px] font-bold">Plant Metrics</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Studio 09 distinguishes between shaft-coupled gross electrical power, closed-cycle net power, and full plant net export including ASU auxiliaries:
+          </p>
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+            $$W_{	ext{gross,elec}} = (W_{	ext{turb,mech}} - W_{	ext{comp}})\,\eta_{	ext{gen}}, \qquad \eta_{	ext{gen}} = 0.98$$
+            $$W_{	ext{net,plant}} = W_{	ext{gross,elec}} - W_{	ext{pump}} - W_{	ext{fuel,comp}} - W_{	ext{ASU}}, \qquad \eta_{	ext{net,LHV}} = rac{W_{	ext{net,plant}}}{Q_{	ext{in}}}$$
+          </div>
+          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>FSNL Point ($P_1$):</strong> $W_{	ext{turb,mech}} = W_{	ext{comp}} = 15.43	ext{ MW} \implies W_{	ext{gross,elec}} = 0.0	ext{ MW}$, while pump and fuel compressor draw $10.81	ext{ MW}$.</li>
+            <li><strong>Design Point ($P_{10}$):</strong> Gross electrical output reaches $583.21	ext{ MW}$ ($76.0\%$ gross LHV); after $33.81	ext{ MW}$ pump, $4.02	ext{ MW}$ fuel compressor, and $77.39	ext{ MW}$ ASU load, single-block net plant output is $467.99	ext{ MW}$ ($61.0\%$ net LHV).</li>
+          </ul>
+        </article>
+
+      </div>
+    </section><!-- END TAB 2 PANEL -->
+
   </div>
 
   <script>
@@ -355,6 +523,12 @@
         svg += `</svg>`;
         document.getElementById('sweepSvgHost').innerHTML = svg;
 
+        const mathEvalEl = document.getElementById('mathLiveEvalLine');
+        if (mathEvalEl) {
+          mathEvalEl.textContent =
+            `m_CH4 = ${cur.fuel.toFixed(2)} kg/s | m_O2 = ${(cur.fuel * st.o2r).toFixed(2)} kg/s | Q_in = ${cur.qInMW.toFixed(1)} MW | T_dil = ${cur.tDil.toFixed(1)} °C | TIT = ${cur.tin.toFixed(1)} °C | W_gross = ${cur.grossMW.toFixed(1)} MW | W_ASU = ${cur.asuMW.toFixed(1)} MW | W_net = ${cur.netPlantMW.toFixed(1)} MW`;
+        }
+
         // Table P0-P10
         document.getElementById('tbody09').innerHTML = PHASES.map(d => {
           const r = evalPhase(d, st.alpha);
@@ -419,6 +593,26 @@
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Studio09_Alpha_${Math.round(st.alpha * 100)}pct.csv`; a.click();
       });
+
+      function switchMainTab(tabName) {
+        const isMath = tabName === 'math';
+        document.getElementById('panelCalc').classList.toggle('hidden', isMath);
+        document.getElementById('panelMath').classList.toggle('hidden', !isMath);
+        document.querySelectorAll('.main-tab-btn').forEach(btn => {
+          const active = btn.dataset.mainTab === tabName;
+          btn.className = active
+            ? 'main-tab-btn px-3.5 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-2xs cursor-pointer transition'
+            : 'main-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition';
+        });
+        if (isMath && window.MathJax && window.MathJax.typesetPromise) {
+          window.MathJax.typesetPromise().catch(() => {});
+        }
+      }
+
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchMainTab(btn.dataset.mainTab));
+      });
+      document.getElementById('btnJumpToCalc').addEventListener('click', () => switchMainTab('calc'));
 
       renderAll();
     })();
