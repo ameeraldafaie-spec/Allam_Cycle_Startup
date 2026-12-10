@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>08 · Moving HMB Startup Movie Studio — Allam Cycle Startup &amp; ASU Integration</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./allam_data.js"></script>
+  <script src="./allam_studio_ui.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .takeaway-input { resize: none; overflow: hidden; line-height: 1.45; }
+    #movieStageHost svg { display: block; margin: 0 auto; width: 100%; height: auto; }
+    input[type="range"] { accent-color: #0284c7; }
+    body.viva-mode { background: #fff; }
+    body.viva-mode .viva-hide { display: none !important; }
+    body.viva-mode #vivaExitPill { display: inline-flex !important; }
+    body.viva-mode #mainWorkspace { max-width: 100% !important; padding: 10px 18px !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs viva-hide">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+          08 &middot; Moving HMB Startup Movie
+        </span>
+        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-mono font-semibold">
+          Continuous State-Change Animation (P0 &rarr; P10)
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-[11px]">
+          <button type="button" data-theme="web" class="theme-pill px-2 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Web</button>
+          <button type="button" data-theme="viva" class="theme-pill px-2 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Viva</button>
+          <button type="button" data-theme="journal" class="theme-pill px-2 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Journal</button>
+          <button type="button" data-theme="bw" class="theme-pill px-2 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">B&amp;W</button>
+        </div>
+
+        <button id="btnSnapshotSVG" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">Frame SVG</button>
+        <button id="btnVivaMode" type="button" class="px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-semibold transition cursor-pointer"><span class="hidden sm:inline">Viva Mode</span></button>
+      </div>
+    </div>
+  </header>
+
+  <button id="vivaExitPill" type="button" class="hidden fixed top-3 right-4 z-50 items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg border border-slate-700 cursor-pointer transition">Exit Viva Mode (Esc)</button>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="mainWorkspace" class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3 flex-1">
+
+    <!-- CINEMA TRANSPORT & TIMELINE SCRUBBER -->
+    <section class="bg-slate-900 text-white rounded-2xl border border-slate-800 p-3 sm:p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Transport Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnPlayPause" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-xs transition cursor-pointer">
+            <span id="playIcon">&#9654;</span>
+            <span id="playLabel">Play Movie</span>
+          </button>
+
+          <button id="btnRestart" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer" title="Restart at P0">&#8634; P0</button>
+
+          <button id="btnStepPrev" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono font-semibold transition cursor-pointer">&larr; Prev</button>
+          <button id="btnStepNext" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono font-semibold transition cursor-pointer">Next &rarr;</button>
+
+          <button id="btnLoop" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/40 text-xs font-semibold transition cursor-pointer">Loop: ON</button>
+        </div>
+
+        <!-- Speed & Visual Mode -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="inline-flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-lg p-0.5 font-mono text-[11px]">
+            <span class="px-1.5 text-slate-400">Speed:</span>
+            <button type="button" data-speed="0.5" class="spd-btn px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer">0.5&times;</button>
+            <button type="button" data-speed="1" class="spd-btn px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold cursor-pointer">1&times;</button>
+            <button type="button" data-speed="2" class="spd-btn px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer">2&times;</button>
+          </div>
+
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer select-none">
+            <input id="chkThermalColor" type="checkbox" checked class="rounded text-sky-500 cursor-pointer" />
+            <span>Thermal Pipe Color</span>
+          </label>
+
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer select-none">
+            <input id="chkSyncParent" type="checkbox" checked class="rounded text-sky-500 cursor-pointer" />
+            <span>Sync Index Phase</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Continuous Timeline Slider + Phase Chapter Buttons -->
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-3">
+          <span id="timeReadout" class="font-mono text-xs font-bold text-sky-300 w-36 shrink-0 tabular-nums">P0.00 &middot; 0% Fuel</span>
+          <input id="timelineSlider" type="range" min="0" max="10" step="0.01" value="0" class="w-full h-2 bg-slate-700 rounded-lg cursor-pointer" />
+          <span id="regimeBadge" class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 font-mono text-[11px] font-bold text-amber-300 shrink-0">Zero-Fuel Motoring</span>
+        </div>
+
+        <div id="chapterBar" class="grid grid-cols-11 gap-1 pt-0.5"></div>
+      </div>
+
+      <!-- Live State-Change Narration Banner -->
+      <div class="rounded-xl bg-slate-800/80 border border-slate-700/80 px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+        <div class="flex items-start sm:items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/30 text-sky-300 font-mono text-[10.5px] font-bold shrink-0">STATE STORY</span>
+          <span id="narrationText" class="text-slate-200 leading-snug">Loading startup sequence...</span>
+        </div>
+        <span id="transitionDelta" class="font-mono text-[11px] text-emerald-300 shrink-0 tabular-nums"></span>
+      </div>
+    </section>
+
+    <!-- MAIN STAGE + LIVE HMB LEDGER -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+
+      <!-- LEFT 9 COLS: ANIMATED MOVING HMB DIAGRAM -->
+      <section class="xl:col-span-9 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+        <div class="px-3.5 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 viva-hide">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-800">Moving Heat &amp; Mass Balance (HMB) Process Diagram</span>
+            <span class="text-[10.5px] font-mono text-slate-500">Particle speed &prop; mass flow (&dot;m) &middot; Pipe hue &prop; temperature (T)</span>
+          </div>
+          <!-- Thermal Gradient Legend -->
+          <div class="flex items-center gap-1.5 text-[10px] font-mono text-slate-600">
+            <span>15 &deg;C</span>
+            <span class="w-24 h-2.5 rounded-full inline-block border border-slate-300" style="background: linear-gradient(90deg, #0284c7 0%, #0d9488 28%, #d97706 62%, #dc2626 100%);"></span>
+            <span>1,150 &deg;C</span>
+          </div>
+        </div>
+
+        <div class="p-2.5 sm:p-3 bg-white">
+          <div id="movieStageHost" class="w-full"></div>
+        </div>
+
+        <!-- Editable Caption -->
+        <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Dynamic State-Transition Caption</span>
+            <button id="btnResetTakeaway" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Auto-Narrate</button>
+          </div>
+          <textarea id="takeawayInput" rows="2" class="takeaway-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30"></textarea>
+        </div>
+      </section>
+
+      <!-- RIGHT 3 COLS: LIVE MASS & ENERGY BALANCE LEDGER -->
+      <aside class="xl:col-span-3 space-y-3 viva-hide">
+
+        <!-- Mass Balance Card -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800">Live Mass Balance (kg/s)</span>
+            <span id="massClosureBadge" class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[10px] font-bold">CLOSED</span>
+          </div>
+          <div id="massBalanceList" class="p-3 space-y-1.5 text-[11px] font-mono tabular-nums"></div>
+        </div>
+
+        <!-- Energy & Shaft Work Balance Card -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800">Live Energy &amp; Work (MW)</span>
+            <span id="effBadge" class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 font-mono text-[10px] font-bold">Eff: --</span>
+          </div>
+          <div id="energyBalanceList" class="p-3 space-y-1.5 text-[11px] font-mono tabular-nums"></div>
+        </div>
+
+        <!-- Active Stage & Valve Status -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800">Active Equipment &amp; Valves</span>
+          </div>
+          <div id="equipStatusList" class="p-3 grid grid-cols-2 gap-1.5 text-[10.5px] font-mono tabular-nums"></div>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700"><span id="toastText">Done</span></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const UI = window.ALLAM_UI;
+      let PHASES = (UI.getSuiteData() || window.ALLAM_SUITE).phases;
+
+      const THEMES = {
+        web:     { bg: '#ffffff', text: '#0f172a', sub: '#475569', boxFill: '#ffffff', boxStroke: '#334155', recupFill: '#f8fafc', zoneHot: '#fef2f2', zoneCold: '#f0f9ff', zoneInt: '#fff7ed', idleFill: '#f8fafc', idleStroke: '#cbd5e1', idleText: '#94a3b8', pillBg: '#ffffff', hot: '#dc2626', warm: '#d97706', diffuser: '#7c3aed', cold: '#0284c7', dense: '#0f766e', fuel: '#b45309', o2: '#0d9488', heat: '#ea580c', bleed: '#be123c', shaft: '#334155' },
+        viva:    { bg: '#ffffff', text: '#0f172a', sub: '#334155', boxFill: '#ffffff', boxStroke: '#0f172a', recupFill: '#f1f5f9', zoneHot: '#fee2e2', zoneCold: '#e0f2fe', zoneInt: '#ffedd5', idleFill: '#f1f5f9', idleStroke: '#94a3b8', idleText: '#64748b', pillBg: '#ffffff', hot: '#b91c1c', warm: '#b45309', diffuser: '#6d28d9', cold: '#0369a1', dense: '#0f766e', fuel: '#92400e', o2: '#0d9488', heat: '#c2410c', bleed: '#9f1239', shaft: '#0f172a' },
+        journal: { bg: '#ffffff', text: '#000000', sub: '#262626', boxFill: '#ffffff', boxStroke: '#000000', recupFill: '#fafafa', zoneHot: '#fff7ed', zoneCold: '#f0f7fc', zoneInt: '#fefce8', idleFill: '#fafafa', idleStroke: '#a3a3a3', idleText: '#737373', pillBg: '#ffffff', hot: '#D55E00', warm: '#E69F00', diffuser: '#332288', cold: '#0072B2', dense: '#009E73', fuel: '#E69F00', o2: '#009E73', heat: '#D55E00', bleed: '#CC79A7', shaft: '#000000' },
+        bw:      { bg: '#ffffff', text: '#000000', sub: '#262626', boxFill: '#ffffff', boxStroke: '#000000', recupFill: '#fafafa', zoneHot: '#f5f5f5', zoneCold: '#ffffff', zoneInt: '#f5f5f5', idleFill: '#ffffff', idleStroke: '#a3a3a3', idleText: '#737373', pillBg: '#ffffff', hot: '#000000', warm: '#262626', diffuser: '#000000', cold: '#404040', dense: '#171717', fuel: '#262626', o2: '#404040', heat: '#000000', bleed: '#000000', shaft: '#000000' }
+      };
+
+      const REGIME_STORIES = [
+        { min: 0,   max: 0.5,  badge: 'P0 · Zero-Fuel Motoring',      story: 'External heat source (3.18 MW) warms loop to 223.4 °C while motored compressor circulates 224.4 kg/s sCO₂ (η_is = 0, pump idle below 80 bar).' },
+        { min: 0.5, max: 1.5,  badge: 'P1 · FSNL Ignition',           story: 'Combustor ignites CH₄ + stored LOX at min TIT (131.9 °C); 3-stage sCO₂ pump engages above 80.0 bar suction; turbine balances compressor at 0.0 MW net.' },
+        { min: 1.5, max: 5.5,  badge: 'P2–P5 · Pump-Led Lift',        story: 'Fuel ramps 35% → 65% with CO₂ bleed CLOSED; pump lifts pressure (179 → 266 bar) while diffuser exit holds a steady 61.2 bar plateau.' },
+        { min: 5.5, max: 8.5,  badge: 'P6–P8 · Backpressure Step-Down', story: 'Multi-stage CO₂ compressor steps up (3 → 6 stages), lowering diffuser exit pressure (56.0 → 40.0 bar) and peaking part-load efficiency at 68.7% (P6).' },
+        { min: 8.5, max: 9.5,  badge: 'P9 · Base Load (ASU Decoupled)',story: 'TIT reaches 1,150 °C ceiling (530.4 MW); V-CUS loop bleed valve OPENS (81.18 kg/s) to export net CO₂ + H₂O and close loop mass balance.' },
+        { min: 9.5, max: 10.1, badge: 'P10 · Design Point (ASU ON)',   story: 'Integrated ASU takes over O₂ supply and injects thermal recovery into the recuperator, lifting T_dil +40.5 °C (to 720 °C) and boosting output to 583.2 MW (76.0% eff.).' }
+      ];
+
+      // Pipe geometry definitions for moving fluid particles
+      const STREAMS = [
+        { id: 'comb_turb', pts: [[340, 210], [416, 210]], r: 4.5, count: 4 },
+        { id: 'turb_diff', pts: [[584, 210], [648, 210]], r: 4.5, count: 3 },
+        { id: 'diff_rec',  pts: [[745, 210], [858, 210]], r: 4.5, count: 4 },
+        { id: 'fuel_line', pts: [[145, 148], [172, 148], [172, 184], [193, 184]], r: 3.4, count: 3 },
+        { id: 'lox_line',  pts: [[145, 214], [193, 214]], r: 3.6, count: 3 },
+        { id: 'pre_line',  pts: [[145, 280], [172, 280], [172, 242], [193, 242]], r: 3.6, count: 3 },
+        { id: 'asu_o2',    pts: [[860, 54], [268, 54], [268, 160]], r: 3.8, count: 8 },
+        { id: 'asu_heat',  pts: [[962, 106], [962, 143]], r: 3.4, count: 2 },
+        { id: 'comp_heat', pts: [[718, 492], [718, 442], [902, 442], [902, 387]], r: 3.3, count: 5 },
+        { id: 'rec_cool',  pts: [[995, 385], [995, 490]], r: 4.2, count: 4 },
+        { id: 'bleed_out', pts: [[1048, 528], [1096, 528]], r: 3.8, count: 3 },
+        { id: 'cool_comp', pts: [[892, 528], [802, 528]], r: 4.2, count: 3 },
+        { id: 'comp_pump', pts: [[635, 528], [547, 528]], r: 4.2, count: 3 },
+        { id: 'pump_rec',  pts: [[380, 528], [210, 528], [210, 386], [818, 386], [818, 360], [858, 360]], r: 4.2, count: 12 },
+        { id: 'dil_comb',  pts: [[860, 332], [268, 332], [268, 264]], r: 4.2, count: 9 },
+        { id: 'blade_cool',pts: [[860, 296], [500, 296], [500, 268]], r: 3.5, count: 6 }
+      ];
+
+      // Precompute polyline segment lengths for fast particle interpolation
+      STREAMS.forEach(st => {
+        st.segs = [];
+        st.totalLen = 0;
+        for (let i = 1; i < st.pts.length; i++) {
+          const [x1, y1] = st.pts[i - 1], [x2, y2] = st.pts[i];
+          const len = Math.hypot(x2 - x1, y2 - y1);
+          st.segs.push({ x1, y1, x2, y2, len, start: st.totalLen });
+          st.totalLen += len;
+        }
+      });
+
+      function pointOnStream(st, dist) {
+        const d = ((dist % st.totalLen) + st.totalLen) % st.totalLen;
+        for (let i = 0; i < st.segs.length; i++) {
+          const s = st.segs[i];
+          if (d <= s.start + s.len || i === st.segs.length - 1) {
+            const t = s.len > 0 ? (d - s.start) / s.len : 0;
+            return [s.x1 + (s.x2 - s.x1) * t, s.y1 + (s.y2 - s.y1) * t];
+          }
+        }
+        return st.pts[0];
+      }
+
+      const state = {
+        t: 0.0,              // Continuous phase progress [0..10]
+        playing: false,
+        loop: true,
+        speed: 1.0,
+        theme: 'web',
+        thermalColor: true,
+        syncParent: true,
+        customTakeaway: false,
+        lastAnnouncedP: 0,
+        flowPhase: 0,
+        lastFrameMs: performance.now()
+      };
+
+      const lerp = (a, b, f) => a + (b - a) * f;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+      // Continuous thermodynamic state interpolation across P0..P10
+      function getInterpolatedState(t) {
+        const tc = clamp(t, 0, 10);
+        const i0 = Math.floor(tc);
+        const i1 = Math.min(10, i0 + 1);
+        const f = tc - i0;
+        const a = PHASES[i0], b = PHASES[i1];
+
+        const numFields = [
+          'fuelRatio', 'fuel', 'o2', 'qInMW', 'tin', 'pin', 'pMax',
+          's6OutT', 's6OutP', 'texh', 'pexh', 'turbMechMW', 'compMW',
+          'grossMW', 'pumpShaftMW', 'pumpMW', 'wFuelCompMW',
+          'exhFlow', 'hpFlow', 'coolFlow', 'dilFlow', 'tDil', 'tCoolSupply',
+          'qPreheatMW', 'asuAirFlow', 'extraction', 'compQRejTotalMW', 'totalCompMW'
+        ];
+        const out = { t: tc, pNearest: Math.round(tc), i0, i1, frac: f };
+        numFields.forEach(k => { out[k] = lerp(a[k] || 0, b[k] || 0, f); });
+
+        // Efficiency & BWR handle null at P0
+        const effA = a.eff === null ? 0 : a.eff;
+        const effB = b.eff === null ? 0 : b.eff;
+        out.eff = tc < 0.25 ? null : lerp(effA, effB, f);
+
+        const bwrA = a.bwrPct === null ? 0 : a.bwrPct;
+        const bwrB = b.bwrPct === null ? 0 : b.bwrPct;
+        out.bwrPct = tc < 1.5 ? null : lerp(bwrA, bwrB, f);
+
+        // Discrete/smooth stage & valve weights
+        out.etaTurb = tc < 0.35 ? 0.00 : 0.92;
+        out.activeCompStages = f < 0.5 ? a.activeCompStages : b.activeCompStages;
+        out.activePumpStages = f < 0.5 ? a.activePumpStages : b.activePumpStages;
+
+        // Smooth blend weights for operating switches
+        out.wPreheat = clamp(1 - tc / 0.85, 0, 1);                  // ON at P0, fades during ignition
+        out.wFired   = clamp((tc - 0.15) / 0.65, 0, 1);             // Ramps ON approaching P1
+        out.wAsu     = clamp((tc - 9.0) / 0.85, 0, 1);              // Engages smoothly P9 -> P10
+        out.wLox     = out.wFired * (1 - out.wAsu);                 // Active P1..P9, hands off to ASU at P10
+        out.wBleed   = clamp(out.extraction / 76.76, 0, 1);         // Opens at P9..P10
+        out.wPump    = clamp(out.pumpMW / 10.0, 0, 1);              // Engages at P1
+
+        out.modeLabel = f < 0.5 ? a.mode : b.mode;
+        out.condLabel = `${(out.fuelRatio * 100).toFixed(1)}%`;
+        return out;
+      }
+
+      // Map temperature (°C) to continuous thermal color (15 °C cool blue -> 1150 °C incandescent red)
+      function tempToColor(tempC, fallbackCol) {
+        if (!state.thermalColor || state.theme === 'bw') return fallbackCol;
+        const stops = [
+          { t: 15,   c: [2, 132, 199] },   // #0284c7 deep cool blue
+          { t: 120,  c: [13, 148, 136] },  // #0d9488 teal
+          { t: 380,  c: [217, 119, 6] },   // #d97706 amber
+          { t: 750,  c: [234, 88, 12] },   // #ea580c orange-red
+          { t: 1150, c: [220, 38, 38] }    // #dc2626 incandescent red
+        ];
+        const tc = clamp(tempC, 15, 1150);
+        for (let i = 1; i < stops.length; i++) {
+          if (tc <= stops[i].t) {
+            const u = (tc - stops[i - 1].t) / (stops[i].t - stops[i - 1].t);
+            const r = Math.round(lerp(stops[i - 1].c[0], stops[i].c[0], u));
+            const g = Math.round(lerp(stops[i - 1].c[1], stops[i].c[1], u));
+            const b = Math.round(lerp(stops[i - 1].c[2], stops[i].c[2], u));
+            return `rgb(${r}, ${g}, ${b})`;
+          }
+        }
+        return fallbackCol;
+      }
+
+      const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const f1 = n => Number(n.toFixed(1));
+
+      // Build static + dynamic SVG structure once, then update attributes smoothly at 60 FPS
+      function buildBaseSVG() {
+        const W = 1240, H = 640;
+        const host = document.getElementById('movieStageHost');
+        host.innerHTML = `
+          <svg id="hmbMovieSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+            <defs>
+              <marker id="arrDyn" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+                <path d="M 0 1.4 L 9.2 5 L 0 8.6 z" fill="context-stroke"/>
+              </marker>
+            </defs>
+            <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
+
+            <!-- Top State HUD Banner -->
+            <rect id="hudBanner" x="18" y="14" width="440" height="32" rx="7" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>
+            <text id="hudTitle" x="30" y="34" font-family="'Inter', sans-serif" font-size="11.5" font-weight="800" fill="#0f172a">P0.00 · Zero Fuel flow</text>
+            <text id="hudMetrics" x="474" y="34" font-family="'JetBrains Mono', monospace" font-size="10.2" font-weight="600" fill="#475569"></text>
+
+            <!-- Generator Mechanical Shaft -->
+            <line x1="500" y1="154" x2="500" y2="114" stroke="#334155" stroke-width="5"/>
+            <line id="shaftSpin" x1="500" y1="154" x2="500" y2="114" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="4 4"/>
+
+            <!-- Process Pipes -->
+            <g id="pipesLayer" fill="none" stroke-linejoin="round">
+              <path id="pipe_comb_turb" d="M 340 210 L 416 210" stroke-width="3.2" marker-end="url(#arrDyn)"/>
+              <path id="pipe_turb_diff" d="M 584 210 L 648 210" stroke-width="3.0" marker-end="url(#arrDyn)"/>
+              <path id="pipe_diff_rec"  d="M 745 210 L 858 210" stroke-width="3.0" marker-end="url(#arrDyn)"/>
+              <path id="pipe_fuel_line" d="M 145 148 L 172 148 L 172 184 L 193 184" stroke-width="2.3" marker-end="url(#arrDyn)"/>
+              <path id="pipe_lox_line"  d="M 145 214 L 193 214" stroke-width="2.4" marker-end="url(#arrDyn)"/>
+              <path id="pipe_pre_line"  d="M 145 280 L 172 280 L 172 242 L 193 242" stroke-width="2.4" marker-end="url(#arrDyn)"/>
+              <path id="pipe_asu_o2"    d="M 860 54 L 268 54 L 268 160" stroke-width="2.5" marker-end="url(#arrDyn)"/>
+              <path id="pipe_asu_heat"  d="M 962 106 L 962 143" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
+              <path id="pipe_comp_heat" d="M 718 492 L 718 442 L 902 442 L 902 387" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
+              <path id="pipe_rec_cool"  d="M 995 385 L 995 490" stroke-width="2.7" marker-end="url(#arrDyn)"/>
+              <path id="pipe_bleed_out" d="M 1048 528 L 1096 528" stroke-width="2.5" marker-end="url(#arrDyn)"/>
+              <path id="pipe_cool_comp" d="M 892 528 L 802 528" stroke-width="2.7" marker-end="url(#arrDyn)"/>
+              <path id="pipe_comp_pump" d="M 635 528 L 547 528" stroke-width="2.8" marker-end="url(#arrDyn)"/>
+              <path id="pipe_pump_rec"  d="M 380 528 L 210 528 L 210 386 L 818 386 L 818 360 L 858 360" stroke-width="2.8" marker-end="url(#arrDyn)"/>
+              <path id="pipe_dil_comb"  d="M 860 332 L 268 332 L 268 264" stroke-width="2.7" marker-end="url(#arrDyn)"/>
+              <path id="pipe_blade_cool"d="M 860 296 L 500 296 L 500 268" stroke-width="2.3" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
+            </g>
+
+            <!-- Moving Fluid Particles Layer -->
+            <g id="particlesLayer"></g>
+
+            <!-- Equipment Boxes -->
+            <g id="equipLayer">
+              <!-- Combustor -->
+              <rect id="box_comb" x="195" y="162" width="145" height="100" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+              <text x="267.5" y="202" text-anchor="middle" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="#0f172a">Oxy-Fuel Combustor</text>
+              <text id="sub_comb" x="267.5" y="222" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.2" font-weight="600" fill="#475569">Motoring (0 MW)</text>
+              <text id="sub_comb2" x="267.5" y="238" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.6" fill="#64748b">100% CO₂ Lumped Basis</text>
+
+              <!-- 6-Stage Turbine -->
+              <polygon id="box_turb" points="418,176 584,154 584,266 418,244" fill="#eef2ff" stroke="#334155" stroke-width="2.2"/>
+              <text x="501" y="203" text-anchor="middle" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="#0f172a">6-Stage sCO₂ Turbine</text>
+              <text id="sub_turb" x="501" y="222" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.2" font-weight="600" fill="#475569">η_is=0.00 · ΣW=0.0 MW</text>
+
+              <!-- Diffuser -->
+              <polygon id="box_diff" points="650,184 745,172 745,248 650,236" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2"/>
+              <text x="698" y="206" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="800" fill="#7c3aed">Diffuser</text>
+              <text id="sub_diff" x="698" y="222" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.5" fill="#475569">+5.9 bar Recov.</text>
+
+              <!-- Generator -->
+              <rect id="box_gen" x="434" y="68" width="132" height="46" rx="8" fill="#eff6ff" stroke="#0284c7" stroke-width="2.2"/>
+              <text x="500" y="88" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#0f172a">Generator (η=98%)</text>
+              <text id="sub_gen" x="500" y="104" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.2" font-weight="700" fill="#0284c7">-0.9 MW Elec.</text>
+
+              <!-- Multi-Stream Recuperator -->
+              <rect id="box_recup" x="860" y="145" width="205" height="240" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+              <text x="962.5" y="166" text-anchor="middle" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="#0f172a">Multi-Stream Recuperator</text>
+
+              <rect x="872" y="178" width="181" height="56" rx="6" fill="#fef2f2" stroke="#d97706" stroke-width="1.1"/>
+              <text x="962.5" y="201" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.5" font-weight="700" fill="#0f172a">Hot Exhaust Pass (LP CO₂)</text>
+              <text id="sub_rz_hot" x="962.5" y="219" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#475569">In: 229.1 °C · 74.6 bar</text>
+
+              <rect x="872" y="244" width="181" height="56" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.1"/>
+              <text x="962.5" y="267" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.5" font-weight="700" fill="#0f172a">HP Recycle &amp; Diluent Pass</text>
+              <text id="sub_rz_cold" x="962.5" y="285" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#475569">T_dil Out: 223.4 °C</text>
+
+              <rect id="box_rz_cool" x="872" y="310" width="181" height="62" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="1.1" stroke-dasharray="4 2"/>
+              <text x="962.5" y="333" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.3" font-weight="700" fill="#0f172a">Blade Coolant + Heat Int.</text>
+              <text id="sub_rz_cool" x="962.5" y="351" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.6" fill="#475569">Cool 223 °C · ASU OFF</text>
+
+              <!-- Cooler & Knockout -->
+              <rect x="892" y="492" width="156" height="72" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2"/>
+              <text x="970" y="522" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#0f172a">CO₂ Cooler &amp; Knockout</text>
+              <text x="970" y="542" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.0" fill="#475569">H₂O Separation · 15 °C</text>
+
+              <!-- Main CO2 Compressor -->
+              <rect x="635" y="492" width="167" height="72" rx="8" fill="#eef2ff" stroke="#334155" stroke-width="2.2"/>
+              <text x="718.5" y="522" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#0f172a">Main CO₂ Compressor</text>
+              <text id="sub_comp" x="718.5" y="542" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.0" fill="#475569">1 Stg · 0.9 MW (Q 14.6)</text>
+
+              <!-- 3-Stage sCO2 Pump -->
+              <rect id="box_pump" x="380" y="492" width="165" height="72" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="5 3"/>
+              <text id="txt_pump" x="462.5" y="522" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#94a3b8">3-Stage sCO₂ Pump</text>
+              <text id="sub_pump" x="462.5" y="542" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.0" fill="#94a3b8">IDLE (P_in &lt; 80 bar)</text>
+
+              <!-- Utilities: Fuel, LOX, Preheat, ASU, Bleed -->
+              <rect id="box_fuel" x="18" y="120" width="127" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="txt_fuel" x="81.5" y="143" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="700" fill="#94a3b8">CH₄ Fuel Comp.</text>
+              <text id="sub_fuel" x="81.5" y="160" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">OFF (0.00 kg/s)</text>
+
+              <rect id="box_lox" x="18" y="186" width="127" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="txt_lox" x="81.5" y="209" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="700" fill="#94a3b8">Stored LOX Supply</text>
+              <text id="sub_lox" x="81.5" y="226" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">OFF</text>
+
+              <rect id="box_preheat" x="18" y="252" width="127" height="56" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2.0"/>
+              <text id="txt_preheat" x="81.5" y="275" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">External Preheat</text>
+              <text id="sub_preheat" x="81.5" y="292" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#ea580c">ACTIVE · 3.18 MW</text>
+
+              <rect id="box_asu" x="860" y="26" width="205" height="80" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="txt_asu" x="962.5" y="58" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.8" font-weight="800" fill="#94a3b8">Integrated ASU + Heat Rec.</text>
+              <text id="sub_asu" x="962.5" y="78" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">DECOUPLED / STANDBY</text>
+
+              <rect id="box_bleed" x="1098" y="494" width="124" height="68" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <text id="txt_bleed" x="1160" y="523" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10.5" font-weight="800" fill="#94a3b8">CO₂ Bleed (V-CUS)</text>
+              <text id="sub_bleed" x="1160" y="541" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.8" fill="#94a3b8">CLOSED (0.0 kg/s)</text>
+            </g>
+
+            <!-- Live Telemetry Pills Layer -->
+            <g id="pillsLayer"></g>
+
+            <!-- Bottom Model Basis Bar -->
+            <rect x="18" y="588" width="${W - 36}" height="36" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+            <text x="${W / 2}" y="610" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.8" font-weight="600" fill="#475569">Model Basis: 100% CO₂ Lumped Working Fluid · Exclusive ASU/Compressor Thermal Integration · 80.0 bar / 15 °C Pump Boundary · Diffuser Recovery Included</text>
+          </svg>
+        `;
+
+        // Prebuild particle circles in particlesLayer
+        const pLayer = document.getElementById('particlesLayer');
+        STREAMS.forEach(st => {
+          st.domDots = [];
+          for (let i = 0; i < st.count; i++) {
+            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            c.setAttribute('r', st.r);
+            c.setAttribute('stroke', '#ffffff');
+            c.setAttribute('stroke-width', '1.1');
+            pLayer.appendChild(c);
+            st.domDots.push(c);
+          }
+        });
+      }
+
+      function makePillMarkup(cx, cy, line1, line2, col, th) {
+        const w = Math.max(88, Math.max(line1.length, line2.length) * 6.4 + 16);
+        const h = 28, x = cx - w / 2, y = cy - h / 2;
+        return `
+          <rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="5" fill="${th.pillBg}" fill-opacity="0.95" stroke="${col}" stroke-width="1.2"/>
+          <text x="${f1(cx)}" y="${f1(y + 11.2)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.1" font-weight="700" fill="${col}">${esc(line1)}</text>
+          <text x="${f1(cx)}" y="${f1(y + 22.8)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.3" font-weight="500" fill="${th.sub}">${esc(line2)}</text>
+        `;
+      }
+
+      function setBoxState(boxId, txtId, subId, active, fill, stroke, subColor, subText) {
+        const th = THEMES[state.theme] || THEMES.web;
+        const box = document.getElementById(boxId);
+        const txt = txtId ? document.getElementById(txtId) : null;
+        const sub = subId ? document.getElementById(subId) : null;
+        if (box) {
+          box.setAttribute('fill', active ? fill : th.idleFill);
+          box.setAttribute('stroke', active ? stroke : th.idleStroke);
+          box.setAttribute('stroke-width', active ? '2.2' : '1.5');
+          if (active) box.removeAttribute('stroke-dasharray');
+          else box.setAttribute('stroke-dasharray', '5 3');
+        }
+        if (txt) txt.setAttribute('fill', active ? th.text : th.idleText);
+        if (sub) {
+          sub.setAttribute('fill', active ? subColor : th.idleText);
+          if (subText !== undefined) sub.textContent = subText;
+        }
+      }
+
+      function renderScene() {
+        const th = THEMES[state.theme] || THEMES.web;
+        const s = getInterpolatedState(state.t);
+
+        // 1. Top HUD & Story Narration
+        const pBadge = s.t === Math.round(s.t) ? `P${Math.round(s.t)}` : `P${s.t.toFixed(2)}`;
+        document.getElementById('timeReadout').textContent = `${pBadge} · ${s.condLabel} Fuel`;
+        document.getElementById('hudTitle').textContent = `${pBadge} · ${s.modeLabel}`;
+        document.getElementById('hudMetrics').textContent =
+          `W_elec: ${s.grossMW.toFixed(1)} MW · Eff: ${s.eff === null ? 'N/A' : s.eff.toFixed(1) + '%'} · Comp: ${s.compMW.toFixed(1)} MW · Pump: ${s.pumpMW.toFixed(1)} MW`;
+
+        const storyObj = REGIME_STORIES.find(r => s.t >= r.min && s.t <= r.max) || REGIME_STORIES[REGIME_STORIES.length - 1];
+        document.getElementById('regimeBadge').textContent = storyObj.badge;
+        document.getElementById('narrationText').textContent = storyObj.story;
+        document.getElementById('transitionDelta').textContent =
+          `TIT ${s.tin.toFixed(0)} °C · Pin ${s.pin.toFixed(1)} bar · Pexh ${s.pexh.toFixed(1)} bar`;
+
+        if (!state.customTakeaway) {
+          const ta = document.getElementById('takeawayInput');
+          ta.value = `${storyObj.badge}: ${storyObj.story}`;
+          UI.autoResize(ta);
+        }
+
+        // Highlight nearest chapter button
+        document.querySelectorAll('#chapterBar button').forEach(btn => {
+          const p = Number(btn.dataset.p);
+          const isCur = p === s.pNearest;
+          btn.className = isCur
+            ? 'py-1 rounded-md text-[11px] font-mono font-extrabold bg-sky-400 text-slate-950 shadow-xs cursor-pointer transition'
+            : (p < s.t
+              ? 'py-1 rounded-md text-[11px] font-mono font-semibold bg-slate-700 text-sky-200 hover:bg-slate-600 cursor-pointer transition'
+              : 'py-1 rounded-md text-[11px] font-mono font-medium bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white cursor-pointer transition');
+        });
+
+        // 2. Pipe Colors & Active Status
+        const cTit  = tempToColor(s.tin, th.hot);
+        const cS6   = tempToColor(s.s6OutT, th.diffuser);
+        const cExh  = tempToColor(s.texh, th.warm);
+        const cDil  = tempToColor(s.tDil, th.warm);
+        const cCool = tempToColor(s.tCoolSupply, th.cold);
+        const cCold = tempToColor(25, th.cold);
+        const cDense= tempToColor(18, th.dense);
+
+        const pipeSpecs = {
+          comb_turb: { col: cTit,   active: true, flow: s.exhFlow },
+          turb_diff: { col: cS6,    active: true, flow: s.exhFlow },
+          diff_rec:  { col: cExh,   active: true, flow: s.exhFlow },
+          fuel_line: { col: s.wFired > 0.05 ? th.fuel : th.idleStroke, active: s.wFired > 0.05, flow: s.fuel * 35 },
+          lox_line:  { col: s.wLox > 0.05 ? th.o2 : th.idleStroke,     active: s.wLox > 0.05,   flow: s.o2 * 10 * s.wLox },
+          pre_line:  { col: s.wPreheat > 0.05 ? th.heat : th.idleStroke, active: s.wPreheat > 0.05, flow: s.qPreheatMW * 140 * s.wPreheat },
+          asu_o2:    { col: s.wAsu > 0.05 ? th.o2 : th.idleStroke,     active: s.wAsu > 0.05,   flow: s.o2 * 10 * s.wAsu },
+          asu_heat:  { col: s.wAsu > 0.05 ? th.heat : th.idleStroke,   active: s.wAsu > 0.05,   flow: 450 * s.wAsu },
+          comp_heat: { col: th.heat, active: s.compQRejTotalMW > 0.1, flow: s.compQRejTotalMW * 20 },
+          rec_cool:  { col: cCold,  active: true, flow: s.exhFlow },
+          bleed_out: { col: s.wBleed > 0.03 ? th.bleed : th.idleStroke, active: s.wBleed > 0.03, flow: s.extraction * 8 },
+          cool_comp: { col: cCold,  active: true, flow: s.hpFlow },
+          comp_pump: { col: cDense, active: true, flow: s.hpFlow },
+          pump_rec:  { col: s.wPump > 0.05 ? cDense : cCold, active: true, flow: s.hpFlow },
+          dil_comb:  { col: cDil,   active: true, flow: s.dilFlow },
+          blade_cool:{ col: cCool,  active: true, flow: s.coolFlow * 3.5 }
+        };
+
+        STREAMS.forEach(st => {
+          const sp = pipeSpecs[st.id];
+          const pathEl = document.getElementById(`pipe_${st.id}`);
+          if (pathEl) {
+            pathEl.setAttribute('stroke', sp.col);
+            pathEl.setAttribute('stroke-opacity', sp.active ? '1' : '0.45');
+          }
+          // Update moving particles along this stream
+          const speedPxPerSec = sp.active ? clamp(22 + (sp.flow / 1350) * 145, 24, 175) : 0;
+          st.domDots.forEach((dot, idx) => {
+            if (!sp.active || speedPxPerSec <= 0) {
+              dot.setAttribute('opacity', '0');
+            } else {
+              const offset = (st.totalLen / st.count) * idx + state.flowPhase * speedPxPerSec;
+              const [px, py] = pointOnStream(st, offset);
+              dot.setAttribute('cx', f1(px));
+              dot.setAttribute('cy', f1(py));
+              dot.setAttribute('fill', sp.col);
+              dot.setAttribute('opacity', '0.95');
+            }
+          });
+        });
+
+        // 3. Equipment Boxes & Subtitles
+        setBoxState('box_comb', null, 'sub_comb', true, s.wFired > 0.1 ? '#fef2f2' : '#f8fafc', s.wFired > 0.1 ? cTit : th.boxStroke, s.wFired > 0.1 ? cTit : th.sub,
+          s.wFired > 0.05 ? `Q_in: ${s.qInMW.toFixed(1)} MW (${s.condLabel})` : `Preheat: ${s.qPreheatMW.toFixed(2)} MW (0% Fuel)`);
+
+        document.getElementById('sub_turb').textContent = `η_is=${s.etaTurb.toFixed(2)} · ΣW=${s.turbMechMW.toFixed(1)} MW`;
+        document.getElementById('sub_diff').textContent = `+${(s.pexh - s.s6OutP).toFixed(1)} bar Recov.`;
+        document.getElementById('sub_gen').textContent = `${s.grossMW.toFixed(1)} MW Elec.`;
+        document.getElementById('sub_rz_hot').textContent = `In: ${s.texh.toFixed(1)} °C · ${s.pexh.toFixed(1)} bar`;
+        document.getElementById('sub_rz_cold').textContent = `T_dil Out: ${s.tDil.toFixed(1)} °C`;
+        document.getElementById('sub_rz_cool').textContent = `Cool ${s.tCoolSupply.toFixed(0)} °C · ${s.wAsu > 0.5 ? 'ASU ON' : 'Comp Q_rej'}`;
+        document.getElementById('sub_comp').textContent = `${s.activeCompStages} Stg · ${s.compMW.toFixed(1)} MW (Q ${s.compQRejTotalMW.toFixed(1)})`;
+
+        setBoxState('box_pump', 'txt_pump', 'sub_pump', s.wPump > 0.05, '#f0fdfa', th.dense, th.dense,
+          s.wPump > 0.05 ? `${s.activePumpStages} Stg · ${s.pumpMW.toFixed(1)} MW` : 'IDLE (P_in < 80 bar)');
+
+        setBoxState('box_fuel', 'txt_fuel', 'sub_fuel', s.wFired > 0.05, '#fffbeb', th.fuel, th.fuel,
+          s.wFired > 0.05 ? `${s.fuel.toFixed(2)} kg/s · ${s.wFuelCompMW.toFixed(1)} MW` : 'OFF (0.00 kg/s)');
+
+        setBoxState('box_lox', 'txt_lox', 'sub_lox', s.wLox > 0.05, '#f0fdfa', th.o2, th.o2,
+          s.wLox > 0.05 ? `${s.o2.toFixed(2)} kg/s LOX` : (s.wAsu > 0.5 ? 'STANDBY (ASU ON)' : 'OFF'));
+
+        setBoxState('box_preheat', 'txt_preheat', 'sub_preheat', s.wPreheat > 0.05, '#fff7ed', th.heat, th.heat,
+          s.wPreheat > 0.05 ? `ACTIVE · ${s.qPreheatMW.toFixed(2)} MW` : 'OFF (Fired)');
+
+        setBoxState('box_asu', 'txt_asu', 'sub_asu', s.wAsu > 0.05, '#f0f9ff', th.cold, th.cold,
+          s.wAsu > 0.05 ? `ONLINE · O₂ ${s.o2.toFixed(1)} kg/s (+40.5°C)` : 'DECOUPLED / STANDBY');
+
+        setBoxState('box_bleed', 'txt_bleed', 'sub_bleed', s.wBleed > 0.03, '#fff1f2', th.bleed, th.bleed,
+          s.wBleed > 0.03 ? `OPEN · ${s.extraction.toFixed(1)} kg/s` : 'CLOSED (0.0 kg/s)');
+
+        // 4. Live Stream Telemetry Pills
+        const pills = [
+          makePillMarkup(378, 182, `${s.tin.toFixed(1)} °C`, `${s.pin.toFixed(1)} bar`, cTit, th),
+          makePillMarkup(616, 182, `S6: ${s.s6OutT.toFixed(0)} °C`, `${s.s6OutP.toFixed(1)} bar`, cS6, th),
+          makePillMarkup(800, 182, `Diff: ${s.texh.toFixed(0)} °C`, `${s.pexh.toFixed(1)} bar · ${s.exhFlow.toFixed(0)} kg/s`, cExh, th),
+          makePillMarkup(590, 560, '80.0 bar / 15 °C', 'Pump Suction Split', th.dense, th),
+          makePillMarkup(515, 386, `HP CO₂: ${s.hpFlow.toFixed(0)} kg/s`, `${s.pMax.toFixed(1)} bar`, th.dense, th),
+          makePillMarkup(430, 332, `Diluent: ${s.tDil.toFixed(1)} °C`, `${s.dilFlow.toFixed(0)} kg/s CO₂`, cDil, th),
+          makePillMarkup(690, 296, `Coolant: ${s.tCoolSupply.toFixed(0)} °C`, `${s.coolFlow.toFixed(1)} kg/s`, cCool, th),
+          makePillMarkup(805, 442, `Comp Q_rej: ${s.compQRejTotalMW.toFixed(1)} MW`, 'Exclusive Heat Integration', th.heat, th)
+        ];
+        if (s.wBleed > 0.03) {
+          pills.push(makePillMarkup(1160, 466, `Bleed = ${s.extraction.toFixed(2)} kg/s`, 'Matches Fuel + O₂', th.bleed, th));
+        }
+        document.getElementById('pillsLayer').innerHTML = pills.join('');
+
+        // 5. Right-hand Live Mass & Energy Ledger
+        const mIn = s.fuel + s.o2;
+        const mBalanceErr = mIn - s.extraction;
+        document.getElementById('massClosureBadge').textContent = Math.abs(mBalanceErr) < 0.05 ? 'CLOSED (Δ=0)' : `ACCUM +${mBalanceErr.toFixed(1)}`;
+        document.getElementById('massClosureBadge').className = Math.abs(mBalanceErr) < 0.05
+          ? 'px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[10px] font-bold'
+          : 'px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-mono text-[10px] font-bold';
+
+        const massRows = [
+          ['CH₄ Fuel In', `${s.fuel.toFixed(2)} kg/s`, 'text-amber-700'],
+          ['O₂ Oxidizer In', `${s.o2.toFixed(2)} kg/s`, 'text-teal-700'],
+          ['Combustor Diluent', `${s.dilFlow.toFixed(1)} kg/s`, 'text-slate-800'],
+          ['Turbine Cooling', `${s.coolFlow.toFixed(1)} kg/s`, 'text-sky-700'],
+          ['Turbine Exhaust', `${s.exhFlow.toFixed(1)} kg/s`, 'text-slate-900 font-bold'],
+          ['HP Recycle CO₂', `${s.hpFlow.toFixed(1)} kg/s`, 'text-indigo-700'],
+          ['V-CUS Loop Bleed', `${s.extraction.toFixed(2)} kg/s`, s.wBleed > 0.03 ? 'text-rose-700 font-bold' : 'text-slate-400']
+        ];
+        document.getElementById('massBalanceList').innerHTML = massRows.map(([k, v, cls]) => `
+          <div class="flex items-center justify-between py-0.5 border-b border-slate-100 last:border-0">
+            <span class="font-sans text-slate-600">${k}</span>
+            <span class="${cls}">${v}</span>
+          </div>
+        `).join('');
+
+        document.getElementById('effBadge').textContent = s.eff === null ? 'Eff: N/A' : `Eff: ${s.eff.toFixed(1)}%`;
+        const energyRows = [
+          ['Fuel Heat Input (Q_in)', `${s.qInMW.toFixed(1)} MW`, 'text-amber-700 font-bold'],
+          ['External Preheat', `${s.qPreheatMW.toFixed(2)} MW`, s.wPreheat > 0.05 ? 'text-orange-700 font-bold' : 'text-slate-400'],
+          ['6-Stage Turbine Shaft', `+${s.turbMechMW.toFixed(1)} MW`, 'text-emerald-700 font-bold'],
+          ['Main CO₂ Compressor', `−${s.compMW.toFixed(1)} MW`, 'text-indigo-700'],
+          ['Gross Elec. Output', `${s.grossMW.toFixed(1)} MW`, 'text-blue-700 font-extrabold'],
+          ['3-Stage sCO₂ Pump', `−${s.pumpMW.toFixed(1)} MW`, 'text-teal-700'],
+          ['CH₄ Fuel Compressor', `−${s.wFuelCompMW.toFixed(2)} MW`, 'text-slate-700'],
+          ['Comp. Intercooler Q_rej', `${s.compQRejTotalMW.toFixed(1)} MW`, 'text-orange-700']
+        ];
+        document.getElementById('energyBalanceList').innerHTML = energyRows.map(([k, v, cls]) => `
+          <div class="flex items-center justify-between py-0.5 border-b border-slate-100 last:border-0">
+            <span class="font-sans text-slate-600">${k}</span>
+            <span class="${cls}">${v}</span>
+          </div>
+        `).join('');
+
+        const equipItems = [
+          ['Turbine η_is', s.etaTurb.toFixed(2)],
+          ['Comp. Stages', `${s.activeCompStages} active`],
+          ['Pump Stages', s.wPump > 0.05 ? `${s.activePumpStages} active` : 'IDLE'],
+          ['O₂ Source', s.wAsu > 0.5 ? 'Online ASU' : (s.wFired > 0.05 ? 'Stored LOX' : 'OFF')],
+          ['V-CUS Valve', s.wBleed > 0.03 ? 'OPEN' : 'CLOSED'],
+          ['ASU Heat Int.', s.wAsu > 0.5 ? 'ACTIVE' : 'DECOUPLED']
+        ];
+        document.getElementById('equipStatusList').innerHTML = equipItems.map(([k, v]) => `
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 px-2 py-1">
+            <div class="text-[9.5px] font-sans font-bold uppercase text-slate-400">${k}</div>
+            <div class="font-bold text-slate-800 mt-0.5">${v}</div>
+          </div>
+        `).join('');
+      }
+
+      // 60 FPS Animation Loop
+      function tick(nowMs) {
+        const dt = Math.min(0.1, (nowMs - state.lastFrameMs) / 1000);
+        state.lastFrameMs = nowMs;
+
+        state.flowPhase += dt;
+        const shaftEl = document.getElementById('shaftSpin');
+        if (shaftEl) shaftEl.setAttribute('stroke-dashoffset', (-state.flowPhase * 28).toFixed(1));
+
+        if (state.playing) {
+          // Advance ~0.65 phases per second at 1x speed (~15.4s for full P0 -> P10 movie)
+          state.t += dt * 0.65 * state.speed;
+          if (state.t >= 10) {
+            if (state.loop) {
+              state.t = 0;
+            } else {
+              state.t = 10;
+              setPlaying(false);
+            }
+          }
+          document.getElementById('timelineSlider').value = state.t.toFixed(2);
+
+          const nearest = Math.round(state.t);
+          if (nearest !== state.lastAnnouncedP) {
+            state.lastAnnouncedP = nearest;
+            if (state.syncParent) UI.notifyParentPhase(nearest);
+          }
+        }
+
+        renderScene();
+        requestAnimationFrame(tick);
+      }
+
+      function setPlaying(on) {
+        state.playing = on;
+        document.getElementById('playIcon').innerHTML = on ? '&#10074;&#10074;' : '&#9654;';
+        document.getElementById('playLabel').textContent = on ? 'Pause Movie' : 'Play Movie';
+        document.getElementById('btnPlayPause').className = on
+          ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-xs transition cursor-pointer'
+          : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-xs transition cursor-pointer';
+      }
+
+      function jumpToPhase(p, notify = true) {
+        state.t = clamp(p, 0, 10);
+        state.lastAnnouncedP = Math.round(state.t);
+        document.getElementById('timelineSlider').value = state.t.toFixed(2);
+        if (notify && state.syncParent) UI.notifyParentPhase(state.lastAnnouncedP);
+        renderScene();
+      }
+
+      function buildChapterBar() {
+        const bar = document.getElementById('chapterBar');
+        bar.innerHTML = PHASES.map(d =>
+          `<button type="button" data-p="${d.p}" title="Jump to P${d.p} · ${d.mode}">P${d.p}</button>`
+        ).join('');
+        bar.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setPlaying(false);
+            jumpToPhase(Number(btn.dataset.p), true);
+          });
+        });
+      }
+
+      function exportFrameSVG() {
+        const svgEl = document.getElementById('hmbMovieSvg');
+        if (!svgEl) return;
+        const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svgEl);
+        const tag = `P${state.t.toFixed(1).replace('.', '_')}`;
+        UI.downloadFile(xml, `Allam_HMB_Movie_Frame_${tag}.svg`, 'image/svg+xml;charset=utf-8');
+      }
+
+      function bindEvents() {
+        document.getElementById('btnPlayPause').addEventListener('click', () => {
+          if (!state.playing && state.t >= 9.99) state.t = 0;
+          setPlaying(!state.playing);
+        });
+        document.getElementById('btnRestart').addEventListener('click', () => {
+          jumpToPhase(0, true);
+          setPlaying(true);
+        });
+        document.getElementById('btnStepPrev').addEventListener('click', () => {
+          setPlaying(false);
+          jumpToPhase(Math.max(0, Math.ceil(state.t) - 1), true);
+        });
+        document.getElementById('btnStepNext').addEventListener('click', () => {
+          setPlaying(false);
+          jumpToPhase(Math.min(10, Math.floor(state.t) + 1), true);
+        });
+        document.getElementById('btnLoop').addEventListener('click', e => {
+          state.loop = !state.loop;
+          e.target.textContent = `Loop: ${state.loop ? 'ON' : 'OFF'}`;
+          e.target.className = state.loop
+            ? 'px-2.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/40 text-xs font-semibold transition cursor-pointer'
+            : 'px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-semibold transition cursor-pointer';
+        });
+
+        document.querySelectorAll('.spd-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.speed = Number(btn.dataset.speed);
+            UI.syncPillGroup('.spd-btn', 'speed', state.speed,
+              'spd-btn px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold cursor-pointer',
+              'spd-btn px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer');
+          });
+        });
+
+        document.getElementById('timelineSlider').addEventListener('input', e => {
+          setPlaying(false);
+          state.t = Number(e.target.value);
+          const nearest = Math.round(state.t);
+          if (nearest !== state.lastAnnouncedP) {
+            state.lastAnnouncedP = nearest;
+            if (state.syncParent) UI.notifyParentPhase(nearest);
+          }
+          renderScene();
+        });
+
+        document.getElementById('chkThermalColor').addEventListener('change', e => { state.thermalColor = e.target.checked; renderScene(); });
+        document.getElementById('chkSyncParent').addEventListener('change', e => { state.syncParent = e.target.checked; });
+
+        document.querySelectorAll('.theme-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.theme = btn.dataset.theme;
+            UI.syncPillGroup('.theme-pill', 'theme', state.theme,
+              'theme-pill px-2 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition',
+              'theme-pill px-2 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
+            renderScene();
+          });
+        });
+
+        const ta = document.getElementById('takeawayInput');
+        ta.addEventListener('input', () => { state.customTakeaway = true; UI.autoResize(ta); });
+        document.getElementById('btnResetTakeaway').addEventListener('click', () => { state.customTakeaway = false; renderScene(); });
+
+        document.getElementById('btnSnapshotSVG').addEventListener('click', exportFrameSVG);
+        document.getElementById('btnVivaMode').addEventListener('click', () => document.body.classList.add('viva-mode'));
+        document.getElementById('vivaExitPill').addEventListener('click', () => document.body.classList.remove('viva-mode'));
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') document.body.classList.remove('viva-mode');
+          else if (e.code === 'Space' && document.activeElement.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            setPlaying(!state.playing);
+          }
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        buildBaseSVG();
+        buildChapterBar();
+        bindEvents();
+        renderScene();
+        requestAnimationFrame(tick);
+
+        UI.initSync({
+          onDataUpdate: sd => { if (sd && sd.phases) { PHASES = sd.phases; renderScene(); } },
+          onPhaseSync: p => { if (p !== null && p !== undefined) { setPlaying(false); jumpToPhase(p, false); } },
+          onThemeSync: t => { if (THEMES[t]) { state.theme = t; renderScene(); } }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
