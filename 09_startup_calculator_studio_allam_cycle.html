@@ -732,16 +732,22 @@
       function evalPhaseWithAsu(d, alphaOverride) {
         const alpha = clamp(alphaOverride, 0, 1);
         const cpEff = 1.24;
-        const fuelRatioFactor = clamp(0.35 + 0.65 * (Math.max(d.fuel, 0.5) / PHASES[10].fuel), 0.35, 1.15);
+        const anchorBase = PHASES[state.anchorP] || PHASES[6];
+        const sliderFuelScale = anchorBase.fuel > 0.05 ? clamp(state.fuel / anchorBase.fuel, 0.25, 1.60) : 1.0;
+        const effectivePhaseFuel = state.controlMode === 'fixed_fuel' ? (d.fuel * sliderFuelScale) : d.fuel;
+
+        const fuelRatioFactor = clamp(0.35 + 0.65 * (Math.max(effectivePhaseFuel, 0.5) / PHASES[10].fuel), 0.35, 1.25);
         const pressDriveFactor = clamp(0.85 + 0.15 * ((state.pin - 200) / 100) - 0.10 * ((state.pexh - 50) / 30), 0.70, 1.20);
         const dtDilBoost = alpha * state.asuMaxDtDil * fuelRatioFactor * pressDriveFactor;
         const tDil = d.tDil + dtDilBoost;
 
-        let fuel = d.fuel;
+        let fuel = effectivePhaseFuel;
         let tin = d.tin;
         if (state.controlMode === 'fixed_fuel') {
+          const dFuelFromSlider = fuel - d.fuel;
+          const dTinFromFuel = (dFuelFromSlider * C.LHV_CH4) / (Math.max(220, d.exhFlow) * cpEff);
           const dTinFromDil = dtDilBoost * (d.dilFlow / Math.max(220, d.exhFlow));
-          tin = d.tin + dTinFromDil;
+          tin = d.tin + dTinFromFuel + dTinFromDil;
         } else {
           tin = Math.min(state.targetTit, 1150.0);
           const dTinReq = tin - d.tin;
@@ -779,7 +785,7 @@
 
         const basePumpDp = Math.max(1, d.pMax - pMid);
         const pumpSpecific = d.pumpMW > 0.01 ? (d.pumpMW / (d.hpFlow * basePumpDp)) : (33.814 / (1264.726 * 225.0));
-        const pumpFuelFactor = clamp(0.80 + 0.20 * (Math.max(d.fuel, 0.5) / Math.max(0.5, d.fuel || PHASES[10].fuel)), 0.75, 1.30);
+        const pumpFuelFactor = clamp(0.80 + 0.20 * (Math.max(fuel, 0.5) / Math.max(0.5, d.fuel || PHASES[10].fuel)), 0.75, 1.30);
         const pumpMW = dP_pump > 0 ? hpFlow * dP_pump * pumpSpecific * pumpFuelFactor : 0.0;
         const wFuelCompMW = fuel > 0.01 ? fuel * 0.143 * Math.log(Math.max(1.05, pMax / 70.0)) : 0.0;
 
