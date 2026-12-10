@@ -101,8 +101,8 @@
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <div class="inline-flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-lg p-0.5 font-mono text-[11px]">
             <span class="px-1.5 text-slate-400">Speed:</span>
-            <button type="button" data-speed="0.5" class="spd-btn px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer">0.5&times;</button>
-            <button type="button" data-speed="1" class="spd-btn px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold cursor-pointer">1&times;</button>
+            <button type="button" data-speed="0.5" class="spd-btn px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold cursor-pointer">0.5&times;</button>
+            <button type="button" data-speed="1" class="spd-btn px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer">1&times;</button>
             <button type="button" data-speed="2" class="spd-btn px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer">2&times;</button>
           </div>
 
@@ -346,12 +346,12 @@
       }
 
       const REGIME_STORIES = [
-        { min: 0,   max: 0.5,  badge: 'P0 · Zero-Fuel Motoring',      story: 'External heat source (3.18 MW) warms loop to 223.4 °C while motored compressor circulates 224.4 kg/s sCO₂ (η_is = 0, pump idle below 80 bar).' },
-        { min: 0.5, max: 1.5,  badge: 'P1 · FSNL Ignition',           story: 'Combustor ignites CH₄ + stored LOX at min TIT (131.9 °C); sCO₂ pump engages above 80.0 bar suction; turbine balances compressor at 0.0 MW net.' },
-        { min: 1.5, max: 5.5,  badge: 'P2–P5 · Pump-Led Lift',        story: 'Fuel ramps 35% → 65% with CO₂ bleed CLOSED; pump lifts pressure (179 → 266 bar) while diffuser exit holds a steady 61.2 bar plateau.' },
-        { min: 5.5, max: 8.5,  badge: 'P6–P8 · Backpressure Step-Down', story: 'Multi-stage CO₂ compressor steps up (3 → 6 stages), lowering diffuser exit pressure (56.0 → 40.0 bar) and peaking part-load efficiency at 68.7% (P6).' },
-        { min: 8.5, max: 9.5,  badge: 'P9 · Base Load (ASU Decoupled)',story: 'TIT reaches 1,150 °C ceiling (530.4 MW); V-CUS loop bleed valve OPENS (81.18 kg/s) to export net CO₂ + H₂O and close loop mass balance.' },
-        { min: 9.5, max: 10.1, badge: 'P10 · Design Point (ASU ON)',   story: 'Integrated ASU takes over O₂ supply and injects thermal recovery into the recuperator, lifting T_dil +40.5 °C (to 720 °C) and boosting output to 583.2 MW (76.0% eff.).' }
+        { min: 0,    max: 0.45, badge: 'P0 · Zero-Fuel Motoring',       story: 'External heat source (3.18 MW) warms loop to 223.4 °C while motored compressor circulates 224.4 kg/s sCO₂ (η_is = 0, pump idle below 80 bar).' },
+        { min: 0.45, max: 1.55, badge: 'P1 · FSNL Ignition',            story: 'Combustor ignites CH₄ + stored LOX at min TIT (131.9 °C); sCO₂ pump engages above 80.0 bar suction; turbine balances compressor at 0.0 MW net.' },
+        { min: 1.55, max: 5.5,  badge: 'P2–P5 · Pump-Led Lift',         story: 'Fuel ramps 35% → 65% with CO₂ bleed CLOSED; pump lifts pressure (179 → 266 bar) while diffuser exit holds a steady 61.2 bar plateau.' },
+        { min: 5.5,  max: 8.45, badge: 'P6–P8 · Backpressure Step-Down',story: 'Multi-stage CO₂ compressor steps up (3 → 6 stages), lowering diffuser exit pressure (56.0 → 40.0 bar) and peaking part-load efficiency at 68.7% (P6).' },
+        { min: 8.45, max: 9.45, badge: 'P9 · Base Load (ASU Decoupled)',story: 'TIT reaches 1,150 °C ceiling (530.4 MW); V-CUS loop bleed valve OPENS (81.18 kg/s) to export net CO₂ + H₂O and close loop mass balance.' },
+        { min: 9.45, max: 10.1, badge: 'P10 · Design Point (ASU ON)',   story: 'Integrated ASU takes over O₂ supply and injects thermal recovery into the recuperator, lifting T_dil +40.5 °C (to 720 °C) and boosting output to 583.2 MW (76.0% eff.).' }
       ];
 
       const STREAMS = [
@@ -400,7 +400,7 @@
         t: 0.0,
         playing: false,
         loop: true,
-        speed: 1.0,
+        speed: 0.5,
         theme: 'web',
         thermalColor: true,
         syncParent: true,
@@ -421,11 +421,17 @@
         return autoVal !== undefined ? autoVal : (DEFAULT_LABELS[id] || '');
       }
 
+      // Cubic smoothstep for gentle acceleration/deceleration across phase boundaries
+      const smoothstep = x => x * x * (3 - 2 * x);
+
       function getInterpolatedState(t) {
         const tc = clamp(t, 0, 10);
         const i0 = Math.floor(tc);
         const i1 = Math.min(10, i0 + 1);
-        const f = tc - i0;
+        const rawF = tc - i0;
+        // Apply extra ease-in-out smoothing on key boundary transitions (P0->P1 and P9->P10)
+        const isKeyTransition = (i0 === 0 && i1 === 1) || (i0 === 9 && i1 === 10);
+        const f = isKeyTransition ? smoothstep(rawF) : lerp(rawF, smoothstep(rawF), 0.35);
         const a = PHASES[i0], b = PHASES[i1];
 
         const numFields = [
@@ -450,12 +456,12 @@
         out.activeCompStages = f < 0.5 ? a.activeCompStages : b.activeCompStages;
         out.activePumpStages = f < 0.5 ? a.activePumpStages : b.activePumpStages;
 
-        out.wPreheat = clamp(1 - tc / 0.85, 0, 1);
-        out.wFired   = clamp((tc - 0.15) / 0.65, 0, 1);
-        out.wAsu     = clamp((tc - 9.0) / 0.85, 0, 1);
+        out.wPreheat = smoothstep(clamp(1 - tc / 0.95, 0, 1));
+        out.wFired   = smoothstep(clamp((tc - 0.08) / 0.82, 0, 1));
+        out.wAsu     = smoothstep(clamp((tc - 8.95) / 1.0, 0, 1));
         out.wLox     = out.wFired * (1 - out.wAsu);
-        out.wBleed   = clamp(out.extraction / 76.76, 0, 1);
-        out.wPump    = clamp(out.pumpMW / 10.0, 0, 1);
+        out.wBleed   = smoothstep(clamp(out.extraction / 76.76, 0, 1));
+        out.wPump    = smoothstep(clamp(out.pumpMW / 10.0, 0, 1));
 
         out.modeLabel = f < 0.5 ? a.mode : b.mode;
         out.condLabel = `${(out.fuelRatio * 100).toFixed(1)}%`;
@@ -1044,7 +1050,7 @@
         if (shaftEl) shaftEl.setAttribute('stroke-dashoffset', (-state.flowPhase * 28).toFixed(1));
 
         if (state.playing) {
-          state.t += dt * 0.65 * state.speed;
+          state.t += dt * 0.45 * state.speed;
           if (state.t >= 10) {
             if (state.loop) {
               state.t = 0;
