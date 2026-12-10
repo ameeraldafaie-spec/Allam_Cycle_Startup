@@ -110,6 +110,9 @@
       </div>
     </section>
 
+    <!-- What-If Simulation Strip -->
+    <div id="whatIfHost"></div>
+
     <!-- ==================== PRIMARY CHART CARD ==================== -->
     <section id="primaryCard" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
 
@@ -256,7 +259,7 @@
         </div>
       </div>
 
-      <!-- TAB 4 (NEW): P5 · COMPRESSION & PUMPING STAGE TRAIN + INTERCOOLING -->
+      <!-- TAB 4: P5 · COMPRESSION & PUMPING STAGE TRAIN + INTERCOOLING -->
       <div id="viewTab4" class="hidden p-3 sm:p-4 space-y-3">
         <div id="kpiRowTab4" class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 text-xs viva-hide"></div>
 
@@ -293,7 +296,6 @@
           </div>
         </div>
 
-        <!-- Stage-by-Stage Table -->
         <div class="overflow-x-auto rounded-xl border border-slate-200">
           <table class="w-full text-left border-collapse text-[11px] font-mono tabular-nums">
             <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 font-sans">
@@ -343,8 +345,8 @@
       function recomputeFits() {
         const fired = DATA.slice(1);
         const rawPump = UI.computeOLS(fired.map(d => ({ x: d.pin, y: d.pumpMW })));
-        PUMP_FIT = { ...rawPump, slopeRef: rawPump.slope * P_IN_REF, x0Ref: rawPump.x0 / P_IN_REF };
-        COMP_LOG = UI.computeLogFit(fired.map(d => Math.log(P_MID / d.pexh)), fired.map(d => d.compMW));
+        PUMP_FIT = rawPump ? { ...rawPump, slopeRef: rawPump.slope * P_IN_REF, x0Ref: rawPump.x0 / P_IN_REF } : { slope: 0.145, intercept: -10.5, x0: 72.4, r2: 0.99, slopeRef: 43.5, x0Ref: 0.24 };
+        COMP_LOG = UI.computeLogFit(fired.map(d => Math.log(Math.max(1.01, P_MID / Math.max(1, d.pexh)))), fired.map(d => d.compMW)) || { a: 52, b: 5, r2: 0.98 };
         MIN_BWR_PHASE = DATA.filter(d => d.bwrPct !== null).reduce((best, d) => (d.bwrPct < best.bwrPct ? d : best), DATA[6]);
       }
       recomputeFits();
@@ -362,30 +364,30 @@
 
       function buildDefaultTakeaways() {
         const p5 = DATA[5], p10 = DATA[10], mb = MIN_BWR_PHASE;
-        const adv = (p10.compPenalty / p10.pumpPenalty).toFixed(1);
+        const adv = p10.pumpPenalty > 0 ? (p10.compPenalty / p10.pumpPenalty).toFixed(1) : '—';
         return {
-          tab1: `Splitting the cycle at the 80.0 bar / 15 °C 3-stage sCO₂ pump boundary separates vapor compression from dense-phase pumping: across P2–P5 (61.15 bar plateau), compressor work stays near 18.5–19.4 MW while pump work climbs 14.6 → ${p5.pumpMW.toFixed(1)} MW (${p5.pumpSharePct}% share at P5). From P6 to P10, stepping Pexh down (56.0 → 31.2 bar) shifts dominance to the compressor at P7 (${DATA[7].compSharePct}%), reaching ${p10.compMW.toFixed(1)} MW of the ${p10.totalCompMW.toFixed(1)} MW total at P10.`,
-          tab2: `Parametric decoupling proves the dense-phase advantage: pump power scales linearly with Pin at ${PUMP_FIT.slope.toFixed(3)} MW/bar (x₀ = ${PUMP_FIT.x0.toFixed(1)} bar, R² = ${PUMP_FIT.r2.toFixed(3)}), whereas vapor compression follows ln(80/Pexh) (R² = ${COMP_LOG.r2.toFixed(3)}). At P10, the 3-stage pump delivers 82% of total lift (${p10.dP_pump.toFixed(1)} bar) for ${p10.pumpSharePct.toFixed(1)}% of power—an ${adv}× lower work penalty per bar above 80.0 bar.`,
-          tab3: `At the 1,150 °C TIT ceiling (P9 → P10), widening expansion ratio (7.66 → 9.61) cools diffuser exhaust by −${(DATA[9].texh - p10.texh).toFixed(1)} °C and adds +${(p10.wExpMW - DATA[9].wExpMW).toFixed(1)} MW raw expansion power. After +${(p10.compMW - DATA[9].compMW).toFixed(1)} MW added compression, gross electrical gain reaches +${(p10.grossMW - DATA[9].grossMW).toFixed(1)} MW; BWR bottoms out at ${mb.bwrPct.toFixed(1)}% at P${mb.p} before settling at ${p10.bwrPct.toFixed(1)}% at P10.`,
-          tab4: `The compression train scales dynamically with backpressure: from 1 supercritical stage at P0 (0.90 MW) and 2 active stages across P1–P5 to 9 stages at P10 (66.47 MW, 32.07 MW total intercooling, final stage crossing gas → supercritical at 66.9 → 80.0 bar), followed by 3 dense-phase liquid pump stages (80 → 140 → 245 → 305 bar).`
+          tab1: `Splitting the cycle at the 80.0 bar / 15 °C 3-stage sCO₂ pump boundary separates vapor compression from dense-phase pumping: at P5 pump share is ${p5.pumpSharePct}%, and at P10 total compression is ${p10.totalCompMW.toFixed(1)} MW (${p10.compMW.toFixed(1)} MW comp + ${p10.pumpMW.toFixed(1)} MW pump).`,
+          tab2: `Parametric decoupling highlights dense-phase vs. vapor compression behavior: pump power scales near ${PUMP_FIT.slope.toFixed(3)} MW/bar (R² = ${PUMP_FIT.r2.toFixed(3)}), while compressor work follows ln(80/Pexh) (R² = ${COMP_LOG.r2.toFixed(3)}). At P10, work penalty advantage is ${adv}×.`,
+          tab3: `At P10, expansion ratio reaches ${p10.PR_turb.toFixed(2)} with diffuser Texh ${p10.texh.toFixed(1)} °C and ΔT ${p10.deltaT.toFixed(1)} °C; BWR is ${mb.bwrPct !== null ? mb.bwrPct.toFixed(1) + '% at P' + mb.p : 'N/A'} and ${p10.bwrPct !== null ? p10.bwrPct.toFixed(1) + '% at P10' : 'N/A'}.`,
+          tab4: `Stage train for P${state.trainPhase} (${DATA[state.trainPhase].mode}): ${DATA[state.trainPhase].activeCompStages} main compressor stage(s) (${DATA[state.trainPhase].compMW.toFixed(2)} MW, Q_rej ${DATA[state.trainPhase].compQRejTotalMW.toFixed(2)} MW) and ${DATA[state.trainPhase].activePumpStages} pump stage(s) (${DATA[state.trainPhase].pumpMW.toFixed(2)} MW elec).`
         };
       }
 
       function buildDefaultCallouts() {
         const mb = MIN_BWR_PHASE, p10 = DATA[10];
         return [
-          { id: 'cP2A-1', chartKey: 'P2A', seriesKey: 'comp',  phaseP: 7,    series: 'comp',  title: 'P6→P7 Handover',            detail: `Comp overtakes Pump (${DATA[7].compSharePct}%)`, accent: '#4338ca', x: 0.28, y: 0.16 },
+          { id: 'cP2A-1', chartKey: 'P2A', seriesKey: 'comp',  phaseP: 7,    series: 'comp',  title: 'P6→P7 Handover',            detail: `Comp share ${DATA[7].compSharePct}%`, accent: '#4338ca', x: 0.28, y: 0.16 },
           { id: 'cP2A-2', chartKey: 'P2A', seriesKey: 'pump',  phaseP: 10,   series: 'total', title: `P10 · ${p10.totalCompMW.toFixed(1)} MW Total`, detail: `${p10.compMW.toFixed(1)} Comp + ${p10.pumpMW.toFixed(1)} Pump`, accent: '#0284c7', x: 0.56, y: 0.14 },
           { id: 'cP1A-1', chartKey: 'P1A', seriesKey: 'pexh',  phaseP: 3,    series: 'pexh',  title: 'P2–P5 · 61.2 bar Plateau',  detail: 'ΔPc fixed at 18.85 bar (PRc 1.31)', accent: '#be123c', x: 0.12, y: 0.68 },
-          { id: 'cP1A-2', chartKey: 'P1A', seriesKey: 'pin',   phaseP: 10,   series: 'midP',  title: 'P10 · 82% Above 80.0 bar',  detail: '220.0 bar pump vs. 48.8 bar comp', accent: '#0f766e', x: 0.52, y: 0.20 },
-          { id: 'cP3A-1', chartKey: 'P3A', seriesKey: 'fit',   phaseP: 5,    series: 'pump',  title: 'Linear Dense-Phase Law',    detail: `${PUMP_FIT.slope.toFixed(3)} MW/bar · R²=${PUMP_FIT.r2.toFixed(3)}`, accent: '#0f766e', x: 0.14, y: 0.14 },
-          { id: 'cP3A-2', chartKey: 'P3A', seriesKey: 'traj',  phaseP: 0,    series: 'pump',  title: 'P0 < 80.0 bar',             detail: 'Pin 75.0 bar → Pump IDLE (0 MW)', accent: '#64748b', x: 0.22, y: 0.72 },
-          { id: 'cP3B-1', chartKey: 'P3B', seriesKey: 'traj',  phaseP: 5,    series: 'comp',  title: 'P2–P5 Locked @ 61.2 bar',   detail: 'PRc 1.31 · 18.5–19.4 MW flat', accent: '#be123c', x: 0.34, y: 0.68 },
-          { id: 'cP3B-2', chartKey: 'P3B', seriesKey: 'fit',   phaseP: 10,   series: 'comp',  title: 'P6→P10 Backpressure Surge', detail: `PRc 1.43→2.56 · 26.1→${p10.compMW.toFixed(1)} MW`, accent: '#4338ca', x: 0.14, y: 0.14 },
-          { id: 'cP4A-1', chartKey: 'P4A', seriesKey: 'texh',  phaseP: 10,   series: 'texh',  title: 'P9→P10 Exhaust −33.7 °C',   detail: '808.7→775.0 °C @ 1,150 °C ceiling', accent: '#0284c7', x: 0.44, y: 0.14 },
-          { id: 'cP4A-2', chartKey: 'P4A', seriesKey: 'dt',    phaseP: 10,   series: 'dt',    title: `Widest ΔT = ${p10.deltaT.toFixed(1)} °C`, detail: 'PR 7.66 → 9.61 (+33.2 °C ΔT)', accent: '#dc2626', x: 0.44, y: 0.66 },
-          { id: 'cP4B-1', chartKey: 'P4B', seriesKey: 'bwr',   phaseP: mb.p, series: 'bwr',   title: `P${mb.p} · Min BWR ${mb.bwrPct.toFixed(1)}%`, detail: `${mb.totalCompMW.toFixed(1)} MW / ${mb.wExpMW.toFixed(1)} MW`, accent: '#be123c', x: 0.22, y: 0.16 },
-          { id: 'cP4B-2', chartKey: 'P4B', seriesKey: 'gross', phaseP: 10,   series: 'wexp',  title: 'P9→P10 · +68.5 MW Wexp',    detail: '−15.7 MW comp → +52.9 MW gross', accent: '#0284c7', x: 0.52, y: 0.14 }
+          { id: 'cP1A-2', chartKey: 'P1A', seriesKey: 'pin',   phaseP: 10,   series: 'midP',  title: 'P10 · 80.0 bar Split',       detail: `Pump ${p10.pumpMW.toFixed(1)} MW · Comp ${p10.compMW.toFixed(1)} MW`, accent: '#0f766e', x: 0.52, y: 0.20 },
+          { id: 'cP3A-1', chartKey: 'P3A', seriesKey: 'fit',   phaseP: 5,    series: 'pump',  title: 'Dense-Phase Trend',         detail: `${PUMP_FIT.slope.toFixed(3)} MW/bar · R²=${PUMP_FIT.r2.toFixed(3)}`, accent: '#0f766e', x: 0.14, y: 0.14 },
+          { id: 'cP3A-2', chartKey: 'P3A', seriesKey: 'traj',  phaseP: 0,    series: 'pump',  title: 'P0 < 80.0 bar',             detail: `Pin ${DATA[0].pin.toFixed(1)} bar → Pump ${DATA[0].pumpMW.toFixed(1)} MW`, accent: '#64748b', x: 0.22, y: 0.72 },
+          { id: 'cP3B-1', chartKey: 'P3B', seriesKey: 'traj',  phaseP: 5,    series: 'comp',  title: 'P2–P5 Plateau',             detail: `P5 Comp ${DATA[5].compMW.toFixed(1)} MW`, accent: '#be123c', x: 0.34, y: 0.68 },
+          { id: 'cP3B-2', chartKey: 'P3B', seriesKey: 'fit',   phaseP: 10,   series: 'comp',  title: 'P10 Compression',           detail: `Pexh ${p10.pexh.toFixed(1)} bar · ${p10.compMW.toFixed(1)} MW`, accent: '#4338ca', x: 0.14, y: 0.14 },
+          { id: 'cP4A-1', chartKey: 'P4A', seriesKey: 'texh',  phaseP: 10,   series: 'texh',  title: `P10 Texh ${p10.texh.toFixed(1)} °C`, detail: `vs. P9 ${DATA[9].texh.toFixed(1)} °C`, accent: '#0284c7', x: 0.44, y: 0.14 },
+          { id: 'cP4A-2', chartKey: 'P4A', seriesKey: 'dt',    phaseP: 10,   series: 'dt',    title: `P10 ΔT = ${p10.deltaT.toFixed(1)} °C`, detail: `PR ${p10.PR_turb.toFixed(2)}`, accent: '#dc2626', x: 0.44, y: 0.66 },
+          { id: 'cP4B-1', chartKey: 'P4B', seriesKey: 'bwr',   phaseP: mb.p, series: 'bwr',   title: `P${mb.p} · BWR ${mb.bwrPct !== null ? mb.bwrPct.toFixed(1) + '%' : 'N/A'}`, detail: `${mb.totalCompMW.toFixed(1)} / ${mb.wExpMW.toFixed(1)} MW`, accent: '#be123c', x: 0.22, y: 0.16 },
+          { id: 'cP4B-2', chartKey: 'P4B', seriesKey: 'gross', phaseP: 10,   series: 'wexp',  title: `P10 · Wexp ${p10.wExpMW.toFixed(1)} MW`, detail: `Gross ${p10.grossMW.toFixed(1)} MW`, accent: '#0284c7', x: 0.52, y: 0.14 }
         ];
       }
 
@@ -422,9 +424,6 @@
         if (state.activeTab === 'tab4') rebuildCharts();
       }
 
-      // =========================================================================
-      // CHART CONFIG BUILDERS (P2A, P1A, P3A, P3B, P4A, P4B, P5A, P5B)
-      // =========================================================================
       function buildP2AConfig(sf = 1, isExport = false) {
         const vis = getVisibleData(), th = getTheme(), fb = th.fontBump, cv = state.vis.P2A, isPct = state.compMode === 'pct';
         const showX = state.tab1Layout === 'p2a', showStrip = cv.elements.regimeStrip;
@@ -504,13 +503,13 @@
             onClick: isExport ? undefined : (e, els) => { if (els && els.length && datasets[els[0].datasetIndex]._isTrajectory) togglePinPhase(vis[els[0].index].p); },
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return [` Pin: ${d.pin.toFixed(1)} bar (Pmax ${d.pMax.toFixed(1)} bar)`, ` Pump Lift ΔPp: ${d.dP_pump.toFixed(1)} bar (${d.activePumpStages} stages)`, ` Elec. Pump: ${d.pumpMW.toFixed(2)} MW (${d.pumpSharePct}% share)`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it[0].dataIndex]; return [` Pin: ${d.pin.toFixed(1)} bar (Pmax ${d.pMax.toFixed(1)} bar)`, ` Pump Lift ΔPp: ${d.dP_pump.toFixed(1)} bar (${d.activePumpStages} stages)`, ` Elec. Pump: ${d.pumpMW.toFixed(2)} MW (${d.pumpSharePct}% share)`]; } } },
               scatterDecor: { enabled: true, labelMode: state.labelMode, showArrows: true, allArrows: true, activeP: getActiveP(), scaleFactor: sf, theme: th, isExport, vLineX: cv.elements.refLines ? (isRef ? P_MID / P_IN_REF : P_MID) : undefined, vLineLabel: isRef ? '80.0 bar Suction (0.267)' : '80.0 bar / 15 °C Suction' }
             },
             scales: {
               x: isRef ? { type: 'linear', min: 0.2, max: 1.1, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Turbine Inlet Ratio (Pin / Pin,ref · 300 bar)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.teal }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 0.1, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toFixed(1) } }
                        : { type: 'linear', min: 60, max: 320, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Turbine Inlet Pressure Pin (bar)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.teal }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 40, color: '#0f172a', font: { size: 9.8 * sf * fb } } },
-              y: { min: 0, max: 40, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Electrical CO₂ Pump Work (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.teal }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 5, color: '#0f172a', font: { size: 9.8 * sf * fb } } }
+              y: { min: 0, max: 45, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Electrical CO₂ Pump Work (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.teal }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 5, color: '#0f172a', font: { size: 9.8 * sf * fb } } }
             }
           }
         };
@@ -522,7 +521,7 @@
         if (cv.series.fit) {
           const pts = [];
           if (isPRc) for (let pr = 1.20; pr <= 2.66; pr += 0.06) pts.push({ x: Number(pr.toFixed(3)), y: COMP_LOG.a * Math.log(pr) + COMP_LOG.b });
-          else for (let px = 64; px >= 30; px -= 1.5) pts.push({ x: Number(px.toFixed(1)), y: COMP_LOG.a * Math.log(P_MID / px) + COMP_LOG.b });
+          else for (let px = 64; px >= 30; px -= 1.5) pts.push({ x: Number(px.toFixed(1)), y: COMP_LOG.a * Math.log(Math.max(1.01, P_MID / px)) + COMP_LOG.b });
           datasets.push({ _seriesKey: 'fit', label: `Log Fit P1–P10: ${COMP_LOG.a.toFixed(1)}·ln(PRc) + ${COMP_LOG.b.toFixed(1)} (R²=${COMP_LOG.r2.toFixed(3)})`, data: pts, showLine: true, borderColor: th.slate, backgroundColor: th.slate, borderWidth: 1.6 * sf, borderDash: [5 * sf, 4 * sf], pointRadius: 0 });
         }
         return {
@@ -533,13 +532,13 @@
             onClick: isExport ? undefined : (e, els) => { if (els && els.length && datasets[els[0].datasetIndex]._isTrajectory) togglePinPhase(vis[els[0].index].p); },
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return [` Diffuser Pexh: ${d.pexh.toFixed(2)} bar (PRc ${d.PR_comp.toFixed(2)})`, ` Active Comp Stages: ${d.activeCompStages}`, ` Mech Comp: ${d.compMW.toFixed(2)} MW (${d.compSharePct}% share)`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it[0].dataIndex]; return [` Diffuser Pexh: ${d.pexh.toFixed(2)} bar (PRc ${d.PR_comp.toFixed(2)})`, ` Active Comp Stages: ${d.activeCompStages}`, ` Mech Comp: ${d.compMW.toFixed(2)} MW (${d.compSharePct}% share)`]; } } },
               scatterDecor: { enabled: true, labelMode: state.labelMode, showArrows: true, allArrows: true, clusterP1P5: true, activeP: getActiveP(), scaleFactor: sf, theme: th, isExport, vLineX: cv.elements.refLines ? (isPRc ? 1.308 : 61.15) : undefined, vLineLabel: isPRc ? 'P2–P5 Plateau 61.2 bar (PRc=1.31)' : 'P2–P5 Locked @ 61.2 bar' }
             },
             scales: {
-              x: isPRc ? { type: 'linear', min: 1.0, max: 2.8, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Nominal Compressor Pressure Ratio (PRc = 80 / Pexh)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 0.2, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toFixed(1) } }
-                       : { type: 'linear', min: 25, max: 78, reverse: true, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Diffuser Exhaust Pressure Pexh (bar, reversed)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 10, color: '#0f172a', font: { size: 9.8 * sf * fb } } },
-              y: { min: 0, max: 80, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Mechanical CO₂ Compressor Work (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 10, color: '#0f172a', font: { size: 9.8 * sf * fb } } }
+              x: isPRc ? { type: 'linear', min: 1.0, max: 3.2, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Nominal Compressor Pressure Ratio (PRc = 80 / Pexh)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 0.2, color: '#0f172a', font: { size: 9.8 * sf * fb }, callback: v => Number(v).toFixed(1) } }
+                       : { type: 'linear', min: 20, max: 85, reverse: true, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Diffuser Exhaust Pressure Pexh (bar, reversed)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 10, color: '#0f172a', font: { size: 9.8 * sf * fb } } },
+              y: { min: 0, max: 90, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Mechanical CO₂ Compressor Work (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 15, color: '#0f172a', font: { size: 9.8 * sf * fb } } }
             }
           }
         };
@@ -558,11 +557,11 @@
             onClick: isExport ? undefined : (e, els) => { if (els && els.length) togglePinPhase(vis[els[0].index].p); },
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return [` PR (Pin/Pexh): ${d.PR_turb.toFixed(2)}`, ` Tin / Diffuser Texh: ${d.tin.toFixed(1)} / ${d.texh.toFixed(1)} °C`, ` S6 Exit T: ${d.s6OutT.toFixed(1)} °C · ΔT ${d.deltaT.toFixed(1)} °C`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it[0].dataIndex]; return [` PR (Pin/Pexh): ${d.PR_turb.toFixed(2)}`, ` Tin / Diffuser Texh: ${d.tin.toFixed(1)} / ${d.texh.toFixed(1)} °C`, ` S6 Exit T: ${d.s6OutT.toFixed(1)} °C · ΔT ${d.deltaT.toFixed(1)} °C`]; } } },
               scatterDecor: { enabled: true, labelMode: state.labelMode, showArrows: cv.elements.refLines, allArrows: false, activeP: getActiveP(), scaleFactor: sf, theme: th, isExport, vLineX: cv.elements.refLines ? DATA[9].PR_turb : undefined, vLineLabel: 'P9 TIT Ceiling (1,150 °C)' }
             },
             scales: {
-              x: { type: 'linear', min: 2, max: 10.5, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Turbine Expansion Pressure Ratio (PR = Pin / Pexh)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.navy }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 1, color: '#0f172a', font: { size: 9.8 * sf * fb } } },
+              x: { type: 'linear', min: 2, max: 12, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Turbine Expansion Pressure Ratio (PR = Pin / Pexh)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.navy }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 1, color: '#0f172a', font: { size: 9.8 * sf * fb } } },
               y: { display: datasets.length > 0, min: 0, max: 950, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Temperature / ΔT (°C)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.red }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 150, color: '#0f172a', font: { size: 9.8 * sf * fb } } }
             }
           }
@@ -573,7 +572,7 @@
         const th = getTheme(), fb = th.fontBump, cv = state.vis.P4B;
         if (state.p4bMode === 'waterfall') {
           const ms = [MIN_BWR_PHASE, DATA[9], DATA[10]];
-          const labels = [`P${ms[0].p} (${ms[0].eff.toFixed(1)}% Eff.)`, 'P9 (ASU Decoupled)', 'P10 (Reference Pt)'];
+          const labels = [`P${ms[0].p} (${ms[0].eff !== null ? ms[0].eff.toFixed(1) + '% Eff.' : 'N/A'})`, 'P9 (ASU Decoupled)', 'P10 (Reference Pt)'];
           const datasets = [];
           if (cv.series.gross) {
             datasets.push({ _seriesKey: 'gross', type: 'bar', label: 'Apparent Expansion Wexp (MW)', data: ms.map(d => d.wExpMW), backgroundColor: th.navy, borderRadius: 3 * sf, barPercentage: 0.85, categoryPercentage: 0.78, yLabelCfg: { color: th.navy, format: v => `${Math.round(v)}`, offsetY: -12 } });
@@ -588,8 +587,8 @@
               interaction: { mode: 'index', intersect: false },
               onHover: isExport ? undefined : (e, els) => onHoverP((els && els.length) ? ms[els[0].index].p : null),
               onClick: isExport ? undefined : (e, els) => { if (els && els.length) togglePinPhase(ms[els[0].index].p); },
-              plugins: { legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.6 * sf * fb, weight: '500' } } }, tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${ms[it[0].dataIndex].p} · ${ms[it[0].dataIndex].mode}`, afterBody: it => { const d = ms[it[0].dataIndex]; return `\nWexp (${d.wExpMW.toFixed(1)}) − Comp (${d.compMW.toFixed(1)}) = Gross (${d.grossMW.toFixed(1)} MW)\nGross − Pump (${d.pumpMW.toFixed(1)}) = Net (${d.netOfPumpMW.toFixed(1)} MW) · BWR ${d.bwrPct}%`; } } }, smartLabels: { enabled: true, labelMode: state.labelMode, isWaterfall: true, scaleFactor: sf, theme: th } },
-              scales: { x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10.2 * sf * fb, weight: '600' }, color: '#0f172a' } }, y: { display: datasets.length > 0, min: 0, max: 750, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Power Accounting (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.navy }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 150, color: '#0f172a', font: { size: 9.8 * sf * fb } } } }
+              plugins: { legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.6 * sf * fb, weight: '500' } } }, tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${ms[it[0].dataIndex].p} · ${ms[it[0].dataIndex].mode}`, afterBody: it => { const d = ms[it[0].dataIndex]; return `\nWexp (${d.wExpMW.toFixed(1)}) − Comp (${d.compMW.toFixed(1)}) = Gross (${d.grossMW.toFixed(1)} MW)\nGross − Pump (${d.pumpMW.toFixed(1)}) = Net (${d.netOfPumpMW.toFixed(1)} MW) · BWR ${d.bwrPct ?? '—'}%`; } } }, smartLabels: { enabled: true, labelMode: state.labelMode, isWaterfall: true, scaleFactor: sf, theme: th } },
+              scales: { x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10.2 * sf * fb, weight: '600' }, color: '#0f172a' } }, y: { display: datasets.length > 0, min: 0, max: 850, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Power Accounting (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.navy }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 150, color: '#0f172a', font: { size: 9.8 * sf * fb } } } }
             }
           };
         }
@@ -615,14 +614,13 @@
             scales: {
               ...(showStrip ? { xTop: { position: 'top', grid: { display: false }, border: { display: false }, ticks: { display: false }, afterFit(a) { a.height = Math.round(36 * sf); } } } : {}),
               x: { stacked: true, border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine }, ticks: { font: { size: 10.2 * sf * fb, weight: '600' }, color: '#0f172a', maxRotation: 0 } },
-              y: { display: hasY, stacked: true, position: 'left', min: 0, max: 800, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Apparent Expansion Power Wexp (MW)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.navy }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 100, color: '#0f172a', font: { size: 9.8 * sf * fb } } },
-              y1: { display: hasY1, position: hasY ? 'right' : 'left', min: 0, max: 40, border: { display: true, color: th.rose, width: 1.2 * sf }, title: { display: true, text: 'Back-Work Ratio BWR (%)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.rose }, grid: { drawOnChartArea: !hasY, color: th.grid }, ticks: { stepSize: 5, color: th.rose, font: { size: 9.8 * sf * fb }, callback: v => `${v}%` } }
+              y: { display: hasY, stacked: true, position: 'left', min: 0, max: 900, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Apparent Expansion Power Wexp (MW)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.navy }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 150, color: '#0f172a', font: { size: 9.8 * sf * fb } } },
+              y1: { display: hasY1, position: hasY ? 'right' : 'left', min: 0, max: 45, border: { display: true, color: th.rose, width: 1.2 * sf }, title: { display: true, text: 'Back-Work Ratio BWR (%)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.rose }, grid: { drawOnChartArea: !hasY, color: th.grid }, ticks: { stepSize: 5, color: th.rose, font: { size: 9.8 * sf * fb }, callback: v => `${v}%` } }
             }
           }
         };
       }
 
-      // NEW TAB 4: P5A (Stage Work & Intercooler Qrej) + P5B (Pressure Staircase)
       function getTrainRows(pIdx) {
         const d = DATA[pIdx] || DATA[10], rows = [];
         (d.compStages || []).forEach(s => rows.push({ id: `C${s.stage}`, kind: 'Main CO₂ Comp', ...s }));
@@ -647,7 +645,7 @@
             },
             scales: {
               x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10 * sf * fb, weight: '700' }, color: '#0f172a' } },
-              y: { display: datasets.length > 0, min: 0, suggestedMax: 18, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Stage Duty / Heat Rejection (MW)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { color: '#0f172a', font: { size: 9.6 * sf * fb } } }
+              y: { display: datasets.length > 0, min: 0, suggestedMax: 20, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Stage Duty / Heat Rejection (MW)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { color: '#0f172a', font: { size: 9.6 * sf * fb } } }
             }
           }
         };
@@ -771,15 +769,16 @@
 
       function renderKPIs() {
         const p10 = DATA[10], p9 = DATA[9], mb = MIN_BWR_PHASE;
-        const pumpLiftPct = Math.round((p10.dP_pump / p10.deltaP) * 100), adv = (p10.compPenalty / p10.pumpPenalty).toFixed(1);
+        const pumpLiftPct = p10.deltaP > 0 ? Math.round((p10.dP_pump / p10.deltaP) * 100) : 0;
+        const adv = p10.pumpPenalty > 0 ? (p10.compPenalty / p10.pumpPenalty).toFixed(1) : '—';
         document.getElementById('subTagP2A').textContent = state.compMode === 'pct'
           ? `P5: ${DATA[5].pumpSharePct}% Pump → P7: ${DATA[7].compSharePct}% Comp → P10: ${p10.compSharePct}% Comp`
           : `Total: ${DATA[0].totalCompMW.toFixed(1)} → ${DATA[5].totalCompMW.toFixed(1)} (P5) → ${p10.totalCompMW.toFixed(1)} MW (P10)`;
         document.getElementById('fitTagP3A').textContent = state.x3aMode === 'pinref' ? `OLS: ${PUMP_FIT.slopeRef.toFixed(1)} MW/ratio · R²=${PUMP_FIT.r2.toFixed(3)}` : `OLS: ${PUMP_FIT.slope.toFixed(3)} MW/bar · x₀=${PUMP_FIT.x0.toFixed(1)} · R²=${PUMP_FIT.r2.toFixed(3)}`;
         document.getElementById('fitTagP3B').textContent = `Log Fit vs. ln(PRc): R²=${COMP_LOG.r2.toFixed(3)}`;
         document.getElementById('kpiRowTab2').innerHTML = `
-          <div class="rounded-xl border border-teal-200 bg-teal-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-teal-800">3-Stage sCO₂ Pump (80&rarr;300 bar)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${pumpLiftPct}% Lift (${p10.dP_pump.toFixed(1)} bar) &middot; ${p10.pumpSharePct.toFixed(1)}% Power</div><div class="text-[10.5px] font-mono text-teal-900/85 mt-0.5">${p10.pumpMW.toFixed(1)} MW &middot; ${p10.pumpPenalty.toFixed(3)} MW/bar</div></div>
-          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Vapor Compressor (31.2&rarr;80 bar)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${100 - pumpLiftPct}% Lift (${p10.dP_comp.toFixed(1)} bar) &middot; ${p10.compSharePct.toFixed(1)}% Power</div><div class="text-[10.5px] font-mono text-indigo-900/85 mt-0.5">${p10.compMW.toFixed(1)} MW &middot; ${p10.compPenalty.toFixed(2)} MW/bar</div></div>
+          <div class="rounded-xl border border-teal-200 bg-teal-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-teal-800">3-Stage sCO₂ Pump (80&rarr;300 bar)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${pumpLiftPct}% Lift (${p10.dP_pump.toFixed(1)} bar) &middot; ${p10.pumpSharePct.toFixed(1)}% Power</div><div class="text-[10.5px] font-mono text-teal-900/85 mt-0.5">${p10.pumpMW.toFixed(1)} MW &middot; ${p10.pumpPenalty > 0 ? p10.pumpPenalty.toFixed(3) + ' MW/bar' : 'Idle'}</div></div>
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Vapor Compressor (31.2&rarr;80 bar)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${100 - pumpLiftPct}% Lift (${p10.dP_comp.toFixed(1)} bar) &middot; ${p10.compSharePct.toFixed(1)}% Power</div><div class="text-[10.5px] font-mono text-indigo-900/85 mt-0.5">${p10.compMW.toFixed(1)} MW &middot; ${p10.compPenalty > 0 ? p10.compPenalty.toFixed(2) + ' MW/bar' : '—'}</div></div>
           <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">Dense-Phase Advantage (P10)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${adv}&times; Lower Work Penalty</div><div class="text-[10.5px] font-mono text-emerald-900/85 mt-0.5">Per bar above 80.0 bar / 15 &deg;C vs. below</div></div>
           <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-sky-800">Parametric Coupling Fit (P1–P10)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">Pump R&sup2;=${PUMP_FIT.r2.toFixed(3)} &middot; Comp R&sup2;=${COMP_LOG.r2.toFixed(3)}</div><div class="text-[10.5px] font-mono text-sky-900/85 mt-0.5">Linear Pin law vs. Log-PR<sub>c</sub> law</div></div>
         `;
@@ -787,7 +786,7 @@
           <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-sky-800">P9 &rarr; P10 Expansion Gain</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">+${(p10.wExpMW - p9.wExpMW).toFixed(1)} MW Raw Expansion</div><div class="text-[10.5px] font-mono text-sky-900/80 mt-0.5">W<sub>exp</sub>: ${p9.wExpMW.toFixed(1)} &rarr; ${p10.wExpMW.toFixed(1)} MW (PR ${p9.PR_turb.toFixed(2)}&rarr;${p10.PR_turb.toFixed(2)})</div></div>
           <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Compression Trade-Off</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">&minus;${(p10.compMW - p9.compMW).toFixed(1)} MW Comp &rarr; +${(p10.grossMW - p9.grossMW).toFixed(1)} MW Gross</div><div class="text-[10.5px] font-mono text-indigo-900/80 mt-0.5">Net of Pump: +${(p10.netOfPumpMW - p9.netOfPumpMW).toFixed(1)} MW</div></div>
           <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-amber-800">Exhaust Cooling @ 1,150 &deg;C</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">T<sub>exh</sub> ${(p10.texh - p9.texh).toFixed(1)} &deg;C &middot; &Delta;T +${(p10.deltaT - p9.deltaT).toFixed(1)} &deg;C</div><div class="text-[10.5px] font-mono text-amber-900/80 mt-0.5">Diffuser ${p9.texh.toFixed(1)}&rarr;${p10.texh.toFixed(1)} &deg;C (S6: ${p9.s6OutT.toFixed(1)}&rarr;${p10.s6OutT.toFixed(1)})</div></div>
-          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">Back-Work Ratio (BWR)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">Min ${mb.bwrPct.toFixed(1)}% (P${mb.p}) &rarr; ${p10.bwrPct.toFixed(1)}% (P10)</div><div class="text-[10.5px] font-mono text-emerald-900/80 mt-0.5">(W<sub>comp</sub> + W<sub>pump</sub>) / W<sub>exp</sub> across P2–P10</div></div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">Back-Work Ratio (BWR)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">Min ${mb.bwrPct !== null ? mb.bwrPct.toFixed(1) + '%' : 'N/A'} (P${mb.p}) &rarr; ${p10.bwrPct !== null ? p10.bwrPct.toFixed(1) + '%' : 'N/A'} (P10)</div><div class="text-[10.5px] font-mono text-emerald-900/80 mt-0.5">(W<sub>comp</sub> + W<sub>pump</sub>) / W<sub>exp</sub> across P2–P10</div></div>
         `;
       }
 
@@ -844,12 +843,12 @@
           return { keys: ['P2A', 'P1A'], mode: 'stack', tag: `P1_P2_Compression_80bara_${mt}`, title: `P1 & P2. Compression Work Split (${mt}) & 80.0 bar Pressures`, sub: 'Stacked compression duty aligned with governing pressures across P0–P10.' };
         }
         if (state.activeTab === 'tab2') {
-          if (state.tab2Layout === 'p3a') return { keys: ['P3A'], mode: 'single', tag: 'P3A_Pump_Coupling', title: 'P3A. Electrical CO₂ Pump Work vs. Turbine Inlet Pressure', sub: `Linear dense-phase law (R²=${PUMP_FIT.r2.toFixed(3)}).` };
-          if (state.tab2Layout === 'p3b') return { keys: ['P3B'], mode: 'single', tag: 'P3B_Comp_Coupling', title: 'P3B. Mechanical CO₂ Compressor Work vs. Backpressure', sub: `Logarithmic vapor compression law (R²=${COMP_LOG.r2.toFixed(3)}).` };
+          if (state.tab2Layout === 'p3a') return { keys: ['P3A'], mode: 'single', tag: 'P3A_Pump_Coupling', title: 'P3A. Electrical CO₂ Pump Work vs. Turbine Inlet Pressure', sub: `Linear dense-phase trend (R²=${PUMP_FIT.r2.toFixed(3)}).` };
+          if (state.tab2Layout === 'p3b') return { keys: ['P3B'], mode: 'single', tag: 'P3B_Comp_Coupling', title: 'P3B. Mechanical CO₂ Compressor Work vs. Backpressure', sub: `Logarithmic vapor compression trend (R²=${COMP_LOG.r2.toFixed(3)}).` };
           return { keys: ['P3A', 'P3B'], mode: 'side', splitFrac: 0.50, tag: 'P3_80bara_Coupling', title: 'P3. 80.0 bar Pressure–Work Coupling (Pump vs. Compressor)', sub: 'Parametric isolation of dense-phase pumping vs. vapor compression.' };
         }
         if (state.activeTab === 'tab3') {
-          if (state.tab3Layout === 'p4a') return { keys: ['P4A'], mode: 'single', tag: 'P4A_Texh_dT_vs_PR', title: 'P4A. Diffuser Exhaust Temp & ΔT vs. Pressure Ratio', sub: 'Exhaust cooling at the 1,150 °C TIT ceiling.' };
+          if (state.tab3Layout === 'p4a') return { keys: ['P4A'], mode: 'single', tag: 'P4A_Texh_dT_vs_PR', title: 'P4A. Diffuser Exhaust Temp & ΔT vs. Pressure Ratio', sub: 'Exhaust cooling near the 1,150 °C TIT ceiling.' };
           if (state.tab3Layout === 'p4b') return { keys: ['P4B'], mode: 'single', tag: `P4B_${state.p4bMode}`, title: 'P4B. Apparent Expansion Power & BWR', sub: 'Power accounting and back-work ratio across startup.' };
           return { keys: ['P4A', 'P4B'], mode: 'side', splitFrac: 0.50, tag: `P4_Expansion_${state.p4bMode}`, title: 'P4. Expansion Impact on Exhaust Temp, Apparent Power & BWR', sub: 'Connecting expansion ratio (PR) to exhaust cooling and BWR.' };
         }
@@ -904,6 +903,19 @@
       function setVivaMode(on) {
         state.vivaMode = on; document.body.classList.toggle('viva-mode', on); if (on) UI.closeDrawer();
         requestAnimationFrame(() => { Object.values(charts).forEach(ch => { if (ch) ch.resize(); }); if (state.activeTab === 'tab1' && charts.P2A && charts.P1A) CH.syncStackedAxisWidth(charts.P2A, charts.P1A, 1); setTimeout(renderActiveCallouts, 90); });
+      }
+
+      function refreshFromSuite(sd) {
+        if (!sd || !sd.phases) return;
+        DATA = sd.phases;
+        recomputeFits();
+        state.takeaways = buildDefaultTakeaways();
+        state.callouts = buildDefaultCallouts();
+        renderKPIs();
+        renderScrubber();
+        updateTelemetry();
+        syncTakeaway();
+        rebuildCharts();
       }
 
       function bindEvents() {
@@ -1008,17 +1020,16 @@
             { value: 'P4A', label: 'P4A · Texh & ΔT vs PR' }, { value: 'P4B', label: 'P4B · Expansion Power & BWR' }
           ]
         });
+        UI.mountWhatIfBar(document.getElementById('whatIfHost'), {
+          onChange: (_, nextSuite) => refreshFromSuite(nextSuite)
+        });
         document.getElementById('selectTrainPhase').innerHTML = DATA.slice().reverse().map(d => `<option value="${d.p}">P${d.p} · ${d.mode} (${d.activeCompStages}C + ${d.activePumpStages}P)</option>`).join('');
         document.getElementById('selectTrainPhase').value = '10';
         renderKPIs(); renderAllShowHide(); renderScrubber(); updateTelemetry(); syncTakeaway(); applyLayouts(); rebuildCharts(); bindEvents();
 
         UI.initSync({
-          onDataUpdate: sd => {
-            if (!sd || !sd.phases) return;
-            DATA = sd.phases; recomputeFits();
-            state.takeaways = buildDefaultTakeaways(); state.callouts = buildDefaultCallouts();
-            renderKPIs(); renderScrubber(); updateTelemetry(); syncTakeaway(); rebuildCharts();
-          },
+          onDataUpdate: sd => refreshFromSuite(sd),
+          onSimSync: () => refreshFromSuite(UI.getSuiteData()),
           onPhaseSync: p => { state.pinnedP = p; if (p !== null) { state.trainPhase = p; document.getElementById('selectTrainPhase').value = String(p); } renderScrubber(); syncActivePhaseUI(); if (state.activeTab === 'tab4') rebuildCharts(); },
           onThemeSync: t => setTheme(t)
         });

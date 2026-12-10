@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>08 · Heat &amp; Mass Balance Studio — Allam Cycle (P0–P10)</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./allam_data.js"></script>
+  <script src="./allam_studio_ui.js"></script>
+  <script src="./08_hmb_engine.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'ui-monospace', 'monospace'] } } }
+    };
+  </script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    #svgCanvasHost svg { display: block; margin: 0 auto; height: auto; }
+    @media print { .no-print { display: none !important; } body { background: #fff !important; } }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+
+  <!-- TOP BAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs no-print">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          08 &middot; Heat &amp; Mass Balance
+        </span>
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+          <button type="button" data-scale="uniform" class="scale-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer">Uniform Pipes</button>
+          <button type="button" data-scale="mass" class="scale-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer">Scale by Mass (ṁ)</button>
+          <button type="button" data-scale="heat" class="scale-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer">Scale by Duty (MW)</button>
+        </div>
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+          <button type="button" data-unit="kgs" class="unit-btn px-2 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer">kg/s</button>
+          <button type="button" data-unit="kgh" class="unit-btn px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer">kg/h</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btnExportPNG" type="button" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">PNG</button>
+        <button id="btnExportSVG" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">SVG</button>
+        <button id="btnExportCsv" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">H&amp;MB CSV</button>
+        <button id="btnPrint" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer">Print</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3 flex-1">
+
+    <!-- Phase Scrubber -->
+    <section class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 no-print">
+      <div id="phaseScrubber" class="flex flex-wrap items-center gap-1.5"></div>
+      <div class="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
+        <button id="btnPrevP" type="button" class="px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">&larr; Prev</button>
+        <button id="btnNextP" type="button" class="px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">Next &rarr;</button>
+      </div>
+    </section>
+
+    <!-- What-If Simulation Strip -->
+    <div id="whatIfHost"></div>
+
+    <!-- Balance Summary KPIs -->
+    <section id="hmbKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs font-mono tabular-nums"></section>
+
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+
+      <!-- DIAGRAM STAGE -->
+      <section class="xl:col-span-8 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
+        <div class="px-3.5 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 no-print">
+          <span class="text-xs font-bold text-slate-800">Interactive Heat &amp; Mass Balance Flowsheet (Click any stream or unit)</span>
+          <div class="flex items-center gap-3 text-[11px] text-slate-700">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none"><input id="chkStreamTags" type="checkbox" checked class="rounded text-blue-600 cursor-pointer" /><span>Stream Badges</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none"><input id="chkHeatInt" type="checkbox" checked class="rounded text-orange-600 cursor-pointer" /><span>Heat Integration</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none"><input id="chkClosureBar" type="checkbox" checked class="rounded text-emerald-600 cursor-pointer" /><span>Closure Bar</span></label>
+          </div>
+        </div>
+        <div class="p-3 sm:p-4 overflow-auto bg-white">
+          <div id="svgCanvasHost" class="w-full"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT INSPECTOR: STREAM / UNIT DETAIL + MASS & ENERGY BALANCE TABLE -->
+      <aside class="xl:col-span-4 space-y-3">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-900">Selected Stream / Unit Inspector</span>
+            <span id="inspBadge" class="text-[10.5px] font-mono font-bold text-blue-700">STREAM</span>
+          </div>
+          <div id="inspectorBody" class="p-3.5 text-xs space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200">
+            <span class="text-xs font-bold text-slate-900">Equipment Mass &amp; Duty Closure (kg/s &amp; MW)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px] font-mono tabular-nums">
+              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200 font-sans">
+                <tr>
+                  <th class="py-1.5 px-2 font-bold">Unit</th>
+                  <th class="py-1.5 px-2 text-right font-bold">ṁ_in</th>
+                  <th class="py-1.5 px-2 text-right font-bold">ṁ_out</th>
+                  <th class="py-1.5 px-2 text-right font-bold">&Delta;ṁ</th>
+                  <th class="py-1.5 px-2 text-right font-bold">Q / W (MW)</th>
+                </tr>
+              </thead>
+              <tbody id="nodeBalTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Full Stream Balance Table -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <span id="streamTableTitle" class="text-xs font-bold text-slate-900">Stream Balance Schedule — P10</span>
+        <span class="text-[10.5px] font-mono text-slate-500">Click any row to highlight in diagram</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-[11px] font-mono tabular-nums">
+          <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 font-sans">
+            <tr>
+              <th class="py-2 px-2.5 font-bold">Stream</th>
+              <th class="py-2 px-2 font-bold">From &rarr; To</th>
+              <th class="py-2 px-2 text-right font-bold">Mass Flow</th>
+              <th class="py-2 px-2 text-right font-bold">T (&deg;C)</th>
+              <th class="py-2 px-2 text-right font-bold">P (bar)</th>
+              <th class="py-2 px-2 text-right font-bold">h (kJ/kg)</th>
+              <th class="py-2 px-2 text-right font-bold">Duty (MW)</th>
+              <th class="py-2 px-2 text-center font-bold">Status</th>
+            </tr>
+          </thead>
+          <tbody id="streamTbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
+    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700"><span id="toastText">Done</span></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      const UI = window.ALLAM_UI, HMB = window.ALLAM_HMB;
+      let SUITE = UI.getSuiteData() || window.ALLAM_SUITE;
+      let PHASES = SUITE.phases;
+
+      const state = {
+        activeP: 10,
+        theme: 'web',
+        scaleMode: 'uniform',
+        flowUnit: 'kgs',
+        vis: { streamTags: true, heatInt: true, closureBar: true },
+        selectedItem: { kind: 'stream', id: 's_exh' }
+      };
+
+      const fmtMass = v => (typeof v !== 'number' || Number.isNaN(v)) ? '—' : (state.flowUnit === 'kgh' ? `${Math.round(v * 3600).toLocaleString()} kg/h` : `${v.toFixed(2)} kg/s`);
+
+      function setPhase(p, notify = false) {
+        if (p == null || !PHASES[p]) return;
+        state.activeP = p;
+        if (notify) UI.notifyParentPhase(p);
+        renderAll();
+      }
+
+      function renderInspector(m) {
+        const d = PHASES[state.activeP] || PHASES[10];
+        const sel = state.selectedItem || { kind: 'stream', id: 's_exh' };
+        const body = document.getElementById('inspectorBody');
+        document.getElementById('inspBadge').textContent = `${sel.kind.toUpperCase()} · P${d.p}`;
+
+        if (sel.kind === 'node') {
+          const n = m.nodes.find(x => x.id === sel.id) || m.nodes[0];
+          body.innerHTML = `
+            <div class="font-bold text-sm text-slate-900">${UI.escapeHtml(n.name)}</div>
+            <div class="text-[11px] text-slate-500">${UI.escapeHtml(n.role)}</div>
+            <div class="grid grid-cols-2 gap-2 pt-1 font-mono">
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[9.5px] text-slate-500">MASS IN</div><div class="font-bold">${fmtMass(n.massIn)}</div></div>
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[9.5px] text-slate-500">MASS OUT</div><div class="font-bold">${fmtMass(n.massOut)}</div></div>
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[9.5px] text-slate-500">HEAT DUTY</div><div class="font-bold text-orange-700">${n.heatDutyMW.toFixed(1)} MW</div></div>
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[9.5px] text-slate-500">SHAFT DUTY</div><div class="font-bold text-blue-700">${n.shaftDutyMW.toFixed(1)} MW</div></div>
+            </div>
+          `;
+        } else {
+          const s = m.streams.find(x => x.id === sel.id) || m.streams[0];
+          body.innerHTML = `
+            <div class="font-bold text-sm text-slate-900">${UI.escapeHtml(s.name)}</div>
+            <div class="text-[11px] text-slate-500">${UI.escapeHtml(s.from)} &rarr; ${UI.escapeHtml(s.to)}</div>
+            <div class="grid grid-cols-2 gap-2 pt-1 font-mono">
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[9.5px] text-slate-500">MASS FLOW</div><div class="font-bold">${fmtMass(s.massKgs)}</div></div>
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[9.5px] text-slate-500">TEMPERATURE</div><div class="font-bold text-red-700">${typeof s.tempC === 'number' ? s.tempC.toFixed(1) + ' °C' : '—'}</div></div>
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[9.5px] text-slate-500">PRESSURE</div><div class="font-bold text-blue-800">${typeof s.pressBar === 'number' ? s.pressBar.toFixed(1) + ' bar' : '—'}</div></div>
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[9.5px] text-slate-500">DUTY / H</div><div class="font-bold text-teal-800">${typeof s.dutyMW === 'number' ? s.dutyMW.toFixed(1) + ' MW' : (typeof s.hKjKg === 'number' ? s.hKjKg.toFixed(1) + ' kJ/kg' : '—')}</div></div>
+            </div>
+          `;
+        }
+      }
+
+      function renderAll() {
+        const d = PHASES[state.activeP] || PHASES[10];
+        const m = HMB.computeHMBModel(d);
+        UI.renderPhaseScrubber(document.getElementById('phaseScrubber'), {
+          phases: PHASES, pinnedP: state.activeP, onTogglePin: p => setPhase(p, true)
+        });
+
+        document.getElementById('hmbKpiGrid').innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 p-2.5"><div class="text-[10px] font-sans font-bold uppercase text-slate-500">Fuel + O₂ Charge</div><div class="text-sm font-bold text-amber-800 mt-0.5">${fmtMass(m.reactantMassTotal)}</div><div class="text-[10.5px] text-slate-500">CH₄ ${d.fuel.toFixed(2)} + O₂ ${d.o2.toFixed(2)} kg/s</div></div>
+          <div class="bg-white rounded-xl border border-slate-200 p-2.5"><div class="text-[10px] font-sans font-bold uppercase text-slate-500">Recuperator Duty</div><div class="text-sm font-bold text-orange-700 mt-0.5">${m.qRecupTransferMW.toFixed(1)} MW</div><div class="text-[10.5px] text-slate-500">Comp Q_rej ${d.compQRejTotalMW.toFixed(1)} MW</div></div>
+          <div class="bg-white rounded-xl border border-slate-200 p-2.5"><div class="text-[10px] font-sans font-bold uppercase text-slate-500">V-CUS Loop Bleed</div><div class="text-sm font-bold text-rose-700 mt-0.5">${fmtMass(d.extraction)}</div><div class="text-[10.5px] text-slate-500">${d.extraction > 0.01 ? 'Open (Base Load)' : 'Closed (P0–P8)'}</div></div>
+          <div class="bg-white rounded-xl border border-slate-200 p-2.5"><div class="text-[10px] font-sans font-bold uppercase text-slate-500">Loop Mass Residual</div><div class="text-sm font-bold text-emerald-700 mt-0.5">${m.loopMassClosureDiff >= 0 ? '+' : ''}${m.loopMassClosureDiff.toFixed(3)} kg/s</div><div class="text-[10.5px] text-slate-500">Exh − (HP CO₂ + Bleed)</div></div>
+        `;
+
+        const res = HMB.buildHMBDiagramSVG(d, state, { exportMode: false });
+        const host = document.getElementById('svgCanvasHost');
+        host.innerHTML = res.svg;
+        const svgEl = host.querySelector('svg');
+        if (svgEl) { svgEl.style.width = '100%'; svgEl.style.maxWidth = `${res.width}px`; }
+        svgEl && svgEl.querySelectorAll('.hmb-item').forEach(el => {
+          el.addEventListener('click', e => {
+            e.stopPropagation();
+            state.selectedItem = { kind: el.dataset.hmbKind, id: el.dataset.hmbId };
+            renderInspector(m); renderAll();
+          });
+        });
+
+        renderInspector(m);
+
+        document.getElementById('nodeBalTbody').innerHTML = m.nodes.map(n => {
+          const isSel = state.selectedItem && state.selectedItem.kind === 'node' && state.selectedItem.id === n.id;
+          const duty = n.shaftDutyMW !== 0 ? `${n.shaftDutyMW.toFixed(1)}W` : `${n.heatDutyMW.toFixed(1)}Q`;
+          return `<tr data-nkind="node" data-nid="${n.id}" class="${isSel ? 'bg-blue-50 font-semibold' : 'hover:bg-slate-50'} cursor-pointer">
+            <td class="py-1.5 px-2 font-sans font-bold text-slate-900">${UI.escapeHtml(n.name.split(' ').slice(-2).join(' '))}</td>
+            <td class="py-1.5 px-2 text-right">${n.massIn.toFixed(1)}</td>
+            <td class="py-1.5 px-2 text-right">${n.massOut.toFixed(1)}</td>
+            <td class="py-1.5 px-2 text-right ${Math.abs(n.massBal) < 0.05 ? 'text-emerald-700' : 'text-amber-700'}">${n.massBal.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-indigo-900">${duty}</td>
+          </tr>`;
+        }).join('');
+
+        document.getElementById('streamTableTitle').textContent = `Stream Balance Schedule — P${d.p} (${d.mode})`;
+        document.getElementById('streamTbody').innerHTML = m.streams.map(s => {
+          const isSel = state.selectedItem && state.selectedItem.kind === 'stream' && state.selectedItem.id === s.id;
+          return `<tr data-skind="stream" data-sid="${s.id}" class="${isSel ? 'bg-blue-50 font-semibold' : 'hover:bg-slate-50'} cursor-pointer">
+            <td class="py-1.5 px-2.5 font-sans font-bold text-slate-900">${UI.escapeHtml(s.name)}</td>
+            <td class="py-1.5 px-2 font-sans text-slate-600">${UI.escapeHtml(s.from)} &rarr; ${UI.escapeHtml(s.to)}</td>
+            <td class="py-1.5 px-2 text-right font-semibold">${fmtMass(s.massKgs)}</td>
+            <td class="py-1.5 px-2 text-right">${typeof s.tempC === 'number' ? s.tempC.toFixed(1) : '—'}</td>
+            <td class="py-1.5 px-2 text-right">${typeof s.pressBar === 'number' ? s.pressBar.toFixed(1) : '—'}</td>
+            <td class="py-1.5 px-2 text-right">${typeof s.hKjKg === 'number' ? s.hKjKg.toFixed(1) : '—'}</td>
+            <td class="py-1.5 px-2 text-right">${typeof s.dutyMW === 'number' ? s.dutyMW.toFixed(1) : '—'}</td>
+            <td class="py-1.5 px-2 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${s.active ? 'ACTIVE' : 'IDLE'}</span></td>
+          </tr>`;
+        }).join('');
+
+        document.querySelectorAll('#nodeBalTbody tr, #streamTbody tr').forEach(tr => {
+          tr.addEventListener('click', () => {
+            state.selectedItem = tr.dataset.nid ? { kind: 'node', id: tr.dataset.nid } : { kind: 'stream', id: tr.dataset.sid };
+            renderAll();
+          });
+        });
+      }
+
+      function exportSVG() {
+        const d = PHASES[state.activeP] || PHASES[10];
+        const res = HMB.buildHMBDiagramSVG(d, state, { exportMode: true });
+        UI.downloadFile(`<?xml version="1.0" encoding="UTF-8"?>\n${res.svg}`, `Allam_HMB_P${d.p}.svg`, 'image/svg+xml;charset=utf-8');
+      }
+
+      function exportPNG() {
+        const d = PHASES[state.activeP] || PHASES[10];
+        const res = HMB.buildHMBDiagramSVG(d, state, { exportMode: true });
+        const blob = new Blob([res.svg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const cv = document.createElement('canvas');
+          cv.width = res.width * 2; cv.height = res.height * 2;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cv.width, cv.height);
+          ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          URL.revokeObjectURL(url);
+          const a = document.createElement('a'); a.download = `Allam_HMB_P${d.p}.png`; a.href = cv.toDataURL('image/png', 1.0);
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          UI.showToast(`Exported Allam_HMB_P${d.p}.png`);
+        };
+        img.src = url;
+      }
+
+      function exportHmbCsv() {
+        const d = PHASES[state.activeP] || PHASES[10];
+        const m = HMB.computeHMBModel(d);
+        const rows = [
+          'Stream,From,To,Mass_kgs,Temp_C,Press_bar,Duty_MW,Active',
+          ...m.streams.map(s => [`"${s.name}"`, `"${s.from}"`, `"${s.to}"`, s.massKgs ?? '', s.tempC ?? '', s.pressBar ?? '', s.dutyMW ?? '', s.active].join(','))
+        ].join('\n');
+        UI.downloadFile('\uFEFF' + rows, `Allam_HMB_Streams_P${d.p}.csv`, 'text/csv;charset=utf-8;');
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.scale-btn').forEach(b => b.addEventListener('click', () => {
+          state.scaleMode = b.dataset.scale;
+          UI.syncPillGroup('.scale-btn', 'scale', state.scaleMode, 'scale-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer', 'scale-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer');
+          renderAll();
+        }));
+        document.querySelectorAll('.unit-btn').forEach(b => b.addEventListener('click', () => {
+          state.flowUnit = b.dataset.unit;
+          UI.syncPillGroup('.unit-btn', 'unit', state.flowUnit, 'unit-btn px-2 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer', 'unit-btn px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer');
+          renderAll();
+        }));
+        document.getElementById('chkStreamTags').addEventListener('change', e => { state.vis.streamTags = e.target.checked; renderAll(); });
+        document.getElementById('chkHeatInt').addEventListener('change', e => { state.vis.heatInt = e.target.checked; renderAll(); });
+        document.getElementById('chkClosureBar').addEventListener('change', e => { state.vis.closureBar = e.target.checked; renderAll(); });
+        document.getElementById('btnPrevP').addEventListener('click', () => setPhase((state.activeP + 10) % 11, true));
+        document.getElementById('btnNextP').addEventListener('click', () => setPhase((state.activeP + 1) % 11, true));
+        document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+        document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
+        document.getElementById('btnExportCsv').addEventListener('click', exportHmbCsv);
+        document.getElementById('btnPrint').addEventListener('click', () => window.print());
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        UI.mountWhatIfBar(document.getElementById('whatIfHost'), {
+          onChange: (_, nextSuite) => {
+            if (nextSuite && nextSuite.phases) { PHASES = nextSuite.phases; renderAll(); }
+          }
+        });
+        bindEvents();
+        renderAll();
+
+        UI.initSync({
+          onDataUpdate: sd => { if (sd && sd.phases) { PHASES = sd.phases; renderAll(); } },
+          onPhaseSync: p => { if (p !== null) setPhase(p, false); },
+          onThemeSync: t => { if (HMB.THEMES[t]) { state.theme = t; renderAll(); } },
+          onSimSync: () => { const latest = UI.getSuiteData(); if (latest && latest.phases) { PHASES = latest.phases; renderAll(); } }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

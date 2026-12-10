@@ -103,6 +103,9 @@
       </div>
     </section>
 
+    <!-- What-If Simulation Strip -->
+    <div id="whatIfHost"></div>
+
     <!-- ==================== PRIMARY WORKBENCH CARD ==================== -->
     <section id="primaryCard" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
 
@@ -183,7 +186,6 @@
           <div class="relative shrink-0" data-showhide-host="C2A"></div>
         </div>
 
-        <!-- Quick Multi-Series Viva Cross-Plot Presets -->
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] viva-hide no-print">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Quick Plots:</span>
@@ -332,13 +334,13 @@
       };
 
       const DEFAULT_TAKEAWAYS = {
-        tab1: 'Integrating the ASU between P9 (ASU Decoupled) and P10 (Reference Point) raises combustor diluent CO₂ temperature by +40.5 °C (679.5 → 720.0 °C), cutting heat input by −44.1 MW (−5.4% fuel) while lifting gross electrical output +10.0% (+52.9 MW, 530.4 → 583.2 MW) and efficiency +10.6 pts (65.3% → 76.0%).',
-        tab2: 'Multi-series cross-plotting lets you overlay up to 3 cycle variables simultaneously across P0–P10 without regression clutter—e.g. tracking Pin and Diffuser Pexh together against firing temperature Tin to visualize front-stage choking alongside the P6→P10 backpressure step-down.'
+        tab1: 'Comparing selected phases quantifies shifts in gross output, efficiency, diluent/exhaust temperatures, and loop bleed across startup and ASU integration.',
+        tab2: 'Multi-series cross-plotting lets you overlay up to 3 cycle variables simultaneously across P0–P10 without regression clutter.'
       };
 
       const DEFAULT_CALLOUTS = [
         { id: 'cC2A-1', chartKey: 'C2A', phaseP: 10, title: 'P10 · Reference Point', detail: '300.0 bar @ 1,149.5 °C (Diffuser 31.2 bar)', accent: '#0284c7', x: 0.56, y: 0.14 },
-        { id: 'cC2A-2', chartKey: 'C2A', phaseP: 6,  title: 'P6 · Ramp Peak (68.7%)', detail: '277.1 bar @ 1,022.4 °C · Pexh step-down', accent: '#059669', x: 0.16, y: 0.24 }
+        { id: 'cC2A-2', chartKey: 'C2A', phaseP: 6,  title: 'P6 · Ramp Peak', detail: '277.1 bar @ 1,022.4 °C · Pexh step-down', accent: '#059669', x: 0.16, y: 0.24 }
       ];
 
       const state = {
@@ -364,9 +366,6 @@
         renderScrubber(); syncActivePhaseUI();
       }
 
-      // =========================================================================
-      // CHART CONFIG BUILDERS (C1A, C1B, C2A MULTI-SERIES)
-      // =========================================================================
       function computeImpactRows() {
         const dA = DATA[state.phaseA], dB = DATA[state.phaseB], dRef = DATA[10], cv = state.vis.C1A, rows = [];
         IMPACT_METRICS.forEach(m => {
@@ -394,7 +393,7 @@
             indexAxis: 'y', responsive: !isExport, maintainAspectRatio: false, animation: isExport ? false : undefined, devicePixelRatio: isExport ? 1 : undefined,
             plugins: {
               legend: { display: false },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => rows[it[0].dataIndex].label, label: it => { const r = rows[it.dataIndex], fmt = v => (r.dec > 0 ? v.toFixed(r.dec) : Number(v).toLocaleString()); return [` P${state.phaseA}: ${fmt(r.vA)} → P${state.phaseB}: ${fmt(r.vB)}`, ` Delta: ${r.absLabel} (${r.pctStr})`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => rows[it[0].dataIndex].label, label: it => { const r = rows[it[0].dataIndex], fmt = v => (r.dec > 0 ? v.toFixed(r.dec) : Number(v).toLocaleString()); return [` P${state.phaseA}: ${fmt(r.vA)} → P${state.phaseB}: ${fmt(r.vB)}`, ` Delta: ${r.absLabel} (${r.pctStr})`]; } } },
               divergingLabels: { enabled: true, rows, labelMode: state.labelMode, labelFn: r => (state.vis.C1A.elements.absTag ? `${r.pctStr} (${r.absLabel})` : r.pctStr), scaleFactor: sf, theme: th }
             },
             scales: {
@@ -409,7 +408,7 @@
         const th = getTheme(), fb = th.fontBump, cv = state.vis.C1B;
         const defs = [
           { key: 'p1',  p: 1,  label: 'P1 (FSNL)',             col: th.p1,      bg: 'rgba(79, 70, 229, 0.10)', dash: [3 * sf, 3 * sf] },
-          { key: 'p6',  p: 6,  label: `P6 (${DATA[6].eff.toFixed(1)}% Peak)`, col: th.emerald, bg: 'rgba(5, 150, 105, 0.12)', dash: undefined },
+          { key: 'p6',  p: 6,  label: `P6 (${DATA[6].eff !== null ? DATA[6].eff.toFixed(1) + '%' : 'N/A'})`, col: th.emerald, bg: 'rgba(5, 150, 105, 0.12)', dash: undefined },
           { key: 'p9',  p: 9,  label: 'P9 (ASU Decoupled)',    col: th.p9,      bg: 'rgba(217, 119, 6, 0.14)', dash: [6 * sf, 3 * sf] },
           { key: 'p10', p: 10, label: 'P10 (Reference Point)', col: th.p10,     bg: 'rgba(2, 132, 199, 0.18)', dash: undefined }
         ];
@@ -429,7 +428,6 @@
         };
       }
 
-      // C2A: Multi-Series XY Sandbox (Y1 Left, Y2 Right, Y3 Left — NO OLS regression)
       function buildC2AConfig(sf = 1, isExport = false) {
         const th = getTheme(), fb = th.fontBump, cv = state.vis.C2A, xM = VAR_MAP[state.sandboxX];
         const specs = [
@@ -508,9 +506,6 @@
         }
       }
 
-      // =========================================================================
-      // TAB 1 KPIs, MASTER TABLE & LATEX GENERATOR
-      // =========================================================================
       function renderTab1KPIs() {
         const dA = DATA[state.phaseA], dB = DATA[state.phaseB];
         document.getElementById('titleC1A').textContent = `C1A · Phase Impact: ${UI.phaseShortTag(state.phaseA)} → ${UI.phaseShortTag(state.phaseB)}`;
@@ -577,9 +572,6 @@
         return ['% Requires \\usepackage{booktabs}', '\\begin{table*}[htbp]', '  \\centering', '  \\caption{Allam cycle Rev3 startup trajectory (P0--P10) including Stage 6 exit and diffuser exit states.}', '  \\label{tab:sco2_startup_master}', '  \\footnotesize', `  \\begin{tabular}{${spec}}`, '    \\toprule', `    ${cols.map(c => c.texHead).join(' & ')} \\\\`, '    \\midrule', ...DATA.map(d => `    ${cols.map(c => esc(c.fmt(d))).join(' & ')} \\\\${d.p === 9 ? '\n    \\addlinespace[2pt]' : ''}`), '    \\bottomrule', '  \\end{tabular}', '\\end{table*}'].join('\n');
       }
 
-      // =========================================================================
-      // UI SYNC & EVENT BINDINGS
-      // =========================================================================
       function renderScrubber() { UI.renderPhaseScrubber(document.getElementById('phaseScrubber'), { phases: DATA, pinnedP: state.pinnedP, onTogglePin: togglePinPhase, clearBtnEl: document.getElementById('btnClearPin') }); }
       function renderAllShowHide() {
         Object.keys(SHOW_HIDE_SCHEMA).forEach(ck => UI.renderShowHideMenu(ck, {
@@ -605,7 +597,7 @@
           { k: 'Pin / Diff. P',  v: `${d.pin.toFixed(1)} / ${d.pexh.toFixed(1)} bar`, sub: `S6 Exit: ${d.s6OutP.toFixed(1)} bar`, accent: 'text-blue-900' },
           { k: 'PR / PRc',       v: `${d.PR_turb.toFixed(2)} / ${d.PR_comp.toFixed(2)}`, sub: `Pin/Pref: ${d.pinRefRatio.toFixed(3)}`, accent: 'text-indigo-700' },
           { k: 'Comp / Pump',    v: `${d.compMW.toFixed(1)} / ${d.pumpMW.toFixed(1)} MW`, sub: `Qrej: ${d.compQRejTotalMW.toFixed(1)} MW`, accent: 'text-teal-700' },
-          { k: 'Wexp / BWR',     v: `${d.wExpMW.toFixed(1)} MW`, sub: d.bwrPct ? `BWR: ${d.bwrPct.toFixed(1)}%` : 'BWR: —', accent: 'text-rose-700' },
+          { k: 'Wexp / BWR',     v: `${d.wExpMW.toFixed(1)} MW`, sub: d.bwrPct !== null ? `BWR: ${d.bwrPct.toFixed(1)}%` : 'BWR: —', accent: 'text-rose-700' },
           { k: 'Loop Bleed',     v: `${d.extraction.toFixed(2)} kg/s`, sub: `Coolant: ${d.coolFlow.toFixed(1)} kg/s`, accent: 'text-slate-800' }
         ];
         document.getElementById('telemetryGrid').innerHTML = tiles.map(t => `<div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5"><div class="text-[10px] font-sans font-semibold uppercase tracking-wide text-slate-500">${t.k}</div><div class="text-xs sm:text-[13px] font-bold ${t.accent} mt-0.5 truncate">${t.v}</div><div class="text-[10px] font-sans text-slate-500 truncate">${t.sub}</div></div>`).join('');
@@ -682,6 +674,15 @@
         requestAnimationFrame(() => { Object.values(charts).forEach(ch => { if (ch) ch.resize(); }); if (state.activeTab === 'tab2') setTimeout(renderActiveCallouts, 90); });
       }
 
+      function refreshFromSuite(sd) {
+        if (!sd || !sd.phases) return;
+        DATA = sd.phases;
+        renderScrubber();
+        updateTelemetry();
+        renderMasterTable();
+        if (state.activeTab !== 'tab3') rebuildCharts();
+      }
+
       function bindEvents() {
         document.addEventListener('click', () => { if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHide(); } });
         document.getElementById('canvas-C2A').addEventListener('mouseleave', () => onHoverP(null));
@@ -740,7 +741,7 @@
         document.getElementById('addCalloutForm').addEventListener('submit', e => {
           e.preventDefault();
           const p = Number(document.getElementById('newCalloutTarget').value), d = DATA[p], xM = VAR_MAP[state.sandboxX], yM = VAR_MAP[state.sandboxY1];
-          state.callouts.push({ id: `c${state.nextCalloutId++}`, chartKey: 'C2A', phaseP: p, title: document.getElementById('newCalloutTitle').value.trim() || UI.phaseShortTag(p), detail: document.getElementById('newCalloutDetail').value.trim() || `${xM.short} ${d[xM.key]?.toFixed(1) ?? '—'} · ${yM.short} ${d[yM.key]?.toFixed(1) ?? '—'}`, accent: '#0284c7', x: 0.34, y: 0.22 });
+          state.callouts.push({ id: `c${state.nextCalloutId++}`, chartKey: 'C2A', phaseP: p, title: document.getElementById('newCalloutTitle').value.trim() || UI.phaseShortTag(p), detail: document.getElementById('newCalloutDetail').value.trim() || `${xM.short} ${d[xM.key] !== null ? d[xM.key].toFixed(1) : '—'} · ${yM.short} ${d[yM.key] !== null ? d[yM.key].toFixed(1) : '—'}`, accent: '#0284c7', x: 0.34, y: 0.22 });
           state.showCallouts = true; document.getElementById('toggleCallouts').checked = true; state.vis.C2A.elements.callouts = true; renderAllShowHide();
           document.getElementById('newCalloutTitle').value = ''; document.getElementById('newCalloutDetail').value = ''; document.getElementById('addCalloutForm').classList.add('hidden');
           if (state.activeTab !== 'tab2') setActiveTab('tab2'); else renderActiveCallouts();
@@ -779,14 +780,15 @@
           calloutCharts: [{ value: 'C2A', label: 'C2A · Multi-Y XY Sandbox' }],
           csvButtonLabel: 'Download Full Master Dataset (CSV)'
         });
+        UI.mountWhatIfBar(document.getElementById('whatIfHost'), {
+          onChange: (_, nextSuite) => refreshFromSuite(nextSuite)
+        });
         populateDropdowns(); renderAllShowHide(); renderScrubber(); updateTelemetry(); syncTakeaway();
         applyTab1Layout(); renderMasterTable(); rebuildCharts(); bindEvents();
 
         UI.initSync({
-          onDataUpdate: sd => {
-            if (!sd || !sd.phases) return;
-            DATA = sd.phases; renderScrubber(); updateTelemetry(); renderMasterTable(); rebuildCharts();
-          },
+          onDataUpdate: sd => refreshFromSuite(sd),
+          onSimSync: () => refreshFromSuite(UI.getSuiteData()),
           onPhaseSync: p => { state.pinnedP = p; renderScrubber(); syncActivePhaseUI(); },
           onThemeSync: t => setTheme(t)
         });

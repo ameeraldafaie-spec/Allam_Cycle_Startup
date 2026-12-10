@@ -109,6 +109,9 @@
       </div>
     </section>
 
+    <!-- What-If Simulation Strip -->
+    <div id="whatIfHost"></div>
+
     <!-- ==================== PRIMARY CHART CARD ==================== -->
     <section id="primaryCard" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
 
@@ -310,24 +313,24 @@
       function buildDefaultTakeaways() {
         const p6 = DATA[6], p9 = DATA[9], p10 = DATA[10];
         return {
-          tab1: `Shifting from P9 (ASU Decoupled) to P10 (Reference Point) lifts gross electrical output by +${(p10.grossMW - p9.grossMW).toFixed(1)} MW (+${(((p10.grossMW - p9.grossMW) / p9.grossMW) * 100).toFixed(1)}%, ${p9.grossMW.toFixed(1)} → ${p10.grossMW.toFixed(1)} MW) and boosts efficiency +${(p10.eff - p9.eff).toFixed(1)} pts (${p9.eff.toFixed(1)}% → ${p10.eff.toFixed(1)}%) on −5.4% less fuel (−${(p9.qInMW - p10.qInMW).toFixed(1)} MW Qin). During the ramp, efficiency peaks at P6 (${p6.eff.toFixed(1)}%) and the Willans line climbs linearly across P1–P5 (${WILLANS.slope.toFixed(1)} MW/(kg/s), R² = ${WILLANS.r2.toFixed(3)}).`,
-          tab2: `At P0 (zero-fuel motoring, η_is = 0), preheating holds the loop near ${DATA[0].tin.toFixed(1)} °C before firing resumes at P1 (${DATA[1].tin.toFixed(1)} °C). Reaching the 1,150 °C TIT ceiling at P9, ASU heat integration at P10 lifts diluent CO₂ temperature by +${(p10.tDil - p9.tDil).toFixed(1)} °C (${p9.tDil.toFixed(1)} → ${p10.tDil.toFixed(1)} °C), while deeper expansion cools diffuser exhaust by −${(p9.texh - p10.texh).toFixed(1)} °C (${p9.texh.toFixed(1)} → ${p10.texh.toFixed(1)} °C; S6 exit ${p9.s6OutT.toFixed(1)} → ${p10.s6OutT.toFixed(1)} °C).`,
-          tab3: `Under the 100% CO₂ lumped mass-balance basis, Loop Mass Bleed (Exh − HP CO₂) stays zero across P0–P8 while Fuel + O₂ (O₂/Fuel = 4.00) charges loop inventory up to ${DATA[8].reactantTotal.toFixed(2)} kg/s. At Base Load, loop bleed closes the mass balance on top of the reactant stack: ${p9.extraction.toFixed(2)} vs. ${p9.reactantTotal.toFixed(2)} kg/s at P9 and ${p10.extraction.toFixed(2)} vs. ${p10.reactantTotal.toFixed(2)} kg/s at P10.`
+          tab1: `Shifting from P9 (ASU Decoupled) to P10 (Reference Point) lifts gross electrical output by +${(p10.grossMW - p9.grossMW).toFixed(1)} MW (${p9.grossMW.toFixed(1)} → ${p10.grossMW.toFixed(1)} MW) and boosts efficiency to ${p10.eff !== null ? p10.eff.toFixed(1) + '%' : 'N/A'}. During the ramp, efficiency peaks at P6 (${p6.eff !== null ? p6.eff.toFixed(1) + '%' : 'N/A'}) and the Willans line climbs across P1–P5 (${WILLANS ? WILLANS.slope.toFixed(1) : '—'} MW/(kg/s)).`,
+          tab2: `At P0 (zero-fuel motoring, η_is = 0), preheating holds the loop near ${DATA[0].tin.toFixed(1)} °C before firing resumes at P1 (${DATA[1].tin.toFixed(1)} °C). ASU heat integration at P10 shifts diluent CO₂ temperature to ${p10.tDil.toFixed(1)} °C while diffuser exhaust settles at ${p10.texh.toFixed(1)} °C.`,
+          tab3: `Under the 100% CO₂ lumped mass-balance basis, Loop Mass Bleed (Exh − HP CO₂) stays zero across P0–P8 while Fuel + O₂ charges loop inventory up to ${DATA[8].reactantTotal.toFixed(2)} kg/s. At Base Load, loop bleed closes the mass balance: ${p9.extraction.toFixed(2)} vs. ${p9.reactantTotal.toFixed(2)} kg/s at P9 and ${p10.extraction.toFixed(2)} vs. ${p10.reactantTotal.toFixed(2)} kg/s at P10.`
         };
       }
 
       function buildDefaultCallouts() {
         const p6 = DATA[6], p9 = DATA[9], p10 = DATA[10];
         return [
-          { id: 'cF2A-1', chartKey: 'F2A', seriesKey: 'eff',  phaseP: 6,  yAxisId: 'y1', title: `P6 · ${p6.eff.toFixed(1)}% Ramp Peak`, detail: `${p6.grossMW.toFixed(1)} MW @ 75% fuel`, accent: '#059669', x: 0.25, y: 0.16 },
-          { id: 'cF2A-2', chartKey: 'F2A', seriesKey: 'eff',  phaseP: 10, yAxisId: 'y1', title: 'P10 · Reference Point', detail: `+${(p10.grossMW - p9.grossMW).toFixed(1)} MW · +${(p10.eff - p9.eff).toFixed(1)} pts vs. P9`, accent: '#0284c7', x: 0.58, y: 0.14 },
-          { id: 'cF2B-1', chartKey: 'F2B', seriesKey: 'fit',  phaseP: 3,  anchorType: 'phase', title: 'P1–P5 Linear Climb', detail: `${WILLANS.slope.toFixed(1)} MW/(kg/s) · R² = ${WILLANS.r2.toFixed(3)}`, accent: '#1d4ed8', x: 0.44, y: 0.72 },
-          { id: 'cF2B-2', chartKey: 'F2B', seriesKey: 'traj', anchorType: 'xy', axVal: (p9.fuel + p10.fuel) / 2, ayVal: (p9.grossMW + p10.grossMW) / 2, title: 'P9 → P10 ASU Integration', detail: `+${(p10.grossMW - p9.grossMW).toFixed(1)} MW on −${(p9.fuel - p10.fuel).toFixed(2)} kg/s fuel`, accent: '#0284c7', x: 0.12, y: 0.14 },
-          { id: 'cF3A-1', chartKey: 'F3A', seriesKey: 'tin',  phaseP: 9,  series: 'tin',  title: '1,150 °C TIT Ceiling', detail: `P9→P10: Texh −${(p9.texh - p10.texh).toFixed(1)} °C, ΔT ${p10.deltaT.toFixed(1)} °C`, accent: '#dc2626', x: 0.48, y: 0.14 },
-          { id: 'cF3A-2', chartKey: 'F3A', seriesKey: 'tdil', phaseP: 10, series: 'tdil', title: `ASU Diluent Lift (+${(p10.tDil - p9.tDil).toFixed(1)} °C)`, detail: `Tdil ${p9.tDil.toFixed(1)} → ${p10.tDil.toFixed(1)} °C (−${(p9.qInMW - p10.qInMW).toFixed(1)} MW)`, accent: '#0f766e', x: 0.48, y: 0.72 },
+          { id: 'cF2A-1', chartKey: 'F2A', seriesKey: 'eff',  phaseP: 6,  yAxisId: 'y1', title: `P6 · ${p6.eff !== null ? p6.eff.toFixed(1) + '%' : 'N/A'} Ramp Peak`, detail: `${p6.grossMW.toFixed(1)} MW @ 75% fuel`, accent: '#059669', x: 0.25, y: 0.16 },
+          { id: 'cF2A-2', chartKey: 'F2A', seriesKey: 'eff',  phaseP: 10, yAxisId: 'y1', title: 'P10 · Reference Point', detail: `+${(p10.grossMW - p9.grossMW).toFixed(1)} MW vs. P9`, accent: '#0284c7', x: 0.58, y: 0.14 },
+          { id: 'cF2B-1', chartKey: 'F2B', seriesKey: 'fit',  phaseP: 3,  anchorType: 'phase', title: 'P1–P5 Linear Climb', detail: WILLANS ? `${WILLANS.slope.toFixed(1)} MW/(kg/s) · R²=${WILLANS.r2.toFixed(3)}` : 'OLS Fit', accent: '#1d4ed8', x: 0.44, y: 0.72 },
+          { id: 'cF2B-2', chartKey: 'F2B', seriesKey: 'traj', anchorType: 'xy', axVal: (p9.fuel + p10.fuel) / 2, ayVal: (p9.grossMW + p10.grossMW) / 2, title: 'P9 → P10 ASU Integration', detail: `+${(p10.grossMW - p9.grossMW).toFixed(1)} MW gross shift`, accent: '#0284c7', x: 0.12, y: 0.14 },
+          { id: 'cF3A-1', chartKey: 'F3A', seriesKey: 'tin',  phaseP: 9,  series: 'tin',  title: '1,150 °C TIT Target', detail: `P10 Texh ${p10.texh.toFixed(1)} °C, ΔT ${p10.deltaT.toFixed(1)} °C`, accent: '#dc2626', x: 0.48, y: 0.14 },
+          { id: 'cF3A-2', chartKey: 'F3A', seriesKey: 'tdil', phaseP: 10, series: 'tdil', title: `Diluent Tdil ${p10.tDil.toFixed(1)} °C`, detail: `vs. P9 ${p9.tDil.toFixed(1)} °C`, accent: '#0f766e', x: 0.48, y: 0.72 },
           { id: 'cF1B-1', chartKey: 'F1B', seriesKey: 'exh',  phaseP: 9,  series: 'midFlow', title: 'Base-Load Bleed Split', detail: `P9: ${p9.extraction.toFixed(2)} · P10: ${p10.extraction.toFixed(2)} kg/s`, accent: '#0284c7', x: 0.48, y: 0.56 },
-          { id: 'cF1A-1', chartKey: 'F1A', seriesKey: 'ext',  phaseP: 9,  series: 'ext',  title: 'P9 · Exact Closure', detail: `${p9.extraction.toFixed(2)} vs. ${p9.reactantTotal.toFixed(2)} kg/s`, accent: '#d97706', x: 0.34, y: 0.14 },
-          { id: 'cF1A-2', chartKey: 'F1A', seriesKey: 'ext',  phaseP: 10, series: 'ext',  title: 'P10 · Reference Closure', detail: `${p10.extraction.toFixed(2)} vs. ${p10.reactantTotal.toFixed(2)} kg/s`, accent: '#be123c', x: 0.62, y: 0.14 }
+          { id: 'cF1A-1', chartKey: 'F1A', seriesKey: 'ext',  phaseP: 9,  series: 'ext',  title: 'P9 · Closure', detail: `${p9.extraction.toFixed(2)} vs. ${p9.reactantTotal.toFixed(2)} kg/s`, accent: '#d97706', x: 0.34, y: 0.14 },
+          { id: 'cF1A-2', chartKey: 'F1A', seriesKey: 'ext',  phaseP: 10, series: 'ext',  title: 'P10 · Closure', detail: `${p10.extraction.toFixed(2)} vs. ${p10.reactantTotal.toFixed(2)} kg/s`, accent: '#be123c', x: 0.62, y: 0.14 }
         ];
       }
 
@@ -363,9 +366,6 @@
         syncActivePhaseUI();
       }
 
-      // =========================================================================
-      // CHART CONFIG BUILDERS
-      // =========================================================================
       function buildF2AConfig(sf = 1, isExport = false) {
         const vis = getVisibleData(), th = getTheme(), fb = th.fontBump, cv = state.vis.F2A;
         const dashSeg = { borderDash: c => (vis[c.p1DataIndex] && vis[c.p1DataIndex].p === 10 ? [6 * sf, 4 * sf] : undefined) };
@@ -445,7 +445,7 @@
             onClick: isExport ? undefined : (e, els) => { if (els && els.length && datasets[els[0].datasetIndex]._isTrajectory) togglePinPhase(vis[els[0].index].p); },
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return [` Fuel: ${d.fuel.toFixed(3)} kg/s (Qin ${d.qInMW.toFixed(1)} MW)`, ` Gross Output: ${d.grossMW.toFixed(1)} MW`, ` Efficiency: ${d.eff === null ? 'N/A' : d.eff.toFixed(1) + '%'} · Tdil ${d.tDil.toFixed(1)} °C`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it[0].dataIndex]; return [` Fuel: ${d.fuel.toFixed(3)} kg/s (Qin ${d.qInMW.toFixed(1)} MW)`, ` Gross Output: ${d.grossMW.toFixed(1)} MW`, ` Efficiency: ${d.eff === null ? 'N/A' : d.eff.toFixed(1) + '%'} · Tdil ${d.tDil.toFixed(1)} °C`]; } } },
               scatterDecor: { enabled: true, labelMode: state.labelMode, showArrows: cv.elements.arrows, allArrows: false, activeP: getActiveP(), scaleFactor: sf, theme: th, isExport }
             },
             scales: {
@@ -537,7 +537,7 @@
             interaction: { mode: 'index', intersect: false }, ...inter,
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return ` ${it.dataset.label}: ${(it.dataset._seriesKey === 'exh' ? d.exhFlow : d.hpFlow).toFixed(1)} kg/s`; }, afterBody: it => { const d = vis[it[0].dataIndex]; return `\nLoop Mass Bleed: ${d.extraction.toFixed(2)} kg/s · Fuel+O₂: ${d.reactantTotal.toFixed(2)} kg/s\nTurbine Coolant: ${d.coolFlow.toFixed(2)} kg/s`; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it[0].dataIndex]; return ` ${it.dataset.label}: ${(it.dataset._seriesKey === 'exh' ? d.exhFlow : d.hpFlow).toFixed(1)} kg/s`; }, afterBody: it => { const d = vis[it[0].dataIndex]; return `\nLoop Mass Bleed: ${d.extraction.toFixed(2)} kg/s · Fuel+O₂: ${d.reactantTotal.toFixed(2)} kg/s\nTurbine Coolant: ${d.coolFlow.toFixed(2)} kg/s`; } } },
               phaseDecor: { enabled: true, showRegimeShading: state.showRegimeShading, showTopStrip: showStrip, showDivider: showStrip, visibleData: vis, activeP: getActiveP(), pinnedP: state.pinnedP, scaleFactor: sf, theme: th, isExport, flowSplit: cv.series.splitFill && cv.series.exh && cv.series.hp, isZoom, brokenAxis: !isZoom },
               smartLabels: { enabled: true, labelMode: state.labelMode, visibleData: vis, scaleFactor: sf, theme: th }
             },
@@ -646,9 +646,6 @@
         requestAnimationFrame(renderActiveCallouts);
       }
 
-      // =========================================================================
-      // UI UPDATES & EXPORTS
-      // =========================================================================
       function renderDynamicHeadersAndCards() {
         const p8 = DATA[8], p9 = DATA[9], p10 = DATA[10];
         document.getElementById('willansFitTag').textContent = WILLANS ? `P1–P5 Slope: ${WILLANS.slope.toFixed(1)} MW/(kg/s) · R² = ${WILLANS.r2.toFixed(3)}` : '';
@@ -713,10 +710,10 @@
       function getExportPlan() {
         if (state.activeTab === 'tab1') {
           if (state.tab1Layout === 'f2a') return { keys: ['F2A'], mode: 'single', tag: 'F2A_Output_Efficiency', title: 'F2A. Gross Electrical Output & Turbine Efficiency (P0–P10)', sub: 'Rev3 CoolProp cached values; P0 motoring (η_is=0) through P10 Reference Point.' };
-          if (state.tab1Layout === 'f2b') return { keys: ['F2B'], mode: 'single', tag: 'F2B_Willans_Line', title: 'F2B. Willans Line (Gross Electrical Output vs. Fuel Mass Flow)', sub: `Linear P1–P5 ramp (${WILLANS.slope.toFixed(1)} MW/(kg/s), R²=${WILLANS.r2.toFixed(3)}) + P9→P10 ASU integration jump.` };
+          if (state.tab1Layout === 'f2b') return { keys: ['F2B'], mode: 'single', tag: 'F2B_Willans_Line', title: 'F2B. Willans Line (Gross Electrical Output vs. Fuel Mass Flow)', sub: `Linear P1–P5 ramp (${WILLANS ? WILLANS.slope.toFixed(1) : '—'} MW/(kg/s)) + P9→P10 ASU integration jump.` };
           return { keys: ['F2A', 'F2B'], mode: 'side', splitFrac: 0.56, tag: 'F2_Output_Efficiency_Willans', title: 'F2. Gross Electrical Output, Efficiency & Willans Line', sub: 'Connecting fuel firing rate directly to output, efficiency, and ASU integration gains.' };
         }
-        if (state.activeTab === 'tab2') return { keys: ['F3A'], mode: 'single', tag: 'F3_Firing_Diluent_Temperatures', title: 'F3. Turbine Inlet, Diffuser Exit, S6 Exit & Diluent Temperatures (°C)', sub: '1,150 °C TIT ceiling reached at P9; ASU integration raises Tdil +40.5 °C at P10.' };
+        if (state.activeTab === 'tab2') return { keys: ['F3A'], mode: 'single', tag: 'F3_Firing_Diluent_Temperatures', title: 'F3. Turbine Inlet, Diffuser Exit, S6 Exit & Diluent Temperatures (°C)', sub: '1,150 °C TIT ceiling reached at P9; ASU integration shifts Tdil at P10.' };
         if (state.tab3Layout === 'f1a') return { keys: ['F1A'], mode: 'single', tag: 'F1A_Reactants_Loop_Bleed', title: 'F1A. Reactants (Fuel + O₂) & Loop Mass Bleed (Exh − HP CO₂)', sub: '100% CO₂ lumped mass-balance closure at Base Load (P9–P10).' };
         if (state.tab3Layout === 'f1b') return { keys: ['F1B'], mode: 'single', tag: 'F1B_Main_Loop_Flows', title: 'F1B. Main Loop Flows (Turbine Exhaust vs. HP CO₂ Recycle)', sub: 'Identical across P0–P8 before opening the base-load bleed split at P9–P10.' };
         return { keys: ['F1B', 'F1A'], mode: 'stack', tag: 'F1_Reactants_Loop_Bleed_Full', title: 'F1. Main Loop Flows, Reactants & Loop Mass Bleed', sub: '100% CO₂ lumped mass-balance closure across P0–P10.' };
@@ -735,7 +732,7 @@
         wB.className = l === 'split' ? 'lg:col-span-5 flex flex-col' : (l === 'f2a' ? 'hidden' : 'flex flex-col');
         const cls = l === 'split' ? 'stage-split relative w-full h-[430px] sm:h-[470px]' : 'stage-single relative w-full h-[460px] sm:h-[520px]';
         document.getElementById('stage-F2A').className = cls; document.getElementById('stage-F2B').className = cls;
-        UI.syncPillGroup('.t1layout-btn', 't1layout', l, 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
+        UI.syncPillGroup('.t1layout-btn', 't1layout', state.tab1Layout, 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
       }
 
       function applyTab3Layout() {
@@ -753,7 +750,6 @@
         state.activeTab = tab; state.openDropdown = null; renderAllShowHide();
         ['tab1', 'tab2', 'tab3'].forEach(t => document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab));
         UI.syncPillGroup('.tab-btn', 'tab', tab, 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
-        const nc = document.getElementById('newCalloutChart'); if (nc) nc.value = tab === 'tab1' ? 'F2A' : (tab === 'tab2' ? 'F3A' : 'F1A');
         syncTakeaway(); requestAnimationFrame(rebuildCharts);
       }
 
@@ -768,6 +764,19 @@
       function setVivaMode(on) {
         state.vivaMode = on; document.body.classList.toggle('viva-mode', on); if (on) UI.closeDrawer();
         requestAnimationFrame(() => { Object.values(charts).forEach(ch => { if (ch) ch.resize(); }); if (state.activeTab === 'tab3' && charts.F1B && charts.F1A) CH.syncStackedAxisWidth(charts.F1B, charts.F1A, 1); setTimeout(renderActiveCallouts, 90); });
+      }
+
+      function refreshFromSuite(sd) {
+        if (!sd || !sd.phases) return;
+        DATA = sd.phases;
+        WILLANS = computeWillans();
+        state.takeaways = buildDefaultTakeaways();
+        state.callouts = buildDefaultCallouts();
+        renderDynamicHeadersAndCards();
+        renderScrubber();
+        updateTelemetry();
+        syncTakeaway();
+        rebuildCharts();
       }
 
       function bindEvents() {
@@ -851,16 +860,15 @@
             { value: 'F1A', label: 'F1A · Reactants & Loop Mass Bleed' }
           ]
         });
+        UI.mountWhatIfBar(document.getElementById('whatIfHost'), {
+          onChange: (_, nextSuite) => refreshFromSuite(nextSuite)
+        });
         renderDynamicHeadersAndCards(); renderAllShowHide(); renderScrubber(); updateTelemetry(); syncTakeaway();
         applyTab1Layout(); applyTab3Layout(); rebuildCharts(); bindEvents();
 
         UI.initSync({
-          onDataUpdate: sd => {
-            if (!sd || !sd.phases) return;
-            DATA = sd.phases; WILLANS = computeWillans();
-            state.takeaways = buildDefaultTakeaways(); state.callouts = buildDefaultCallouts();
-            renderDynamicHeadersAndCards(); renderScrubber(); updateTelemetry(); syncTakeaway(); rebuildCharts();
-          },
+          onDataUpdate: sd => refreshFromSuite(sd),
+          onSimSync: () => refreshFromSuite(UI.getSuiteData()),
           onPhaseSync: p => { state.pinnedP = p; renderScrubber(); syncActivePhaseUI(); },
           onThemeSync: t => setTheme(t)
         });

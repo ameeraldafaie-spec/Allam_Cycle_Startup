@@ -95,6 +95,9 @@
       </div>
     </section>
 
+    <!-- What-If Simulation Strip -->
+    <div id="whatIfHost"></div>
+
     <!-- 8-Station Stage-Level Telemetry Strip -->
     <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden viva-hide no-print">
       <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -201,7 +204,7 @@
         </div>
       </div>
 
-      <!-- TAB 3 (NEW): S3 · h-s (MOLLIER) & T-s STAGE EXPANSION DIAGRAMS -->
+      <!-- TAB 3: S3 · h-s (MOLLIER) & T-s STAGE EXPANSION DIAGRAMS -->
       <div id="viewTab3" class="hidden p-3 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 viva-hide no-print">
           <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
@@ -313,7 +316,6 @@
         SUITE = sd || window.ALLAM_SUITE;
         FLOW_COEFFS = (SUITE.constants && SUITE.constants.FLOW_COEFFS) || [0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221];
         const rp = SUITE.refProfile || window.ALLAM_SUITE.refProfile;
-        // Place null at index 6 (S6 Exit) and HBD diffuser exit at index 7 (Diffuser Exit)
         REF = { short: rp.short, p: [...rp.p.slice(0, 6), null, rp.p[6]], t: [...rp.t.slice(0, 6), null, rp.t[6]], pr: rp.pr };
 
         PHASES = SUITE.phases.map(d => {
@@ -349,20 +351,20 @@
       };
 
       const DEFAULT_TAKEAWAYS = {
-        tab1: 'Separating Stage 6 Exit from Diffuser Exit reveals the pressure and temperature recovery entering the recuperator (at P10: 27.99 → 31.21 bar and 757.7 → 775.0 °C). Across Stages 1–6, P10 matches the literature temperature profile within ≤0.02% while crossing the 73.8 bar critical point between Stages 4 and 5.',
-        tab2: 'Exact choked flow coefficients (Φ = 0.002617 → 0.011221) keep Stage 1 PR stable across P1–P10 (1.193 → 1.245, −4.2%) while rear Stage 6 absorbs the full off-design backpressure swing—falling from 134.5 MW (PR 1.725) at P10 to 48.8 MW at P6, 0.23 MW at FSNL (P1), and 0.00 MW at P0 (η_is = 0).',
-        tab3: 'On the Mollier (h–s) diagram, zero-fuel motoring (P0, η_is = 0) traces a flat isenthalpic path at h = 666.9 kJ/kg with slight entropy rise, whereas fired regimes (η_is = 0.92) drop steeply in enthalpy—extracting 510 kJ/kg across the 6 stages at P10 (1,811 → 1,301 kJ/kg).'
+        tab1: 'Separating Stage 6 Exit from Diffuser Exit reveals pressure and temperature recovery entering the recuperator across overlaid startup phases.',
+        tab2: 'Exact choked flow coefficients (Φ = 0.002617 → 0.011221) keep front stage PR relatively stable while rear Stage 6 responds strongly to backpressure.',
+        tab3: 'On the Mollier (h–s) diagram, zero-fuel motoring (P0, η_is = 0) stays nearly isenthalpic while fired regimes extract enthalpy across Stages 1–6.'
       };
 
       const DEFAULT_CALLOUTS = [
         { id: 'cS1A-1', chartKey: 'S1A', stationIdx: 4, phaseP: 10, title: 'Supercritical Exit (S4→S5)', detail: 'Crosses 80 bar & 73.8 bar P_crit', accent: '#0284c7', x: 0.42, y: 0.14 },
-        { id: 'cS1A-2', chartKey: 'S1A', stationIdx: 7, phaseP: 10, title: 'Diffuser Recovery (+3.2 bar)', detail: 'S6 Exit 28.0 → Diffuser 31.2 bar', accent: '#7c3aed', x: 0.56, y: 0.42 },
-        { id: 'cS1B-1', chartKey: 'S1B', stationIdx: 2, phaseP: 10, title: 'Exact Ref. Lock (≤ 0.02%)', detail: 'S1–S6 match lit. within 0.14 °C', accent: '#0f172a', x: 0.36, y: 0.14 },
-        { id: 'cS1B-2', chartKey: 'S1B', stationIdx: 7, phaseP: 9,  title: 'P9 vs. P10 Diffuser Exit', detail: '808.7 (P9) vs. 775.0 °C (P10)', accent: '#d97706', x: 0.48, y: 0.46 },
-        { id: 'cS2A-1', chartKey: 'S2A', stationIdx: 5, phaseP: 10, title: 'Rear-Loaded @ P10', detail: 'Stage 6 PR = 1.725 (134.5 MW)', accent: '#0284c7', x: 0.46, y: 0.12 },
-        { id: 'cS2A-2', chartKey: 'S2A', stationIdx: 5, phaseP: 1,  title: 'Stage 6 Unloading (−39%)', detail: '1.725 (P10) → 1.050 (FSNL)', accent: '#e11d48', x: 0.42, y: 0.72 },
-        { id: 'cS2B-1', chartKey: 'S2B', phaseIdx: 10,  stageIdx: 5, title: 'P6→P10 Rear PR Surge', detail: 'Pexh step-down loads Stage 6', accent: '#e11d48', x: 0.14, y: 0.14 },
-        { id: 'cS2B-2', chartKey: 'S2B', phaseIdx: 5,   stageIdx: 0, title: 'Stage 1 Choked Flat', detail: 'PR1 = 1.193→1.245 across P1–P10', accent: '#1e3a8a', x: 0.16, y: 0.72 }
+        { id: 'cS1A-2', chartKey: 'S1A', stationIdx: 7, phaseP: 10, title: 'Diffuser Recovery', detail: 'S6 Exit → Diffuser Exit', accent: '#7c3aed', x: 0.56, y: 0.42 },
+        { id: 'cS1B-1', chartKey: 'S1B', stationIdx: 2, phaseP: 10, title: 'Stage Cascade Profile', detail: 'S1–S6 → S6 Exit → Diffuser', accent: '#0f172a', x: 0.36, y: 0.14 },
+        { id: 'cS1B-2', chartKey: 'S1B', stationIdx: 7, phaseP: 9,  title: 'P9 vs. P10 Exhaust', detail: 'Compare decoupled vs. integrated', accent: '#d97706', x: 0.48, y: 0.46 },
+        { id: 'cS2A-1', chartKey: 'S2A', stationIdx: 5, phaseP: 10, title: 'Rear-Loaded @ P10', detail: 'Stage 6 PR & shaft work', accent: '#0284c7', x: 0.46, y: 0.12 },
+        { id: 'cS2A-2', chartKey: 'S2A', stationIdx: 5, phaseP: 1,  title: 'Stage 6 Unloading', detail: 'FSNL backpressure effect', accent: '#e11d48', x: 0.42, y: 0.72 },
+        { id: 'cS2B-1', chartKey: 'S2B', phaseIdx: 10,  stageIdx: 5, title: 'Rear PR Evolution', detail: 'Backpressure step-down response', accent: '#e11d48', x: 0.14, y: 0.14 },
+        { id: 'cS2B-2', chartKey: 'S2B', phaseIdx: 5,   stageIdx: 0, title: 'Stage 1 Flow Coeff.', detail: 'Φ1 = 0.002617', accent: '#1e3a8a', x: 0.16, y: 0.72 }
       ];
 
       const state = {
@@ -386,9 +388,6 @@
         return true;
       }
 
-      // =========================================================================
-      // CHART CONFIG BUILDERS (S1A, S1B, S2A, S2B, S3A, S3B)
-      // =========================================================================
       function buildCascadeConfig(which, sf = 1, isExport = false) {
         const isP = which === 'S1A', th = getTheme(), fb = th.fontBump, cv = state.vis[which], datasets = [];
         if (cv.series.ref) datasets.push({ _key: 'ref', label: REF.short, data: isP ? REF.p : REF.t, spanGaps: true, borderColor: th.phaseCols.ref, backgroundColor: th.phaseCols.ref, borderWidth: 1.6 * sf, borderDash: [4 * sf, 3 * sf], tension: 0.12, pointStyle: 'crossRot', pointRadius: (th.ptR + 1.5) * sf, pointBorderColor: th.phaseCols.ref, pointBorderWidth: 2 * sf, pointBackgroundColor: '#fff' });
@@ -464,7 +463,7 @@
               interaction: { mode: 'index', intersect: false },
               onClick: isExport ? undefined : (e, els) => { if (els && els.length) setInspectPhase(datasets[els[0].datasetIndex]._phaseP, true); },
               plugins: { legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 9 * sf, color: '#0f172a', font: { size: 9.4 * sf * fb, weight: '500' } } }, tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { label: it => { const ps = PHASES[datasets[it.datasetIndex]._phaseP], w = Number(it.raw); return ` ${ps.short}: ${w.toFixed(2)} MW${ps.wTotal > 1 ? ` (${((w / ps.wTotal) * 100).toFixed(1)}%)` : ''}`; } } }, phaseDecor: { enabled: true, scaleFactor: sf, theme: th, isExport }, smartLabels: { enabled: true, labelMode: state.labelMode, primaryOnlyOnMilestones: true, scaleFactor: sf, theme: th } },
-              scales: { x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10 * sf * fb, weight: '600' }, color: '#0f172a' } }, y: { display: datasets.length > 0, min: -10, max: 155, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Stage Shaft Work (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 25, color: '#0f172a', font: { size: 9.8 * sf * fb } } } }
+              scales: { x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10 * sf * fb, weight: '600' }, color: '#0f172a' } }, y: { display: datasets.length > 0, min: -10, max: 165, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Stage Shaft Work (MW)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 25, color: '#0f172a', font: { size: 9.8 * sf * fb } } } }
             }
           };
         }
@@ -516,7 +515,6 @@
         };
       }
 
-      // NEW S3A (Mollier h-s) & S3B (T-s) Stage Expansion Scatter Diagrams
       function buildThermoDiagram(which, sf = 1, isExport = false) {
         const isHS = which === 'S3A', th = getTheme(), fb = th.fontBump, cv = state.vis[which], datasets = [];
         const stTags = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'Exh'];
@@ -553,7 +551,7 @@
             },
             scales: {
               x: { type: 'linear', min: 1.85, max: 3.50, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Specific Entropy s (kJ/kg·K)', font: { size: 10.4 * sf * fb, weight: '700' }, color: th.navy }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: 0.25, color: '#0f172a', font: { size: 9.6 * sf * fb }, callback: v => Number(v).toFixed(2) } },
-              y: { display: datasets.length > 0, min: isHS ? 450 : 0, max: isHS ? 1900 : 1250, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: isHS ? 'Specific Enthalpy h (kJ/kg)' : 'Temperature T (°C)', font: { size: 10.4 * sf * fb, weight: '700' }, color: isHS ? th.indigo : th.red }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: isHS ? 200 : 200, color: '#0f172a', font: { size: 9.6 * sf * fb } } }
+              y: { display: datasets.length > 0, min: isHS ? 450 : 0, max: isHS ? 1950 : 1250, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: isHS ? 'Specific Enthalpy h (kJ/kg)' : 'Temperature T (°C)', font: { size: 10.4 * sf * fb, weight: '700' }, color: isHS ? th.indigo : th.red }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { stepSize: isHS ? 200 : 200, color: '#0f172a', font: { size: 9.6 * sf * fb } } }
             }
           }
         };
@@ -595,9 +593,6 @@
         requestAnimationFrame(renderActiveCallouts);
       }
 
-      // =========================================================================
-      // OVERLAY BAR, TELEMETRY, STAGE TABLE & LATEX
-      // =========================================================================
       function renderOverlayBar() {
         const th = getTheme();
         document.getElementById('phaseOverlayBar').innerHTML = PHASES.map(ps => {
@@ -623,10 +618,10 @@
       function renderKPIsTab2() {
         const p1 = PHASES[1], p10 = PHASES[10];
         document.getElementById('kpiRowTab2').innerHTML = `
-          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Front Stage 1 Choking</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">PR<sub>1</sub>: ${p10.PR[0].toFixed(3)} &rarr; ${p1.PR[0].toFixed(3)}</div><div class="text-[10.5px] text-indigo-900/80 mt-0.5">Locked &Phi;<sub>1</sub> = ${FLOW_COEFFS[0].toFixed(6)} (&minus;4.2% across P1–P10)</div></div>
-          <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-rose-800">Rear Stage 6 Off-Design</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">PR<sub>6</sub>: ${p10.PR[5].toFixed(3)} &rarr; ${p1.PR[5].toFixed(3)}</div><div class="text-[10.5px] text-rose-900/80 mt-0.5">61.2–63.2 bar backpressure unloads Stage 6 (&minus;39.2%)</div></div>
-          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">P0 Zero-Fuel Motoring</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">&eta;<sub>is</sub> = 0.00 &middot; W<sub>st</sub> = 0.00 MW</div><div class="text-[10.5px] text-emerald-900/80 mt-0.5">Isenthalpic h = 666.9 kJ/kg (P1–P10: &eta;<sub>is</sub> = 0.92)</div></div>
-          <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-sky-800">P10 6-Stage Shaft Work</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">&Sigma;W = ${p10.wTotal.toFixed(1)} MW (S6: ${p10.W[5].toFixed(1)})</div><div class="text-[10.5px] text-sky-900/80 mt-0.5">Stage 6 delivers ${((p10.W[5] / p10.wTotal) * 100).toFixed(1)}% of total shaft work</div></div>
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Front Stage 1 Choking</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">PR<sub>1</sub>: ${p10.PR[0].toFixed(3)} &rarr; ${p1.PR[0].toFixed(3)}</div><div class="text-[10.5px] text-indigo-900/80 mt-0.5">Locked &Phi;<sub>1</sub> = ${FLOW_COEFFS[0].toFixed(6)}</div></div>
+          <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-rose-800">Rear Stage 6 Off-Design</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">PR<sub>6</sub>: ${p10.PR[5].toFixed(3)} &rarr; ${p1.PR[5].toFixed(3)}</div><div class="text-[10.5px] text-rose-900/80 mt-0.5">Backpressure unloads rear stage</div></div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">P0 Zero-Fuel Motoring</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">&eta;<sub>is</sub> = ${PHASES[0].eta.toFixed(2)} &middot; W<sub>st</sub> = ${PHASES[0].wTotal.toFixed(2)} MW</div><div class="text-[10.5px] text-emerald-900/80 mt-0.5">Fired phases: &eta;<sub>is</sub> = ${p10.eta.toFixed(2)}</div></div>
+          <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-sky-800">P10 6-Stage Shaft Work</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">&Sigma;W = ${p10.wTotal.toFixed(1)} MW (S6: ${p10.W[5].toFixed(1)})</div><div class="text-[10.5px] text-sky-900/80 mt-0.5">Stage 6 share: ${p10.wTotal > 0 ? ((p10.W[5] / p10.wTotal) * 100).toFixed(1) : '0.0'}%</div></div>
         `;
       }
 
@@ -652,7 +647,7 @@
         document.getElementById('stageTbody').innerHTML = STATIONS.map((st, idx) => {
           const isS6Ex = idx === 6, isDiff = idx === 7, stObj = idx < 6 ? ps.stages[idx] : null;
           const mP = ps.P[idx], rP = REF.p[idx], mT = ps.T[idx], rT = REF.t[idx];
-          const mPR = stObj ? stObj.pr : null, rPR = idx < 6 ? REF.pr[idx] : null, phi = idx < 6 ? FLOW_COEFFS[idx] : null;
+          const mPR = stObj ? stObj.pr : null, phi = idx < 6 ? FLOW_COEFFS[idx] : null;
           const hVal = idx <= 6 ? ps.H[idx] : ps.recupH, sVal = idx <= 6 ? ps.S[idx] : null;
           const mass = stObj ? stObj.mass : ps.exhFlow, wk = stObj ? stObj.work : (isDiff ? ps.wTotal : null);
           const share = (stObj && ps.wTotal > 1) ? `${((wk / ps.wTotal) * 100).toFixed(1)}%` : (isDiff && ps.wTotal > 1 ? '100.0%' : '—');
@@ -691,9 +686,6 @@
         return ['% Requires \\usepackage{booktabs}', '\\begin{table*}[htbp]', '  \\centering', `  \\caption{6-stage sCO$_2$ turbine + diffuser profile for ${ps.label.replace(/%/g, '\\%')} ($\\eta_{\\text{is}}=${ps.eta.toFixed(2)}$, $\\Sigma W=${ps.wTotal.toFixed(2)}$ MW).}`, `  \\label{tab:sco2_stages_p${ps.p}}`, '  \\footnotesize', '  \\begin{tabular}{lrrrrrrrr}', '    \\toprule', '    Station & $P$ (bar) & $T$ ($^\\circ$C) & PR & $\\Phi$ & $h$ (kJ/kg) & $s$ (kJ/kgK) & $\\dot{m}$ (kg/s) & $W$ (MW) \\\\', '    \\midrule', ...STATIONS.map((st, i) => `    ${st} & ${ps.P[i].toFixed(2)} & ${ps.T[i].toFixed(1)} & ${i < 6 ? ps.PR[i].toFixed(3) : '--'} & ${i < 6 ? FLOW_COEFFS[i].toFixed(6) : '--'} & ${i <= 6 ? ps.H[i].toFixed(1) : (ps.recupH ? ps.recupH.toFixed(1) : '--')} & ${i <= 6 ? ps.S[i].toFixed(4) : '--'} & ${(i < 6 ? ps.stages[i].mass : ps.exhFlow).toFixed(1)} & ${i < 6 ? ps.W[i].toFixed(2) : (i === 7 ? ps.wTotal.toFixed(2) : '--')} \\\\`), '    \\bottomrule', '  \\end{tabular}', '\\end{table*}'].join('\n');
       };
 
-      // =========================================================================
-      // LAYOUTS, EXPORTS & EVENTS
-      // =========================================================================
       function renderAllShowHide() {
         Object.keys(SHOW_HIDE_SCHEMA).forEach(ck => UI.renderShowHideMenu(ck, {
           schema: SHOW_HIDE_SCHEMA, vis: state.vis, openDropdown: state.openDropdown,
@@ -747,6 +739,15 @@
         else plan = state.tab3Layout === 's3a' ? { keys: ['S3A'], mode: 'single', tag: 'S3A_Mollier_hs', title: 'S3A. 6-Stage Turbine Mollier (h–s) Expansion Paths', sub: 'P0 isenthalpic motoring vs fired work extraction.' } : (state.tab3Layout === 's3b' ? { keys: ['S3B'], mode: 'single', tag: 'S3B_Ts_Expansion', title: 'S3B. 6-Stage Turbine T–s Expansion Paths', sub: 'Stage inlet through Stage 6 exit.' } : { keys: ['S3A', 'S3B'], mode: 'side', splitFrac: 0.5, tag: 'S3_Mollier_hs_Ts', title: 'S3. 6-Stage sCO₂ Turbine Mollier (h–s) & T–s Expansion Diagrams', sub: 'CoolProp-cached stage enthalpies and entropies across startup.' });
         const opts = { presetKey: state.exportPreset, plan, builders: BUILDERS, journalClean: state.journalClean, takeawayText: state.takeaways[state.activeTab], theme: getTheme(), callouts: state.callouts, isCalloutVisible, getAnchor: getCalloutAnchor, accentBarColor: '#7c3aed', filePrefix: 'sCO2_Studio5' };
         if (kind === 'png') CH.exportPNG(opts); else CH.exportSVG(opts);
+      }
+
+      function refreshFromSuite(sd) {
+        buildStageModel(sd);
+        renderKPIsTab2();
+        renderOverlayBar();
+        renderTelemetry();
+        renderStageTable();
+        if (state.activeTab !== 'tab4') rebuildCharts();
       }
 
       function bindEvents() {
@@ -826,12 +827,16 @@
           calloutTargetOptions: STATIONS.map((s, i) => ({ value: String(i), label: s })),
           csvButtonLabel: 'Download Full 6-Stage Matrix (CSV)'
         });
+        UI.mountWhatIfBar(document.getElementById('whatIfHost'), {
+          onChange: (_, nextSuite) => refreshFromSuite(nextSuite)
+        });
         document.getElementById('selectTablePhase').innerHTML = PHASES.slice().reverse().map(ps => `<option value="${ps.p}">${ps.label}</option>`).join('');
         document.getElementById('selectTablePhase').value = '10';
         renderKPIsTab2(); renderOverlayBar(); renderAllShowHide(); renderTelemetry(); renderStageTable(); syncTakeaway(); applyLayouts(); rebuildCharts(); bindEvents();
 
         UI.initSync({
-          onDataUpdate: sd => { buildStageModel(sd); renderKPIsTab2(); renderOverlayBar(); renderTelemetry(); renderStageTable(); rebuildCharts(); },
+          onDataUpdate: sd => refreshFromSuite(sd),
+          onSimSync: () => refreshFromSuite(UI.getSuiteData()),
           onPhaseSync: p => { if (p !== null) { state.activePhases.add(p); renderOverlayBar(); setInspectPhase(p, false); if (state.activeTab !== 'tab4') rebuildCharts(); } },
           onThemeSync: t => setTheme(t)
         });

@@ -1,14 +1,25 @@
 /**
- * Allam Cycle Suite — Shared Studio UI, Themes & Global Sync Module
- * Used by Studios 01–05 alongside allam_data.js and allam_chart_engine.js.
+ * Allam Cycle Suite — Shared Studio UI, Themes, What-If Simulation & Global Sync Module
+ * Used by Studios 01–08 alongside allam_data.js and allam_chart_engine.js.
  */
 (function (global) {
   'use strict';
 
   const SESSION_DATA_KEY = 'allam_suite_live_override_v1';
+  const SESSION_SIM_KEY = 'allam_suite_whatif_sim_v1';
 
   const RANGE_MAP = { all: [0, 10], fired: [1, 10], ramp: [2, 8], high: [5, 10] };
   const MILESTONE_PHASES = new Set([0, 1, 5, 6, 9, 10]);
+
+  const DEFAULT_SIM_PARAMS = {
+    enabled: false,
+    fuelScalePct: 100,      // 50% to 120% relative to phase fuel flow
+    titDeltaC: 0,           // -80 °C to +40 °C shift on turbine inlet temperature
+    tdilBoostC: 0,          // -30 °C to +80 °C shift on combustor diluent temp
+    pexhDeltaBar: 0,        // -10 bar to +15 bar shift on diffuser exit pressure
+    coolRatioScalePct: 100, // 60% to 140% scaling on blade coolant mass flow
+    asuIntegrated: null     // null = phase default, true = force ASU heat boost (+40.5 °C), false = decouple
+  };
 
   const REGIMES = [
     { key: 'P0',    startP: 0,  endP: 0,  shortLabel: 'P0',         fullLabel: 'P0',                                    fill: 'rgba(148, 163, 184, 0.13)', stripBg: '#f1f5f9', stripBorder: '#94a3b8', textColor: '#475569' },
@@ -25,7 +36,6 @@
     'journal-2col': { width: 2244, height: 1120, scale: 1.80, tag: 'Journal_2Col_190mm_300DPI' }
   };
 
-  // Unified 4-Theme Palette (Web, Viva Slide, Okabe-Ito Journal Print, B&W Monochrome)
   const THEMES = {
     web: {
       name: 'Web',
@@ -104,20 +114,212 @@
     return vis;
   }
 
-  function getSuiteData() {
+  // =========================================================================
+  // WHAT-IF SIMULATION ENGINE (Persisted in sessionStorage + Synced via postMessage)
+  // =========================================================================
+  function getSimParams() {
     try {
-      const cached = sessionStorage.getItem(SESSION_DATA_KEY);
-      if (cached) return JSON.parse(cached);
+      const raw = sessionStorage.getItem(SESSION_SIM_KEY);
+      if (raw) return { ...DEFAULT_SIM_PARAMS, ...JSON.parse(raw) };
     } catch (_) {}
-    return global.ALLAM_SUITE || null;
+    return { ...DEFAULT_SIM_PARAMS };
   }
 
-  // Bidirectional postMessage sync with parent index.html
-  function initSync({ onDataUpdate, onPhaseSync, onThemeSync } = {}) {
+  function setSimParams(nextParams) {
+    const merged = { ...DEFAULT_SIM_PARAMS, ...nextParams };
+    const isNeutral =
+      Math.abs(merged.fuelScalePct - 100) < 1e-6 &&
+      Math.abs(merged.titDeltaC) < 1e-6 &&
+      Math.abs(merged.tdilBoostC) < 1e-6 &&
+      Math.abs(merged.pexhDeltaBar) < 1e-6 &&
+      Math.abs(merged.coolRatioScalePct - 100) < 1e-6 &&
+      merged.asuIntegrated === null;
+    merged.enabled = !isNeutral;
+    try {
+      sessionStorage.setItem(SESSION_SIM_KEY, JSON.stringify(merged));
+    } catch (_) {}
+    return merged;
+  }
+
+  function resetSimParams() {
+    const clean = { ...DEFAULT_SIM_PARAMS };
+    try {
+      sessionStorage.setItem(SESSION_SIM_KEY, JSON.stringify(clean));
+    } catch (_) {}
+    return clean;
+  }
+
+  function applyWhatIfToSuite(baseSuite, simParams) {
+    if (!baseSuite || !baseSuite.phases) return baseSuite;
+    const sp = { ...DEFAULT_SIM_PARAMS, ...(simParams || {}) };
+    const hasOverride =
+      sp.enabled ||
+      Math.abs(sp.fuelScalePct - 100) > 1e-6 ||
+      Math.abs(sp.titDeltaC) > 1e-6 ||
+      Math.abs(sp.tdilBoostC) > 1e-6 ||
+      Math.abs(sp.pexhDeltaBar) > 1e-6 ||
+      Math.abs(sp.coolRatioScalePct - 100) > 1e-6 ||
+      sp.asuIntegrated !== null;
+
+    if (!hasOverride) return baseSuite;
+
+    const lhv = (baseSuite.constants && baseSuite.constants.LHV_CH4) || 50009.0;
+    const o2Ratio = (baseSuite.constants && baseSuite.constants.O2_FUEL_RATIO) || 4.0;
+    const etaGen = (baseSuite.constants && baseSuite.constants.ETA_GEN) || 0.98;
+    const pMid = (baseSuite.constants && baseSuite.constants.P_MID) || 80.0;
+    const pInRef = (baseSuite.constants && baseSuite.constants.P_IN_REF) || 300.0;
+
+    const fScale = sp.fuelScalePct / 100;
+    const cScale = sp.coolRatioScalePct / 100;
+
+    const simPhases = baseSuite.phases.map(d => {
+      const p = d.p;
+      const fuel = p === 0 ? 0 : Number((d.fuel * fScale).toFixed(3));
+      const o2 = p === 0 ? 0 : Number((fuel * o2Ratio).toFixed(3));
+      const qInMW = p === 0 ? 0 : Number(((fuel * lhv) / 1000).toFixed(3));
+
+      // ASU integration thermal boost (+40.5 °C reference shift between P9 and P10)
+      const baseHasAsu = p === 10;
+      const effAsu = sp.asuIntegrated === null ? baseHasAsu : !!sp.asuIntegrated;
+      let asuShift = 0;
+      if (p >= 1) {
+        if (!baseHasAsu && effAsu) asuShift = 40.5;
+        else if (baseHasAsu && !effAsu) asuShift = -40.5;
+      }
+
+      const tDil = p === 0
+        ? Number((d.tDil + sp.tdilBoostC).toFixed(3))
+        : Number((d.tDil + sp.tdilBoostC + asuShift).toFixed(3));
+
+      const fuelTempFactor = p === 0 ? 0 : (fScale - 1) * 85;
+      const tinRaw = p === 0
+        ? d.tin + sp.titDeltaC
+        : Math.min(1220, Math.max(80, d.tin + sp.titDeltaC + fuelTempFactor + asuShift * 0.22));
+      const tin = Number(tinRaw.toFixed(3));
+
+      const pexh = p === 0
+        ? Number(Math.max(15, d.pexh + sp.pexhDeltaBar).toFixed(3))
+        : Number(Math.max(15, d.pexh + sp.pexhDeltaBar).toFixed(3));
+      const s6OutP = Number(Math.max(12, pexh - 3.22).toFixed(3));
+      const s6OutT = Number((d.s6OutT + (tin - d.tin) * 0.72 - (pexh - d.pexh) * 1.4).toFixed(3));
+      const texh = Number((s6OutT + (d.texh - d.s6OutT)).toFixed(3));
+
+      const coolFlow = Number((d.coolFlow * cScale).toFixed(3));
+      const exScale = p === 0 ? 1 : (1 + (fScale - 1) * 0.14 + (cScale - 1) * 0.08);
+      const exhFlow = Number((d.exhFlow * exScale).toFixed(3));
+      const hpFlow = p >= 9 ? Number((d.hpFlow * exScale).toFixed(3)) : exhFlow;
+      const extraction = Number(Math.max(0, exhFlow - hpFlow).toFixed(3));
+      const dilFlow = Number(Math.max(0, hpFlow - coolFlow - extraction).toFixed(3));
+
+      // Scale turbine mechanical & gross power smoothly with firing/TIT/PR/cooling
+      let turbMechMW = d.turbMechMW;
+      let compMW = d.compMW;
+      let grossMW = d.grossMW;
+      let pumpMW = d.pumpMW;
+      let wFuelCompMW = Number((d.wFuelCompMW * fScale).toFixed(3));
+
+      if (p >= 1) {
+        const prOrig = d.pin / Math.max(1, d.pexh);
+        const prNew = d.pin / Math.max(1, pexh);
+        const prRatio = prNew / Math.max(0.1, prOrig);
+        const titRatio = (tin + 273.15) / Math.max(300, d.tin + 273.15);
+        turbMechMW = Number((d.turbMechMW * (0.45 * fScale + 0.35 * titRatio + 0.20 * Math.pow(prRatio, 0.45))).toFixed(3));
+        const prcOrig = pMid / Math.max(1, d.pexh);
+        const prcNew = pMid / Math.max(1, pexh);
+        const prcFactor = prcOrig > 1.001 ? Math.log(prcNew) / Math.log(prcOrig) : 1;
+        compMW = Number(Math.max(5, d.compMW * (0.3 * exScale + 0.7 * Math.max(0.5, prcFactor))).toFixed(3));
+        grossMW = p === 1 ? 0.0 : Number(((turbMechMW - compMW) * etaGen).toFixed(3));
+        pumpMW = Number((d.pumpMW * (0.5 + 0.5 * exScale)).toFixed(3));
+      } else {
+        compMW = Number((d.compMW * exScale).toFixed(3));
+        grossMW = Number((-compMW / etaGen).toFixed(3));
+      }
+
+      const eff = p === 0 ? null : (p === 1 ? 0.0 : (qInMW > 0 ? Number(((grossMW / qInMW) * 100).toFixed(2)) : 0));
+      const totalCompMW = Number((compMW + pumpMW).toFixed(3));
+      const compSharePct = totalCompMW > 0 ? Number(((compMW / totalCompMW) * 100).toFixed(1)) : 0;
+      const pumpSharePct = totalCompMW > 0 ? Number(((pumpMW / totalCompMW) * 100).toFixed(1)) : 0;
+      const dP_comp = Number(Math.max(0, pMid - pexh).toFixed(3));
+      const dP_pump = Number(Math.max(0, d.pin - pMid).toFixed(3));
+      const PR_comp = pexh > 0 ? Number((pMid / pexh).toFixed(3)) : 1.0;
+      const PR_turb = pexh > 0 ? Number((d.pin / pexh).toFixed(2)) : 1.0;
+      const PR_s6 = s6OutP > 0 ? Number((d.pin / s6OutP).toFixed(2)) : PR_turb;
+      const pinRefRatio = Number((d.pin / pInRef).toFixed(3));
+      const pumpPenalty = dP_pump > 0 ? pumpMW / dP_pump : 0;
+      const compPenalty = dP_comp > 0 ? compMW / dP_comp : 0;
+      const deltaT = Number((tin - texh).toFixed(2));
+      const deltaT_s6 = Number((tin - s6OutT).toFixed(2));
+      const deltaP = Number((d.pin - pexh).toFixed(3));
+      const wExpMW = Number((grossMW + compMW).toFixed(3));
+      const netOfPumpMW = Number((grossMW - pumpMW).toFixed(3));
+      const bwrPct = (p >= 2 && wExpMW > 0) ? Number(((totalCompMW / wExpMW) * 100).toFixed(1)) : null;
+      const reactantTotal = Number((fuel + o2).toFixed(3));
+      const o2ToFuel = fuel > 0 ? Number((o2 / fuel).toFixed(2)) : null;
+      const sfc = grossMW > 0 ? Number(((fuel * 3600) / grossMW).toFixed(1)) : null;
+      const p10Orig = baseSuite.phases[10] || d;
+      const loadPct = p10Orig.grossMW > 0 ? Number(((grossMW / p10Orig.grossMW) * 100).toFixed(1)) : 0;
+      const compQRejTotalMW = Number((d.compQRejTotalMW * (0.4 + 0.6 * exScale)).toFixed(3));
+
+      const stageRatio = d.turbMechMW > 0 ? turbMechMW / d.turbMechMW : 1;
+      const turbineStages = (d.turbineStages || []).map((st, idx) => ({
+        ...st,
+        pin: idx === 0 ? d.pin : st.pin,
+        pout: idx === 5 ? s6OutP : st.pout,
+        tin: idx === 0 ? tin : Number((st.tin + (tin - d.tin) * (1 - idx * 0.06)).toFixed(2)),
+        tout: idx === 5 ? s6OutT : Number((st.tout + (s6OutT - d.s6OutT) * ((idx + 1) / 6)).toFixed(2)),
+        mass: Number((st.mass * exScale).toFixed(3)),
+        work: Number((st.work * stageRatio).toFixed(3))
+      }));
+
+      return {
+        ...d,
+        fuelRatio: Number((d.fuelRatio * fScale).toFixed(4)),
+        fuel, o2, qInMW, tin, pexh, s6OutP, s6OutT, texh,
+        turbMechMW, compMW, grossMW, eff, pumpMW, wFuelCompMW,
+        exhFlow, hpFlow, coolFlow, dilFlow, tDil, extraction,
+        asuAirFlow: effAsu ? (d.asuAirFlow || 267.006) : 0,
+        totalCompMW, compSharePct, pumpSharePct,
+        dP_comp, dP_pump, PR_comp, PR_turb, PR_s6, pinRefRatio,
+        pumpPenalty, compPenalty, deltaT, deltaT_s6, deltaP,
+        wExpMW, netOfPumpMW, bwrPct, reactantTotal, o2ToFuel,
+        sfc, loadPct, compQRejTotalMW, turbineStages
+      };
+    });
+
+    return {
+      ...baseSuite,
+      meta: {
+        ...baseSuite.meta,
+        simActive: true,
+        simParams: sp
+      },
+      phases: simPhases
+    };
+  }
+
+  function getSuiteData() {
+    let base = global.ALLAM_SUITE || null;
+    try {
+      const cached = sessionStorage.getItem(SESSION_DATA_KEY);
+      if (cached) base = JSON.parse(cached);
+    } catch (_) {}
+    if (!base) return null;
+    return applyWhatIfToSuite(base, getSimParams());
+  }
+
+  function initSync({ onDataUpdate, onPhaseSync, onThemeSync, onSimSync } = {}) {
     window.addEventListener('message', e => {
       const msg = e.data;
       if (!msg || typeof msg !== 'object' || msg.type !== 'ALLAM_SUITE_SYNC') return;
-      if (msg.suiteData && typeof onDataUpdate === 'function') onDataUpdate(msg.suiteData);
+      if (msg.simParams) {
+        setSimParams(msg.simParams);
+        if (typeof onSimSync === 'function') onSimSync(msg.simParams);
+      }
+      if (msg.suiteData) {
+        try { sessionStorage.setItem(SESSION_DATA_KEY, JSON.stringify(msg.suiteData)); } catch (_) {}
+      }
+      const effective = getSuiteData();
+      if (effective && typeof onDataUpdate === 'function') onDataUpdate(effective);
       if (msg.theme && typeof onThemeSync === 'function') onThemeSync(msg.theme);
       if (msg.phase !== undefined && typeof onPhaseSync === 'function') onPhaseSync(msg.phase);
     });
@@ -136,7 +338,14 @@
     } catch (_) {}
   }
 
-  // Toast notification helper
+  function notifyParentSim(simParams) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ALLAM_SIM_FROM_CHILD', simParams }, '*');
+      }
+    } catch (_) {}
+  }
+
   let toastTimer = null;
   function showToast(msg) {
     const el = document.getElementById('toast');
@@ -188,7 +397,6 @@
     showToast(`Downloaded ${filename}`);
   }
 
-  // Grouped P0–P10 Phase Scrubber Pill Bar (Studios 01, 02, 03)
   function renderPhaseScrubber(barEl, { phases, visibleSet, pinnedP, onTogglePin, clearBtnEl }) {
     if (!barEl) return;
     barEl.innerHTML = '';
@@ -231,7 +439,103 @@
     if (clearBtnEl) clearBtnEl.classList.toggle('hidden', pinnedP === null);
   }
 
-  // Spotless Per-Chart Show / Hide Dropdown Popover (zero ghost legend items)
+  // Reusable compact What-If Simulation bar for existing studios
+  function mountWhatIfBar(hostEl, { onChange } = {}) {
+    if (!hostEl) return;
+    const sp = getSimParams();
+    hostEl.innerHTML = `
+      <div class="bg-white rounded-xl border ${sp.enabled ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'} px-3.5 py-2.5 shadow-2xs no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-700">What-If Simulator</span>
+            <span id="simStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${sp.enabled ? 'bg-amber-200 text-amber-950' : 'bg-slate-100 text-slate-600'}">${sp.enabled ? 'ACTIVE OVERRIDE' : 'REV3 BASELINE'}</span>
+            <button type="button" data-simpreset="baseline" class="px-2 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[10.5px] font-semibold text-slate-700 cursor-pointer">Baseline</button>
+            <button type="button" data-simpreset="asu_on" class="px-2 py-0.5 rounded-md border border-sky-200 bg-sky-50 hover:bg-sky-100 text-[10.5px] font-semibold text-sky-900 cursor-pointer">Force ASU +40.5°C</button>
+            <button type="button" data-simpreset="asu_off" class="px-2 py-0.5 rounded-md border border-amber-200 bg-amber-50 hover:bg-amber-100 text-[10.5px] font-semibold text-amber-900 cursor-pointer">Decouple ASU</button>
+            <button type="button" data-simpreset="overload" class="px-2 py-0.5 rounded-md border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-[10.5px] font-semibold text-indigo-900 cursor-pointer">+10% Fuel &amp; +15°C TIT</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnResetWhatIf" type="button" class="text-[11px] font-semibold text-rose-700 hover:text-rose-900 cursor-pointer">Reset All</button>
+            <button id="btnToggleWhatIfBody" type="button" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded hover:bg-slate-100 cursor-pointer">${sp.enabled ? 'Hide Sliders' : 'Adjust Sliders'}</button>
+          </div>
+        </div>
+        <div id="whatIfSlidersBody" class="${sp.enabled ? '' : 'hidden'} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2.5 mt-2 border-t border-slate-200/70 text-[11px]">
+          <div>
+            <div class="flex justify-between font-mono mb-0.5"><span class="font-sans font-semibold text-slate-700">Fuel Scale</span><strong id="valSimFuel">${sp.fuelScalePct}%</strong></div>
+            <input id="rngSimFuel" type="range" min="50" max="120" step="1" value="${sp.fuelScalePct}" class="w-full accent-amber-600 cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between font-mono mb-0.5"><span class="font-sans font-semibold text-slate-700">TIT Shift (&Delta;T<sub>in</sub>)</span><strong id="valSimTit">${sp.titDeltaC >= 0 ? '+' : ''}${sp.titDeltaC} °C</strong></div>
+            <input id="rngSimTit" type="range" min="-80" max="40" step="2" value="${sp.titDeltaC}" class="w-full accent-red-600 cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between font-mono mb-0.5"><span class="font-sans font-semibold text-slate-700">Diluent Boost (&Delta;T<sub>dil</sub>)</span><strong id="valSimTdil">${sp.tdilBoostC >= 0 ? '+' : ''}${sp.tdilBoostC} °C</strong></div>
+            <input id="rngSimTdil" type="range" min="-30" max="80" step="2" value="${sp.tdilBoostC}" class="w-full accent-teal-600 cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between font-mono mb-0.5"><span class="font-sans font-semibold text-slate-700">Diffuser P<sub>exh</sub> Shift</span><strong id="valSimPexh">${sp.pexhDeltaBar >= 0 ? '+' : ''}${sp.pexhDeltaBar} bar</strong></div>
+            <input id="rngSimPexh" type="range" min="-10" max="15" step="0.5" value="${sp.pexhDeltaBar}" class="w-full accent-violet-600 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+    `;
+
+    const commit = (nextSp, notify = true) => {
+      const saved = setSimParams(nextSp);
+      if (notify) notifyParentSim(saved);
+      if (typeof onChange === 'function') onChange(saved, getSuiteData());
+    };
+
+    const syncLabels = s => {
+      const fEl = hostEl.querySelector('#valSimFuel'); if (fEl) fEl.textContent = `${s.fuelScalePct}%`;
+      const tEl = hostEl.querySelector('#valSimTit'); if (tEl) tEl.textContent = `${s.titDeltaC >= 0 ? '+' : ''}${s.titDeltaC} °C`;
+      const dEl = hostEl.querySelector('#valSimTdil'); if (dEl) dEl.textContent = `${s.tdilBoostC >= 0 ? '+' : ''}${s.tdilBoostC} °C`;
+      const pEl = hostEl.querySelector('#valSimPexh'); if (pEl) pEl.textContent = `${s.pexhDeltaBar >= 0 ? '+' : ''}${s.pexhDeltaBar} bar`;
+      const rF = hostEl.querySelector('#rngSimFuel'); if (rF) rF.value = String(s.fuelScalePct);
+      const rT = hostEl.querySelector('#rngSimTit'); if (rT) rT.value = String(s.titDeltaC);
+      const rD = hostEl.querySelector('#rngSimTdil'); if (rD) rD.value = String(s.tdilBoostC);
+      const rP = hostEl.querySelector('#rngSimPexh'); if (rP) rP.value = String(s.pexhDeltaBar);
+      const pill = hostEl.querySelector('#simStatusPill');
+      if (pill) {
+        pill.textContent = s.enabled ? 'ACTIVE OVERRIDE' : 'REV3 BASELINE';
+        pill.className = `px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${s.enabled ? 'bg-amber-200 text-amber-950' : 'bg-slate-100 text-slate-600'}`;
+      }
+    };
+
+    hostEl.querySelector('#btnToggleWhatIfBody').addEventListener('click', e => {
+      const body = hostEl.querySelector('#whatIfSlidersBody');
+      const hidden = body.classList.toggle('hidden');
+      e.currentTarget.textContent = hidden ? 'Adjust Sliders' : 'Hide Sliders';
+    });
+
+    hostEl.querySelector('#rngSimFuel').addEventListener('input', e => { const s = { ...getSimParams(), fuelScalePct: Number(e.target.value) }; syncLabels(s); commit(s); });
+    hostEl.querySelector('#rngSimTit').addEventListener('input', e => { const s = { ...getSimParams(), titDeltaC: Number(e.target.value) }; syncLabels(s); commit(s); });
+    hostEl.querySelector('#rngSimTdil').addEventListener('input', e => { const s = { ...getSimParams(), tdilBoostC: Number(e.target.value) }; syncLabels(s); commit(s); });
+    hostEl.querySelector('#rngSimPexh').addEventListener('input', e => { const s = { ...getSimParams(), pexhDeltaBar: Number(e.target.value) }; syncLabels(s); commit(s); });
+
+    hostEl.querySelectorAll('[data-simpreset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.simpreset;
+        let next = { ...DEFAULT_SIM_PARAMS };
+        if (mode === 'asu_on') next = { ...DEFAULT_SIM_PARAMS, asuIntegrated: true };
+        else if (mode === 'asu_off') next = { ...DEFAULT_SIM_PARAMS, asuIntegrated: false };
+        else if (mode === 'overload') next = { ...DEFAULT_SIM_PARAMS, fuelScalePct: 110, titDeltaC: 15 };
+        syncLabels(next);
+        hostEl.querySelector('#whatIfSlidersBody').classList.remove('hidden');
+        commit(next);
+        showToast(`Applied What-If scenario: ${mode}`);
+      });
+    });
+
+    hostEl.querySelector('#btnResetWhatIf').addEventListener('click', () => {
+      const clean = resetSimParams();
+      syncLabels(clean);
+      notifyParentSim(clean);
+      if (typeof onChange === 'function') onChange(clean, getSuiteData());
+      showToast('Reset What-If simulation to Rev3 baseline');
+    });
+  }
+
   function renderShowHideMenu(chartKey, { schema, vis, openDropdown, onToggleOpen, onChange, onReset, onClose }) {
     const host = document.querySelector(`[data-showhide-host="${chartKey}"]`);
     if (!host || !schema[chartKey]) return;
@@ -297,7 +601,6 @@
     host.querySelector('.showhide-popover').addEventListener('click', e => e.stopPropagation());
   }
 
-  // Reusable Slide-Over Settings Drawer HTML Generator (reduces per-studio boilerplate by ~120 lines)
   function mountSettingsDrawer(mountEl, opts = {}) {
     if (!mountEl) return;
     const {
@@ -306,7 +609,7 @@
       showFlowUnits = false,
       showCallouts = true,
       calloutCharts = [],
-      calloutTargetType = 'phase', // 'phase' | 'station' | 'param'
+      calloutTargetType = 'phase',
       calloutTargetOptions = [],
       csvButtonLabel = ''
     } = opts;
@@ -334,7 +637,6 @@
         </div>
 
         <div class="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
-          <!-- 4-Way Visual Theme -->
           <div class="space-y-1.5">
             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Visual Theme</label>
             <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
@@ -346,7 +648,6 @@
             <p class="text-[10.5px] text-slate-500">Journal Print uses Okabe-Ito colorblind-safe colors; B&amp;W uses monochrome print styling + 4-sided frame.</p>
           </div>
 
-          <!-- Data Labels -->
           <div class="space-y-1.5 pt-3 border-t border-slate-100">
             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Chart Data Labels</label>
             <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
@@ -412,7 +713,6 @@
             </form>` : ''}
           </div>` : ''}
 
-          <!-- Export Controls -->
           <div class="space-y-2 pt-3 border-t border-slate-100">
             <label for="selectExportPreset" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Export Size Preset</label>
             <select id="selectExportPreset" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer">
@@ -464,7 +764,6 @@
     });
   }
 
-  // Math helpers for Studio 01 (Willans line) and Studio 02 (80 bar pump/compressor physics fits)
   function computeOLS(pts) {
     if (!pts || pts.length < 2) return null;
     const n = pts.length;
@@ -496,18 +795,25 @@
     REGIMES,
     EXPORT_PRESETS,
     THEMES,
+    DEFAULT_SIM_PARAMS,
     getTheme,
     escapeHtml,
     phaseShortTag,
     buildDefaultVisibility,
+    getSimParams,
+    setSimParams,
+    resetSimParams,
+    applyWhatIfToSuite,
     getSuiteData,
     initSync,
     notifyParentPhase,
+    notifyParentSim,
     showToast,
     autoResize,
     copyToClipboard,
     downloadFile,
     renderPhaseScrubber,
+    mountWhatIfBar,
     renderShowHideMenu,
     mountSettingsDrawer,
     openDrawer,

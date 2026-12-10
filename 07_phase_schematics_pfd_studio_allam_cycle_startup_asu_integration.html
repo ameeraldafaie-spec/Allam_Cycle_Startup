@@ -82,7 +82,6 @@
     </div>
 
     <div class="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
-      <!-- Visual Theme -->
       <div class="space-y-1.5">
         <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Visual Theme</label>
         <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
@@ -93,7 +92,6 @@
         </div>
       </div>
 
-      <!-- Export Controls -->
       <div class="space-y-2 pt-3 border-t border-slate-100">
         <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Export Controls</label>
         <select id="selectExportPreset" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
@@ -131,6 +129,9 @@
       </div>
     </section>
 
+    <!-- What-If Simulation Strip -->
+    <div id="whatIfHost"></div>
+
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
       <!-- LEFT / MAIN: PFD CANVAS STAGE -->
@@ -142,7 +143,6 @@
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
-            <!-- Zoom Controls -->
             <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-mono">
               <button id="btnZoomOut" type="button" class="px-2 py-0.5 rounded hover:bg-white cursor-pointer font-bold">&minus;</button>
               <span id="lblZoom" class="px-1.5 text-slate-700 font-semibold">Fit</span>
@@ -150,7 +150,6 @@
               <button id="btnZoomFit" type="button" class="px-2 py-0.5 rounded hover:bg-white cursor-pointer text-blue-700 font-semibold border-l border-slate-200 ml-0.5">Fit</button>
             </div>
 
-            <!-- Show / Hide Layers Dropdown -->
             <div class="relative">
               <button id="btnShowHideToggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer transition">
                 <span id="showHideLabel">Show / Hide</span><span class="text-[9px]">&#9662;</span>
@@ -167,12 +166,10 @@
           </div>
         </div>
 
-        <!-- SVG Render Canvas -->
         <div class="p-3 sm:p-4 overflow-auto bg-white">
           <div id="svgCanvasHost" class="w-full"></div>
         </div>
 
-        <!-- Editable Takeaway -->
         <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
           <div class="flex items-center justify-between gap-2 mb-1 no-print">
             <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Editable Figure Caption / Takeaway <span class="font-normal normal-case text-slate-400">(included in export when Journal-Clean is OFF)</span></span>
@@ -208,7 +205,6 @@
           </div>
         </div>
 
-        <!-- Active Phase Snapshot -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <span id="snapHeader" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">P10 State Summary</span>
@@ -244,9 +240,9 @@
       };
 
       function defaultTakeaway(view, d) {
-        if (view === 'matrix') return 'Four-stage cold-startup progression of the Allam cycle (Rev3): zero-fuel motoring with external preheating (P0, η_is = 0), FSNL ignition with LOX and pump startup (P1), ASU-decoupled base load with V-CUS CO₂ bleed open (P9), and the ASU-integrated design point (P10, 583.2 MW, 76.0% efficiency).';
-        if (view === 'recup') return `Multi-stream recuperator control volume at P${d.p} (${d.mode}): post-diffuser exhaust (${d.texh.toFixed(1)} °C, ${d.pexh.toFixed(1)} bar) heats dense-phase HP CO₂ (${d.hpFlow.toFixed(1)} kg/s) exclusively with ASU/compressor thermal integration (no air cooling), delivering ${d.tDil.toFixed(1)} °C diluent and ${d.tCoolSupply.toFixed(0)} °C blade coolant.`;
-        return `Planar process flow diagram at P${d.p} (${d.mode}): 6-stage sCO₂ turbine (η_is = ${d.turbineStages[0].eta.toFixed(2)}) expands into the static-recovery diffuser (S6 exit ${d.s6OutP.toFixed(1)} bar / ${d.s6OutT.toFixed(1)} °C → diffuser exit ${d.pexh.toFixed(1)} bar / ${d.texh.toFixed(1)} °C), feeding the multi-stream recuperator under the 100% CO₂ lumped flow basis and 80.0 bar / 15 °C pump suction boundary.`;
+        if (view === 'matrix') return 'Four-stage cold-startup progression of the Allam cycle: zero-fuel motoring with external preheating (P0), FSNL ignition (P1), ASU-decoupled base load with V-CUS CO₂ bleed open (P9), and the ASU-integrated design point (P10).';
+        if (view === 'recup') return `Multi-stream recuperator control volume at P${d.p} (${d.mode}): post-diffuser exhaust (${d.texh.toFixed(1)} °C, ${d.pexh.toFixed(1)} bar) heats dense-phase HP CO₂ (${d.hpFlow.toFixed(1)} kg/s) with ASU/compressor thermal integration (no air cooling), delivering ${d.tDil.toFixed(1)} °C diluent and ${d.tCoolSupply.toFixed(0)} °C blade coolant.`;
+        return `Planar process flow diagram at P${d.p} (${d.mode}): 6-stage sCO₂ turbine expands into the static-recovery diffuser (S6 exit ${d.s6OutP.toFixed(1)} bar / ${d.s6OutT.toFixed(1)} °C → diffuser exit ${d.pexh.toFixed(1)} bar / ${d.texh.toFixed(1)} °C), feeding the multi-stream recuperator under the 100% CO₂ lumped flow basis and 80.0 bar / 15 °C pump suction boundary.`;
       }
 
       const state = {
@@ -327,7 +323,7 @@
         }
         const titles = { pfd: 'Planar Process Flow Diagram (+ Diffuser)', matrix: '2×2 Startup Progression Matrix (P0, P1, P9, P10)', recup: 'Recuperator & Exclusive Thermal Integration Control Volume' };
         document.getElementById('stageTitle').textContent = titles[state.view];
-        document.getElementById('stageDimsBadge').textContent = `${res.width} × ${res.height} px · ${state.view === 'pfd' ? 'Click any box, zone, or stream pill to edit' : 'Live Rev3 telemetry'}`;
+        document.getElementById('stageDimsBadge').textContent = `${res.width} × ${res.height} px · ${state.view === 'pfd' ? 'Click any box, zone, or stream pill to edit' : 'Live telemetry'}`;
       }
 
       function populateLabelDropdown() {
@@ -458,6 +454,14 @@
         img.src = url;
       }
 
+      function refreshFromSuite(sd) {
+        if (!sd || !sd.phases) return;
+        PHASES = sd.phases;
+        renderScrubber();
+        renderSnapshot();
+        renderDiagram();
+      }
+
       function bindEvents() {
         document.querySelectorAll('.view-btn').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
         document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
@@ -515,12 +519,16 @@
       }
 
       window.addEventListener('DOMContentLoaded', () => {
+        UI.mountWhatIfBar(document.getElementById('whatIfHost'), {
+          onChange: (_, nextSuite) => refreshFromSuite(nextSuite)
+        });
         populateLabelDropdown(); renderShowHideList(); renderScrubber(); renderSnapshot(); renderEditorFields();
         const ta = document.getElementById('takeawayInput'); ta.value = state.takeaway; UI.autoResize(ta);
         renderDiagram(); bindEvents();
 
         UI.initSync({
-          onDataUpdate: sd => { if (!sd || !sd.phases) return; PHASES = sd.phases; renderScrubber(); renderSnapshot(); renderDiagram(); },
+          onDataUpdate: sd => refreshFromSuite(sd),
+          onSimSync: () => refreshFromSuite(UI.getSuiteData()),
           onPhaseSync: p => { if (p !== null) setPhase(p, false); },
           onThemeSync: t => setTheme(t)
         });

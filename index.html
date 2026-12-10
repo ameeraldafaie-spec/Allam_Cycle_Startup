@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Allam Cycle sCO₂ Startup &amp; ASU Integration Suite — Index Dashboard</title>
 
-  <!-- Shared Data Core (Works offline & on GitHub Pages) -->
+  <!-- Shared Data & UI Core (Works offline & on GitHub Pages) -->
   <script src="./allam_data.js"></script>
+  <script src="./allam_studio_ui.js"></script>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -118,7 +119,7 @@
       </button>
     </div>
 
-    <!-- Grouped 7-Studio Navigation List -->
+    <!-- Grouped 8-Studio Navigation List -->
     <nav id="sidebarNav" class="flex-1 overflow-y-auto p-2 space-y-3 slim-scroll-dark"></nav>
 
     <!-- Sidebar Footer: Live JSON Import, Path Config & Shortcuts -->
@@ -134,8 +135,8 @@
         <span class="sb-hide-collapsed truncate">Path Config</span>
       </button>
       <div class="px-2 flex items-center justify-between text-[10px] font-mono text-slate-500 sb-hide-collapsed">
-        <span>Alt+0..7 · [ Rail</span>
-        <span id="loadedCounter">0/7 loaded</span>
+        <span>Alt+0..8 · [ Rail</span>
+        <span id="loadedCounter">0/8 loaded</span>
       </div>
     </div>
   </aside>
@@ -145,7 +146,6 @@
 
     <!-- Compact Top Utility Bar (~48px) -->
     <header id="topBar" class="h-12 bg-white border-b border-slate-200 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-20">
-      <!-- Left: Mobile Menu, Back to Overview, Breadcrumb & Active Pill -->
       <div class="flex items-center gap-2 min-w-0">
         <button id="btnOpenMobileNav" type="button" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer transition shrink-0" aria-label="Open navigation">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -167,9 +167,8 @@
         </div>
       </div>
 
-      <!-- Center / Right: Global Phase & Theme Sync + Studio Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <!-- Global Phase Pin (syncs across all loaded studios) -->
+        <!-- Global Phase Pin -->
         <div class="hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px]">
           <span class="font-bold text-slate-500">Sync Phase:</span>
           <select id="globalPhaseSelect" class="bg-white border border-slate-300 rounded px-1.5 py-0.5 font-mono font-semibold text-slate-800 text-[11px] cursor-pointer">
@@ -202,7 +201,7 @@
         <!-- Studio Controls (hidden on Home) -->
         <div id="studioTopControls" class="hidden items-center gap-1.5 shrink-0">
           <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-            <button id="btnPrevStudio" type="button" class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition cursor-pointer" title="Previous Studio">&larr; 07</button>
+            <button id="btnPrevStudio" type="button" class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition cursor-pointer" title="Previous Studio">&larr; 08</button>
             <span class="w-px h-3.5 bg-slate-200 mx-0.5"></span>
             <button id="btnNextStudio" type="button" class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition cursor-pointer" title="Next Studio">02 &rarr;</button>
           </div>
@@ -223,7 +222,7 @@
           </button>
         </div>
 
-        <!-- Home Quick Controls (shown only on Home) -->
+        <!-- Home Quick Controls -->
         <div id="homeTopControls" class="flex items-center gap-1.5 shrink-0">
           <button id="btnTopExportCsv" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold transition cursor-pointer" title="Download filled P0-P10 Charts CSV">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
@@ -246,7 +245,6 @@
     <!-- ==================== MAIN WORKSPACE AREA ==================== -->
     <main id="studioStage" class="flex-1 relative overflow-hidden" style="height: calc(100vh - 48px);">
 
-      <!-- Missing allam_data.js Guard Banner -->
       <div id="missingDataBanner" class="hidden m-4 p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-950 text-xs">
         <strong class="font-bold">Missing <code>allam_data.js</code>:</strong> Place <code>allam_data.js</code> in the same folder as <code>index.html</code> and reload the page.
       </div>
@@ -267,12 +265,15 @@
                   Allam Cycle sCO₂ Cold-Startup &amp; ASU Integration Suite
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Unified interactive doctoral suite spanning zero-fuel motoring (<span class="font-mono text-white">P0, &eta;<sub>is</sub>=0</span>), FSNL ignition (<span class="font-mono text-white">P1</span>), fired part-load ramp (<span class="font-mono text-white">P2–P8</span>), ASU-decoupled base load (<span class="font-mono text-white">P9</span>), and the IEAGHG HBD-validated design point (<span class="font-mono text-white">P10</span>). Global phase pinning, themes, and JSON imports sync live across all 7 studios.
+                  Unified interactive doctoral suite spanning zero-fuel motoring (<span class="font-mono text-white">P0, &eta;<sub>is</sub>=0</span>), FSNL ignition (<span class="font-mono text-white">P1</span>), fired part-load ramp (<span class="font-mono text-white">P2–P8</span>), ASU-decoupled base load (<span class="font-mono text-white">P9</span>), IEAGHG-validated design point (<span class="font-mono text-white">P10</span>), and live Heat &amp; Mass Balance (<span class="font-mono text-white">Studio 08</span>).
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" data-launch="08" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer">
+                  Launch H&amp;MB Studio (08) &rarr;
+                </button>
                 <button type="button" data-launch="07" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer">
-                  Launch PFD Studio (07) &rarr;
+                  PFD Studio (07)
                 </button>
                 <button type="button" data-launch="01" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold transition cursor-pointer">
                   Start at Studio 01
@@ -281,16 +282,19 @@
             </div>
           </section>
 
-          <!-- 5 Dynamic Executive KPI Tiles (Computed from ALLAM_SUITE) -->
+          <!-- Global What-If Simulation Strip on Overview -->
+          <div id="homeWhatIfHost"></div>
+
+          <!-- 5 Dynamic Executive KPI Tiles -->
           <section id="executiveKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></section>
 
           <!-- Interactive Search & Category Filter Bar -->
           <section class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter Studios">
-              <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer transition">All (7)</button>
+              <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer transition">All (8)</button>
               <button type="button" data-filter="analysis" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Analysis (01–03)</button>
               <button type="button" data-filter="validation" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Validation &amp; Stages (04–05)</button>
-              <button type="button" data-filter="control" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Control &amp; PFD (06–07)</button>
+              <button type="button" data-filter="control" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Control, PFD &amp; H&amp;MB (06–08)</button>
             </div>
 
             <div class="relative w-full sm:w-72">
@@ -299,7 +303,7 @@
             </div>
           </section>
 
-          <!-- 7 Rich Studio Launch Cards -->
+          <!-- 8 Rich Studio Launch Cards -->
           <section id="studioCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
 
           <!-- Dynamic P0–P10 Startup Roadmap Strip -->
@@ -312,7 +316,7 @@
               <div class="flex items-center gap-1.5">
                 <button id="btnRoadmapCsvFull" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-semibold cursor-pointer transition">CSV (S6 + Diffuser)</button>
                 <button type="button" data-launch="06" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-[11px] font-semibold cursor-pointer transition">Flowchart (06)</button>
-                <button type="button" data-launch="07" class="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-[11px] font-semibold cursor-pointer transition">PFD (07)</button>
+                <button type="button" data-launch="08" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-semibold cursor-pointer transition">H&amp;MB (08)</button>
               </div>
             </div>
             <div id="roadmapGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs"></div>
@@ -321,7 +325,7 @@
         </div>
       </div>
 
-      <!-- 2. EMBEDDED MULTI-VIEW IFRAME STAGE (Lazy-mounted, kept alive in DOM) -->
+      <!-- 2. EMBEDDED MULTI-VIEW IFRAME STAGE -->
       <div id="iframeStage" class="hidden w-full h-full relative bg-white"></div>
 
     </main>
@@ -342,7 +346,7 @@
 
       <div class="p-4 space-y-3 overflow-y-auto flex-1 slim-scroll text-xs">
         <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-sky-950 leading-relaxed">
-          <strong class="font-bold">Deployment Layout:</strong> Place <code class="font-mono font-bold">index.html</code>, <code class="font-mono font-bold">allam_data.js</code>, and the 7 studio HTML files (<code class="font-mono font-bold">01_...</code> to <code class="font-mono font-bold">07_...</code>) in the same folder or GitHub Pages root. Use <strong>Import JSON Data</strong> in the sidebar anytime you run the v4 Python extractor on a newer <code class="font-mono">.xlsm</code> model.
+          <strong class="font-bold">Deployment Layout:</strong> Place <code class="font-mono font-bold">index.html</code>, <code class="font-mono font-bold">allam_data.js</code>, <code class="font-mono font-bold">allam_studio_ui.js</code>, <code class="font-mono font-bold">08_hmb_engine.js</code>, and the 8 studio HTML files (<code class="font-mono font-bold">01_...</code> to <code class="font-mono font-bold">08_...</code>) in the same folder or GitHub Pages root.
         </div>
         <div id="pathInputsList" class="space-y-2"></div>
       </div>
@@ -365,11 +369,11 @@
     </div>
   </div>
 
-  <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     (function () {
       'use strict';
 
+      const UI = window.ALLAM_UI;
       const STORAGE_PATHS_KEY = 'allam_suite_custom_paths_v1';
       const STORAGE_SIDEBAR_KEY = 'allam_suite_sidebar_collapsed_v1';
       const SESSION_DATA_KEY = 'allam_suite_live_override_v1';
@@ -421,7 +425,7 @@
           tags: ['S1 P & T + Diffuser', 'S2 PR, Work & Φ', 'S3 h–s / T–s Mollier', 'S4 Stage Table']
         },
         {
-          id: '06', group: 'control', groupLabel: 'Control Logic & Process Schematics',
+          id: '06', group: 'control', groupLabel: 'Control, PFD & Heat/Mass Balance',
           title: 'Startup Control Flowchart',
           shortDesc: '3-Col State Transitions, Live Editor, TikZ',
           description: 'Publication-grade supervisory startup control flowchart translating Rev3 optimization objectives (P0–P8) and steady-state benchmarks (P9–P10) into sequential gates, with live editing and TikZ export.',
@@ -430,30 +434,47 @@
           tags: ['3-Col Transitions', 'Rev3 Dynamic Presets', 'Pure SVG / PNG / TikZ']
         },
         {
-          id: '07', group: 'control', groupLabel: 'Control Logic & Process Schematics',
+          id: '07', group: 'control', groupLabel: 'Control, PFD & Heat/Mass Balance',
           title: 'Phase Schematics & PFD',
           shortDesc: 'Planar PFD + Diffuser, Editable Labels, CV',
           description: 'Zero-crossing planar PFD with Turbine Diffuser, exclusive ASU/compressor thermal integration, 100% CO₂ lumped flow basis, 2×2 progression matrix, recuperator CV, and fully editable stream & box labels.',
           defaultFile: './07_phase_schematics_pfd_studio_allam_cycle_startup_asu_integration.html',
           dotClass: 'bg-cyan-400', accentHex: '#06b6d4', badgeBg: 'bg-cyan-50 text-cyan-900 border-cyan-200',
           tags: ['PFD + Diffuser', '4-Panel Matrix (2×2)', 'Fully Editable Labels']
+        },
+        {
+          id: '08', group: 'control', groupLabel: 'Control, PFD & Heat/Mass Balance',
+          title: 'Heat & Mass Balance Studio',
+          shortDesc: 'Stream Mass/Duty Flowsheet, Closure & Inspector',
+          description: 'Interactive heat and mass balance diagram with clickable streams and equipment units, mass-flow or thermal-duty pipe scaling, mass/energy balance closure checks, and live CSV/SVG/PNG export.',
+          defaultFile: './08_heat_mass_balance_studio_allam_cycle.html',
+          dotClass: 'bg-emerald-400', accentHex: '#059669', badgeBg: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+          tags: ['H&MB Flowsheet', 'Mass & Duty Closure', 'Stream Inspector']
         }
       ];
 
       const GROUPS = [
         { key: 'analysis',   label: 'Thermodynamic & Parametric Analysis' },
         { key: 'validation', label: 'Validation & Turbomachinery' },
-        { key: 'control',    label: 'Control Logic & Process Schematics' }
+        { key: 'control',    label: 'Control, PFD & Heat/Mass Balance' }
       ];
 
-      let activeSuite = loadInitialSuite();
+      let baseSuite = loadBaseSuite();
+      let activeSuite = getEffectiveSuite();
 
-      function loadInitialSuite() {
+      function loadBaseSuite() {
         try {
           const cached = sessionStorage.getItem(SESSION_DATA_KEY);
           if (cached) return JSON.parse(cached);
         } catch (_) {}
         return window.ALLAM_SUITE || null;
+      }
+
+      function getEffectiveSuite() {
+        if (!baseSuite) return null;
+        return UI && typeof UI.applyWhatIfToSuite === 'function'
+          ? UI.applyWhatIfToSuite(baseSuite, UI.getSimParams())
+          : baseSuite;
       }
 
       const state = {
@@ -480,15 +501,14 @@
       function getStudioById(id) { return STUDIOS.find(s => s.id === id) || null; }
       function getStudioUrl(studio) { return (state.customPaths[studio.id] || '').trim() || studio.defaultFile; }
 
-      // =========================================================================
-      // GLOBAL SYNC BROADCAST (postMessage to all mounted studios)
-      // =========================================================================
       function buildSyncPayload() {
         if (!activeSuite) return null;
+        const simParams = UI ? UI.getSimParams() : null;
         return {
           type: 'ALLAM_SUITE_SYNC',
           phase: state.globalPhase,
           theme: state.globalTheme,
+          simParams,
           suiteData: {
             meta: activeSuite.meta,
             constants: activeSuite.constants,
@@ -524,13 +544,18 @@
           Object.values(state.mountedFrames).forEach(fr => {
             if (fr.contentWindow !== e.source) syncFrame(fr);
           });
+        } else if (msg.type === 'ALLAM_SIM_FROM_CHILD') {
+          if (msg.simParams && UI) UI.setSimParams(msg.simParams);
+          activeSuite = getEffectiveSuite();
+          renderDynamicOverviewData();
+          Object.values(state.mountedFrames).forEach(fr => {
+            if (fr.contentWindow !== e.source) syncFrame(fr);
+          });
         }
       });
 
-      // =========================================================================
-      // DYNAMIC HOME KPIs & ROADMAP (FROM activeSuite)
-      // =========================================================================
       function renderDynamicOverviewData() {
+        activeSuite = getEffectiveSuite();
         if (!activeSuite || !activeSuite.phases) {
           document.getElementById('missingDataBanner').classList.remove('hidden');
           return;
@@ -540,14 +565,15 @@
         const ph = activeSuite.phases;
         const p0 = ph[0], p1 = ph[1], p6 = ph[6], p9 = ph[9], p10 = ph[10];
         const dGross = p10.grossMW - p9.grossMW;
-        const dGrossPct = (dGross / p9.grossMW) * 100;
+        const dGrossPct = p9.grossMW !== 0 ? (dGross / Math.abs(p9.grossMW)) * 100 : 0;
         const dEff = p10.eff - p9.eff;
         const dTdil = p10.tDil - p9.tDil;
         const p10S6 = p10.turbineStages[5];
         const cal = activeSuite.plantCalibration1200 && activeSuite.plantCalibration1200.summary;
+        const simTag = activeSuite.meta && activeSuite.meta.simActive ? ' [What-If Active]' : '';
 
-        document.getElementById('sidebarDataTag').textContent = `${activeSuite.meta.revision || 'Rev3'} (P0–P10)`;
-        document.getElementById('heroDataBadge').textContent = `${activeSuite.meta.workbook} · Live Shared Data Core (P0–P10)`;
+        document.getElementById('sidebarDataTag').textContent = `${activeSuite.meta.revision || 'Rev3'}${simTag} (P0–P10)`;
+        document.getElementById('heroDataBadge').textContent = `${activeSuite.meta.workbook}${simTag} · Live Shared Data Core (P0–P10)`;
 
         document.getElementById('executiveKpiGrid').innerHTML = `
           <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
@@ -557,7 +583,7 @@
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
             <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Turbine Efficiency (P10)</div>
-            <div class="text-xl font-extrabold font-mono text-emerald-700 mt-1 tabular-nums">${p10.eff.toFixed(1)}%</div>
+            <div class="text-xl font-extrabold font-mono text-emerald-700 mt-1 tabular-nums">${p10.eff !== null ? p10.eff.toFixed(1) + '%' : 'N/A'}</div>
             <div class="text-[11px] font-mono text-slate-600 mt-0.5">+${dEff.toFixed(1)} pts vs. P9 &middot; T<sub>dil</sub> +${dTdil.toFixed(1)} &deg;C</div>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
@@ -579,48 +605,29 @@
 
         document.getElementById('roadmapGrid').innerHTML = `
           <button type="button" data-launch="07" class="text-left p-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:border-slate-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-[10px] font-bold">P0</span>
-              <span class="text-[10px] font-mono text-slate-500">0% Fuel &middot; &eta;<sub>is</sub>=0</span>
-            </div>
+            <div class="flex items-center justify-between"><span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-[10px] font-bold">P0</span><span class="text-[10px] font-mono text-slate-500">0% Fuel &middot; &eta;<sub>is</sub>=0</span></div>
             <div class="font-bold text-slate-900 mt-1.5">Zero-Fuel Motoring</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">${p0.pin.toFixed(0)} bar / ${p0.tin.toFixed(1)} &deg;C &middot; ${p0.exhFlow.toFixed(1)} kg/s &middot; Q<sub>in</sub> ${p0.qPreheatMW.toFixed(2)} MW</div>
+            <div class="text-[11px] text-slate-600 mt-0.5">${p0.pin.toFixed(0)} bar / ${p0.tin.toFixed(1)} &deg;C &middot; ${p0.exhFlow.toFixed(1)} kg/s</div>
           </button>
-
           <button type="button" data-launch="01" class="text-left p-3 rounded-xl border border-indigo-200 bg-indigo-50/50 hover:border-indigo-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-mono text-[10px] font-bold">P1</span>
-              <span class="text-[10px] font-mono text-indigo-700">${(p1.fuelRatio * 100).toFixed(1)}% Fuel</span>
-            </div>
+            <div class="flex items-center justify-between"><span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-mono text-[10px] font-bold">P1</span><span class="text-[10px] font-mono text-indigo-700">${(p1.fuelRatio * 100).toFixed(1)}% Fuel</span></div>
             <div class="font-bold text-slate-900 mt-1.5">FSNL Ignition</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">LOX ON &middot; ${p1.tin.toFixed(1)} &deg;C / ${p1.pin.toFixed(1)} bar &middot; ${p1.exhFlow.toFixed(0)} kg/s</div>
+            <div class="text-[11px] text-slate-600 mt-0.5">LOX ON &middot; ${p1.tin.toFixed(1)} &deg;C / ${p1.pin.toFixed(1)} bar</div>
           </button>
-
           <button type="button" data-launch="02" class="text-left p-3 rounded-xl border border-blue-200 bg-blue-50/50 hover:border-blue-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 font-mono text-[10px] font-bold">P2–P8</span>
-              <span class="text-[10px] font-mono text-blue-700">35–95% Fuel</span>
-            </div>
+            <div class="flex items-center justify-between"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 font-mono text-[10px] font-bold">P2–P8</span><span class="text-[10px] font-mono text-blue-700">35–95% Fuel</span></div>
             <div class="font-bold text-slate-900 mt-1.5">Part-Load Ramp</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">61.2 bar plateau (P2–P5) &middot; P6 peak ${p6.eff.toFixed(1)}% / BWR ${p6.bwrPct.toFixed(1)}%</div>
+            <div class="text-[11px] text-slate-600 mt-0.5">P6 peak ${p6.eff !== null ? p6.eff.toFixed(1) + '%' : '—'} &middot; BWR ${p6.bwrPct !== null ? p6.bwrPct.toFixed(1) + '%' : '—'}</div>
           </button>
-
           <button type="button" data-launch="03" class="text-left p-3 rounded-xl border border-amber-200 bg-amber-50/60 hover:border-amber-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[10px] font-bold">P9</span>
-              <span class="text-[10px] font-mono text-amber-800">${(p9.fuelRatio * 100).toFixed(1)}% Fuel</span>
-            </div>
+            <div class="flex items-center justify-between"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[10px] font-bold">P9</span><span class="text-[10px] font-mono text-amber-800">${(p9.fuelRatio * 100).toFixed(1)}% Fuel</span></div>
             <div class="font-bold text-slate-900 mt-1.5">Base Load (Decoupled)</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">1,150 &deg;C TIT &middot; V-CUS ${p9.extraction.toFixed(2)} kg/s &middot; ${p9.grossMW.toFixed(1)} MW</div>
+            <div class="text-[11px] text-slate-600 mt-0.5">Bleed ${p9.extraction.toFixed(2)} kg/s &middot; ${p9.grossMW.toFixed(1)} MW</div>
           </button>
-
-          <button type="button" data-launch="04" class="text-left p-3 rounded-xl border border-sky-200 bg-sky-50/70 hover:border-sky-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 font-mono text-[10px] font-bold">P10</span>
-              <span class="text-[10px] font-mono text-sky-800">100% Fuel</span>
-            </div>
+          <button type="button" data-launch="08" class="text-left p-3 rounded-xl border border-sky-200 bg-sky-50/70 hover:border-sky-400 hover:bg-white transition cursor-pointer">
+            <div class="flex items-center justify-between"><span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 font-mono text-[10px] font-bold">P10</span><span class="text-[10px] font-mono text-sky-800">100% Fuel</span></div>
             <div class="font-bold text-slate-900 mt-1.5">Design Point (ASU ON)</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">T<sub>dil</sub> ${p10.tDil.toFixed(0)} &deg;C &middot; ${p10.grossMW.toFixed(1)} MW &middot; ${p10.eff.toFixed(1)}% &middot; Diffuser ${p10.pexh.toFixed(1)} bar</div>
+            <div class="text-[11px] text-slate-600 mt-0.5">T<sub>dil</sub> ${p10.tDil.toFixed(0)} &deg;C &middot; ${p10.grossMW.toFixed(1)} MW &middot; ${p10.eff !== null ? p10.eff.toFixed(1) + '%' : '—'}</div>
           </button>
         `;
 
@@ -629,9 +636,6 @@
         });
       }
 
-      // =========================================================================
-      // NAVIGATION & EMBEDDED MULTI-VIEW STAGE
-      // =========================================================================
       function navigateTo(viewId, updateHash = true) {
         const target = (viewId === 'home' || !getStudioById(viewId)) ? 'home' : viewId;
         state.activeView = target;
@@ -648,11 +652,11 @@
           if (state.zenMode) setZenMode(false);
           homeView.classList.remove('hidden');
           iframeStage.classList.add('hidden');
+          renderDynamicOverviewData();
           renderHomeCards();
         } else {
           homeView.classList.add('hidden');
           iframeStage.classList.remove('hidden');
-
           Object.values(state.mountedFrames).forEach(fr => fr.classList.add('hidden'));
 
           const studio = getStudioById(target);
@@ -699,9 +703,7 @@
         state.zenMode = on;
         document.body.classList.toggle('zen-mode', on);
         const activeFrame = state.mountedFrames[state.activeView];
-        if (activeFrame) {
-          setTimeout(() => { try { activeFrame.contentWindow.dispatchEvent(new Event('resize')); } catch (_) {} }, 80);
-        }
+        if (activeFrame) setTimeout(() => { try { activeFrame.contentWindow.dispatchEvent(new Event('resize')); } catch (_) {} }, 80);
       }
 
       function setSidebarCollapsed(collapsed) {
@@ -712,14 +714,8 @@
         try { localStorage.setItem(STORAGE_SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (_) {}
       }
 
-      function openMobileNav() {
-        document.getElementById('sidebar').classList.remove('-translate-x-full');
-        document.getElementById('mobileBackdrop').classList.remove('hidden');
-      }
-      function closeMobileNav() {
-        document.getElementById('sidebar').classList.add('-translate-x-full');
-        document.getElementById('mobileBackdrop').classList.add('hidden');
-      }
+      function openMobileNav() { document.getElementById('sidebar').classList.remove('-translate-x-full'); document.getElementById('mobileBackdrop').classList.remove('hidden'); }
+      function closeMobileNav() { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('mobileBackdrop').classList.add('hidden'); }
 
       function syncShellUI() {
         const isHome = state.activeView === 'home';
@@ -746,9 +742,7 @@
           const prev = STUDIOS[(idx - 1 + STUDIOS.length) % STUDIOS.length];
           const next = STUDIOS[(idx + 1) % STUDIOS.length];
           document.getElementById('btnPrevStudio').innerHTML = `&larr; ${prev.id}`;
-          document.getElementById('btnPrevStudio').title = `Previous: ${prev.id} · ${prev.title}`;
           document.getElementById('btnNextStudio').innerHTML = `${next.id} &rarr;`;
-          document.getElementById('btnNextStudio').title = `Next: ${next.id} · ${next.title}`;
         }
 
         const navHome = document.getElementById('navHomeBtn');
@@ -756,7 +750,7 @@
           ? 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-xs transition cursor-pointer sb-center-collapsed'
           : 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer sb-center-collapsed';
 
-        document.getElementById('loadedCounter').textContent = `${Object.keys(state.mountedFrames).length}/7 loaded`;
+        document.getElementById('loadedCounter').textContent = `${Object.keys(state.mountedFrames).length}/8 loaded`;
         renderSidebarNav();
       }
 
@@ -795,9 +789,7 @@
           `;
         }).join('');
 
-        nav.querySelectorAll('button[data-nav]').forEach(btn => {
-          btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
-        });
+        nav.querySelectorAll('button[data-nav]').forEach(btn => btn.addEventListener('click', () => navigateTo(btn.dataset.nav)));
       }
 
       function renderHomeCards() {
@@ -807,8 +799,7 @@
         const filtered = STUDIOS.filter(s => {
           if (state.filter !== 'all' && s.group !== state.filter) return false;
           if (!q) return true;
-          const hay = `${s.id} ${s.title} ${s.shortDesc} ${s.description} ${s.tags.join(' ')} ${getStudioUrl(s)}`.toLowerCase();
-          return hay.includes(q);
+          return `${s.id} ${s.title} ${s.shortDesc} ${s.description} ${s.tags.join(' ')} ${getStudioUrl(s)}`.toLowerCase().includes(q);
         });
 
         if (!filtered.length) {
@@ -850,14 +841,9 @@
           `;
         }).join('');
 
-        grid.querySelectorAll('button[data-launch]').forEach(btn => {
-          btn.addEventListener('click', () => navigateTo(btn.dataset.launch));
-        });
+        grid.querySelectorAll('button[data-launch]').forEach(btn => btn.addEventListener('click', () => navigateTo(btn.dataset.launch)));
       }
 
-      // =========================================================================
-      // PATH MODAL & UTILITIES
-      // =========================================================================
       function openPathModal() {
         const list = document.getElementById('pathInputsList');
         list.innerHTML = STUDIOS.map(s => {
@@ -896,11 +882,7 @@
           else state.customPaths[id] = val;
           if (state.mountedFrames[id]) state.mountedFrames[id].src = getStudioUrl(studio);
         });
-        saveCustomPaths();
-        closePathModal();
-        syncShellUI();
-        renderHomeCards();
-        showToast('Studio file paths saved');
+        saveCustomPaths(); closePathModal(); syncShellUI(); renderHomeCards(); showToast('Studio file paths saved');
       }
 
       function escapeHtml(s) {
@@ -918,10 +900,7 @@
       }
 
       function downloadCsv(includeS6) {
-        if (!window.ALLAM_SUITE || !activeSuite) {
-          showToast('allam_data.js not loaded');
-          return;
-        }
+        if (!activeSuite || !activeSuite.phases) { showToast('Suite data not loaded'); return; }
         const csv = '\uFEFF' + window.ALLAM_SUITE.exportChartsCSV(activeSuite.phases, includeS6);
         const fname = includeS6 ? 'Allam_Charts_P0_P10_S6_and_Diffuser.csv' : 'Allam_Charts_P0_P10_Sheet1.csv';
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -971,7 +950,6 @@
         document.getElementById('btnZenMode').addEventListener('click', () => setZenMode(true));
         document.getElementById('btnZenExit').addEventListener('click', () => setZenMode(false));
 
-        // Global Phase & Theme Sync
         document.getElementById('globalPhaseSelect').addEventListener('change', e => {
           state.globalPhase = e.target.value === 'none' ? null : Number(e.target.value);
           broadcastSync();
@@ -984,7 +962,6 @@
           showToast(`Synced theme: ${e.target.options[e.target.selectedIndex].text}`);
         });
 
-        // Live JSON Import
         document.getElementById('btnImportJson').addEventListener('click', () => document.getElementById('fileImportJson').click());
         document.getElementById('fileImportJson').addEventListener('change', e => {
           const file = e.target.files && e.target.files[0];
@@ -994,7 +971,7 @@
             try {
               const raw = JSON.parse(String(reader.result || '{}'));
               const parsed = window.ALLAM_SUITE.fromExtractedJson(raw);
-              activeSuite = parsed;
+              baseSuite = parsed;
               try { sessionStorage.setItem(SESSION_DATA_KEY, JSON.stringify(parsed)); } catch (_) {}
               renderDynamicOverviewData();
               broadcastSync();
@@ -1009,13 +986,10 @@
           reader.readAsText(file);
         });
 
-        // Charts CSV Downloads
         document.getElementById('btnTopExportCsv').addEventListener('click', () => downloadCsv(false));
         document.getElementById('btnRoadmapCsvFull').addEventListener('click', () => downloadCsv(true));
 
-        document.querySelectorAll('#homeView button[data-launch]').forEach(btn => {
-          btn.addEventListener('click', () => navigateTo(btn.dataset.launch));
-        });
+        document.querySelectorAll('#homeView button[data-launch]').forEach(btn => btn.addEventListener('click', () => navigateTo(btn.dataset.launch)));
 
         document.querySelectorAll('.filter-btn').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -1029,22 +1003,15 @@
           });
         });
 
-        document.getElementById('searchInput').addEventListener('input', e => {
-          state.search = e.target.value;
-          renderHomeCards();
-        });
+        document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value; renderHomeCards(); });
 
         document.getElementById('btnOpenPathModal').addEventListener('click', openPathModal);
         document.getElementById('btnTopPathConfig').addEventListener('click', openPathModal);
         document.getElementById('btnClosePathModal').addEventListener('click', closePathModal);
         document.getElementById('btnCancelPaths').addEventListener('click', closePathModal);
         document.getElementById('btnSavePaths').addEventListener('click', savePathsFromModal);
-        document.getElementById('pathModalBackdrop').addEventListener('click', e => {
-          if (e.target.id === 'pathModalBackdrop') closePathModal();
-        });
-        document.getElementById('btnResetPaths').addEventListener('click', () => {
-          state.customPaths = {}; saveCustomPaths(); openPathModal(); showToast('Reset to default filenames');
-        });
+        document.getElementById('pathModalBackdrop').addEventListener('click', e => { if (e.target.id === 'pathModalBackdrop') closePathModal(); });
+        document.getElementById('btnResetPaths').addEventListener('click', () => { state.customPaths = {}; saveCustomPaths(); openPathModal(); showToast('Reset to default filenames'); });
 
         window.addEventListener('hashchange', handleHashChange);
         window.addEventListener('keydown', e => {
@@ -1057,7 +1024,7 @@
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
           if (tag === 'input' || tag === 'textarea') return;
           if (e.key === '[') setSidebarCollapsed(!state.sidebarCollapsed);
-          else if (e.altKey && e.key >= '0' && e.key <= '7') {
+          else if (e.altKey && e.key >= '0' && e.key <= '8') {
             e.preventDefault();
             navigateTo(e.key === '0' ? 'home' : `0${e.key}`);
           }
@@ -1066,6 +1033,14 @@
 
       window.addEventListener('DOMContentLoaded', () => {
         setSidebarCollapsed(state.sidebarCollapsed);
+        if (UI && typeof UI.mountWhatIfBar === 'function') {
+          UI.mountWhatIfBar(document.getElementById('homeWhatIfHost'), {
+            onChange: () => {
+              renderDynamicOverviewData();
+              broadcastSync();
+            }
+          });
+        }
         renderDynamicOverviewData();
         bindEvents();
         renderHomeCards();

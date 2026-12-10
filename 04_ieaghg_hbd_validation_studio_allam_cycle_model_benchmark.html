@@ -83,6 +83,9 @@
     <!-- Executive KPI Strip -->
     <section id="kpiStrip" class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs viva-hide"></section>
 
+    <!-- What-If Simulation Strip -->
+    <div id="whatIfHost"></div>
+
     <!-- Collapsible Parameter Audit Bar (1-Block HBD) -->
     <section id="auditSection" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden viva-hide no-print">
       <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -195,7 +198,7 @@
         </div>
       </div>
 
-      <!-- TAB 3 (NEW): V3 · 1200 MW 2-BLOCK PLANT CALIBRATION (EXCLUDING CO2 EMISSIONS) -->
+      <!-- TAB 3: V3 · 1200 MW 2-BLOCK PLANT CALIBRATION -->
       <div id="viewTab3" class="hidden p-3 sm:p-4 space-y-3">
         <div id="kpiRowCalib" class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 text-xs viva-hide"></div>
 
@@ -235,7 +238,6 @@
           </div>
         </div>
 
-        <!-- 1200 MW Calibration Audit Table (No CO2 Emissions) -->
         <div class="overflow-x-auto rounded-xl border border-slate-200">
           <table class="w-full text-left border-collapse text-[11.5px] font-mono tabular-nums">
             <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 font-sans">
@@ -323,14 +325,27 @@
       function loadValidationData(sd) {
         SUITE = sd || window.ALLAM_SUITE;
         CALIB = SUITE.plantCalibration1200 || window.ALLAM_SUITE.plantCalibration1200;
+        const p10 = (SUITE.phases && SUITE.phases[10]) || null;
         VAL_DATA = (SUITE.ieaghgBoundary || window.ALLAM_SUITE.ieaghgBoundary).map(r => {
-          const absDiff = r.model - r.hbd, pctDiff = ((r.model - r.hbd) / r.hbd) * 100, absPct = Math.abs(pctDiff);
+          let modelVal = r.model;
+          if (p10 && SUITE.meta && SUITE.meta.simActive) {
+            if (r.id === 'qin') modelVal = p10.qInMW;
+            else if (r.id === 'fuel') modelVal = p10.fuel * 3600;
+            else if (r.id === 'o2') modelVal = p10.o2 * 3600;
+            else if (r.id === 'tin') modelVal = p10.tin;
+            else if (r.id === 'tdil') modelVal = p10.tDil;
+            else if (r.id === 'texh') modelVal = p10.texh;
+            else if (r.id === 'pexh') modelVal = p10.pexh;
+            else if (r.id === 'exh') modelVal = p10.exhFlow * 3600;
+            else if (r.id === 'cool') modelVal = p10.coolFlow * 3600;
+          }
+          const absDiff = modelVal - r.hbd, pctDiff = ((modelVal - r.hbd) / r.hbd) * 100, absPct = Math.abs(pctDiff);
           const tier = absPct > 10 ? 'outlier' : (absPct > 5 ? 'moderate' : (absPct > 1 ? 'close' : 'exact'));
-          return { ...r, absDiff, pctDiff, absPct, tier, ratioPct: (r.model / r.hbd) * 100 };
+          return { ...r, model: modelVal, absDiff, pctDiff, absPct, tier, ratioPct: (modelVal / r.hbd) * 100 };
         });
         const n = VAL_DATA.length, sorted = VAL_DATA.map(d => d.absPct).sort((a, b) => a - b);
         const noCool = VAL_DATA.filter(d => d.id !== 'cool');
-        const lx = VAL_DATA.map(d => Math.log10(d.hbd)), ly = VAL_DATA.map(d => Math.log10(d.model)), my = ly.reduce((a, v) => a + v, 0) / n;
+        const lx = VAL_DATA.map(d => Math.log10(d.hbd)), ly = VAL_DATA.map(d => Math.log10(Math.max(1e-6, d.model))), my = ly.reduce((a, v) => a + v, 0) / n;
         const ssTot = ly.reduce((a, v) => a + (v - my) ** 2, 0), ssRes = ly.reduce((a, v, i) => a + (v - lx[i]) ** 2, 0);
         STATS = {
           n, exactCount: VAL_DATA.filter(d => d.absPct <= 1).length, within5Count: VAL_DATA.filter(d => d.absPct <= 5).length,
@@ -344,7 +359,7 @@
       loadValidationData(SUITE);
 
       const SHOW_HIDE_SCHEMA = {
-        V1A: { series: [{ key: 'energy', label: 'Fuel & Energy (3)', def: true }, { key: 'temp', label: 'Temperatures (4)', def: true }, { key: 'press', label: 'Pressures (4)', def: true }, { key: 'flow', label: 'Mass Flows (5)', def: true }, { key: 'cool', label: 'Include Cooling Flow (−29.4%)', def: true }], elements: [{ key: 'tolBand', label: 'Tolerance Shaded Band', def: true }, { key: 'valTag', label: 'Model vs. HBD Values on Bars', def: true }] },
+        V1A: { series: [{ key: 'energy', label: 'Fuel & Energy (3)', def: true }, { key: 'temp', label: 'Temperatures (4)', def: true }, { key: 'press', label: 'Pressures (4)', def: true }, { key: 'flow', label: 'Mass Flows (5)', def: true }, { key: 'cool', label: 'Include Cooling Flow', def: true }], elements: [{ key: 'tolBand', label: 'Tolerance Shaded Band', def: true }, { key: 'valTag', label: 'Model vs. HBD Values on Bars', def: true }] },
         V1B: { series: [{ key: 'energy', label: 'Fuel & Energy Points', def: true }, { key: 'temp', label: 'Temperature Points', def: true }, { key: 'press', label: 'Pressure Points', def: true }, { key: 'flow', label: 'Mass Flow Points', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'identity', label: '1:1 Identity & Error Cones', def: true }, { key: 'callouts', label: 'Draggable Callouts', def: true }] },
         V2A: { series: [{ key: 'model', label: 'Allam Cycle Model', def: true }, { key: 'hbd', label: 'IEAGHG HBD Reference', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'deltaBadge', label: 'Delta % Tags Above Pairs', def: true }] },
         V2B: { series: [{ key: 'model', label: 'Allam Cycle Model', def: true }, { key: 'hbd', label: 'IEAGHG HBD Reference', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'deltaBadge', label: 'Delta % Tags Above Pairs', def: true }] },
@@ -353,15 +368,15 @@
       };
 
       const DEFAULT_TAKEAWAYS = {
-        tab1: 'Validated against the IEAGHG HBD 1-block reference across 16 boundary parameters, 8 match within ±0.15% (Total Energy Input −0.05%, O₂ −0.14%, TIT 1,149.5 vs. 1,150 °C, and 305/303/300 bar) and 12 of 16 lie within ±5% (median |Δ| = 1.08%, MAPE = 2.53% excluding cooling flow).',
-        tab2: 'Pure CH₄ LHV (+7.5%) vs. HBD natural gas cancels fuel mass flow (−7.1%) to lock combustor heat input (−0.05%), while fixing a 7.6% turbine cooling ratio (vs. 10.3% HBD) accounts for 63% of the exhaust flow gap (−4.8%) and +35 °C warmer diffuser exhaust.',
-        tab3: 'Scaled to the 2-block 1200 MW commercial plant (15 °C ambient), this model delivers 930.8 MW net at 58.87% LHV efficiency—matching Net Power in IEAGHG within +0.07 pts efficiency (+2.8% net output, −0.6% CO₂ compression, −0.2% total auxiliaries) and outperforming the conservative AmecFWI benchmark (854.4 MW, 55.4%).'
+        tab1: 'Validated against the IEAGHG HBD 1-block reference across 16 boundary parameters, with live What-If adjustments updating P10 boundary metrics.',
+        tab2: 'Pure CH₄ LHV (+7.5%) vs. HBD natural gas cancels fuel mass flow (−7.1%) to lock combustor heat input (−0.05%), while cooling ratio governs exhaust temperature.',
+        tab3: 'Scaled to the 2-block 1200 MW commercial plant (15 °C ambient), comparing This Work against Net Power in IEAGHG and IEAGHG AmecFWI.'
       };
 
       const DEFAULT_CALLOUTS = [
-        { id: 'cV1B-1', chartKey: 'V1B', paramId: 'cool', title: 'Cooling Flow (−29.4%)', detail: '7.6% model vs. 10.3% HBD ratio', accent: '#e11d48', x: 0.44, y: 0.56 },
-        { id: 'cV1B-2', chartKey: 'V1B', paramId: 'qin',  title: 'Heat Input (−0.05%)', detail: '767.8 vs. 768.2 MW (LHV/Fuel cancel)', accent: '#059669', x: 0.10, y: 0.22 },
-        { id: 'cV1B-3', chartKey: 'V1B', paramId: 'pexh', title: 'Pexh (−8.2%) & Texh (+4.7%)', detail: '31.2 vs. 34 bar · 775 vs. 740 °C', accent: '#d97706', x: 0.36, y: 0.78 }
+        { id: 'cV1B-1', chartKey: 'V1B', paramId: 'cool', title: 'Cooling Flow', detail: '7.6% model vs. 10.3% HBD ratio', accent: '#e11d48', x: 0.44, y: 0.56 },
+        { id: 'cV1B-2', chartKey: 'V1B', paramId: 'qin',  title: 'Heat Input', detail: '767.8 vs. 768.2 MW baseline', accent: '#059669', x: 0.10, y: 0.22 },
+        { id: 'cV1B-3', chartKey: 'V1B', paramId: 'pexh', title: 'Diffuser Pexh & Texh', detail: '31.2 bar · 775 °C baseline', accent: '#d97706', x: 0.36, y: 0.78 }
       ];
 
       const state = {
@@ -382,9 +397,6 @@
       const isCalloutVisible = c => { if (!state.showCallouts || !state.vis[c.chartKey].elements.callouts) return false; const r = VAL_DATA.find(x => x.id === c.paramId); return !r || state.vis[c.chartKey].series[r.cat] !== false; };
       const tierCol = (tier, th) => (tier === 'exact' ? th.emerald : (tier === 'close' ? th.sky : (tier === 'moderate' ? th.amber : th.rose)));
 
-      // =========================================================================
-      // CHART CONFIG BUILDERS (V1A, V1B, V2A, V2B, V3A, V3B)
-      // =========================================================================
       function buildV1AConfig(sf = 1, isExport = false) {
         const th = getTheme(), fb = th.fontBump, cv = state.vis.V1A;
         let rows = VAL_DATA.filter(r => cv.series[r.cat] && (r.id !== 'cool' || cv.series.cool));
@@ -399,7 +411,7 @@
             onClick: isExport ? undefined : (e, els) => { if (els && els.length) setActiveParam(rows[els[0].index].id); },
             plugins: {
               legend: { display: false },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => rows[it[0].dataIndex].name, label: it => { const r = rows[it.dataIndex]; return [` Model: ${fmtVal(r, r.model)} ${displayUnit(r)}`, ` IEAGHG HBD: ${fmtVal(r, r.hbd)} ${displayUnit(r)}`, ` Relative Error: ${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}%`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => rows[it[0].dataIndex].name, label: it => { const r = rows[it[0].dataIndex]; return [` Model: ${fmtVal(r, r.model)} ${displayUnit(r)}`, ` IEAGHG HBD: ${fmtVal(r, r.hbd)} ${displayUnit(r)}`, ` Relative Error: ${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}%`]; } } },
               divergingLabels: { enabled: true, rows: decorated, showTol: cv.elements.tolBand, tolPct: state.tolPct, labelMode: state.labelMode, labelFn: r => `${r.absPct < 0.05 ? '0.0%' : `${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(1)}%`}${cv.elements.valTag ? ` (${fmtVal(r, r.model)} vs ${fmtVal(r, r.hbd)})` : ''}`, scaleFactor: sf, theme: th }
             },
             scales: {
@@ -426,7 +438,7 @@
             onClick: isExport ? undefined : (e, els) => { if (els && els.length) setActiveParam(datasets[els[0].datasetIndex].data[els[0].index].row.id); },
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => datasets[it[0].datasetIndex].data[it[0].dataIndex].row.name, label: it => { const r = datasets[it.datasetIndex].data[it.dataIndex].row; return [` Model: ${fmtVal(r, r.model)} ${displayUnit(r)}`, ` HBD: ${fmtVal(r, r.hbd)} ${displayUnit(r)}`, ` Deviation: ${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}%`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => datasets[it[0].datasetIndex].data[it[0].dataIndex].row.name, label: it => { const r = datasets[it[0].datasetIndex].data[it[0].dataIndex].row; return [` Model: ${fmtVal(r, r.model)} ${displayUnit(r)}`, ` HBD: ${fmtVal(r, r.hbd)} ${displayUnit(r)}`, ` Deviation: ${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(2)}%`]; } } },
               scatterDecor: { enabled: true, parityIdentity: cv.elements.identity, tolPct: state.tolPct, labelMode: state.labelMode, keyIds: new Set(['pexh', 'pin', 'tin', 'texh', 'qin', 'fuel', 'cool', 'exh']), activeId: state.activeParamId, scaleFactor: sf, theme: th, isExport }
             },
             scales: {
@@ -464,7 +476,6 @@
         };
       }
 
-      // NEW V3A: 1200 MW 2-Block Power Balance Comparison
       function buildV3AConfig(sf = 1, isExport = false) {
         const th = getTheme(), fb = th.fontBump, cv = state.vis.V3A;
         const rows = CALIB.comparison.filter(r => r.unit === 'MW'), datasets = [];
@@ -490,7 +501,6 @@
         };
       }
 
-      // NEW V3B: Calibration Deviation (%) OR Plant Net Efficiency (%) Comparison
       function buildV3BConfig(sf = 1, isExport = false) {
         const th = getTheme(), fb = th.fontBump, cv = state.vis.V3B;
         if (state.v3bMode === 'eff') {
@@ -560,23 +570,20 @@
         }
       }
 
-      // =========================================================================
-      // KPI STRIPS, AUDIT BAR & TABLES
-      // =========================================================================
       function renderKPIsAndCalibTable() {
         document.getElementById('parityR2Tag').textContent = `Log-Parity R² = ${STATS.r2Log.toFixed(4)} (n = ${STATS.n})`;
         document.getElementById('kpiStrip').innerHTML = `
-          <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">1-Block Exact (&le; 1%)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.exactCount} / ${STATS.n} Parameters</div><div class="text-[10.5px] text-emerald-900/80 mt-0.5">Q<sub>in</sub> (&minus;0.05%), O<sub>2</sub> (&minus;0.14%), TIT, 305/303/300 bar</div></div>
+          <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">1-Block Exact (&le; 1%)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.exactCount} / ${STATS.n} Parameters</div><div class="text-[10.5px] text-emerald-900/80 mt-0.5">Q<sub>in</sub>, O<sub>2</sub>, TIT &amp; HP boundaries</div></div>
           <div class="bg-white rounded-xl border border-sky-200 bg-sky-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-sky-800">Within &plusmn;5% Band</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.within5Count} / ${STATS.n} (${Math.round((STATS.within5Count / STATS.n) * 100)}%)</div><div class="text-[10.5px] text-sky-900/80 mt-0.5">Median |&Delta;| = ${STATS.medianAbs.toFixed(2)}% &middot; MAPE ${STATS.mapeNoCool.toFixed(2)}%</div></div>
           <div class="bg-white rounded-xl border border-indigo-200 bg-indigo-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">2-Block Net Output</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${CALIB.summary.plantNetMW.toFixed(1)} MW</div><div class="text-[10.5px] text-indigo-900/80 mt-0.5">vs. 905.1 (IEAGHG) &amp; 854.4 MW (AmecFWI)</div></div>
-          <div class="bg-white rounded-xl border border-teal-200 bg-teal-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-teal-800">2-Block Net Efficiency</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${CALIB.summary.plantNetEffPct.toFixed(2)}% LHV</div><div class="text-[10.5px] text-teal-900/80 mt-0.5">Matches Net Power IEAGHG (58.8%) +0.07 pts</div></div>
-          <div class="bg-white rounded-xl border border-rose-200 bg-rose-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-rose-800">Largest 1-Block Offset</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">Cooling Flow &minus;29.4%</div><div class="text-[10.5px] text-rose-900/80 mt-0.5">7.6% model ratio vs. 10.3% IEAGHG HBD</div></div>
+          <div class="bg-white rounded-xl border border-teal-200 bg-teal-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-teal-800">2-Block Net Efficiency</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${CALIB.summary.plantNetEffPct.toFixed(2)}% LHV</div><div class="text-[10.5px] text-teal-900/80 mt-0.5">Matches Net Power IEAGHG (58.8%)</div></div>
+          <div class="bg-white rounded-xl border border-rose-200 bg-rose-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-rose-800">Cooling Flow Benchmark</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${VAL_DATA.find(x => x.id === 'cool').pctDiff.toFixed(1)}%</div><div class="text-[10.5px] text-rose-900/80 mt-0.5">7.6% model ratio vs. 10.3% HBD</div></div>
         `;
 
         const s = CALIB.summary;
         document.getElementById('kpiRowCalib').innerHTML = `
           <div class="rounded-xl border border-blue-200 bg-blue-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-blue-800">Turbine Gross Elec. (2 Units)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${s.turbGrossElecMW.toFixed(1)} MW</div><div class="text-[10.5px] font-mono text-blue-900/80 mt-0.5">Mech: ${s.turbMechMW.toFixed(1)} &minus; Comp ${s.co2CompMechMW.toFixed(1)} MW</div></div>
-          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Total CO₂ Compression</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${(s.co2CompMechMW + s.co2CompElecMW).toFixed(1)} MW</div><div class="text-[10.5px] font-mono text-indigo-900/80 mt-0.5">vs. 201.8 (IEAGHG) &middot; &minus;0.6% delta</div></div>
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Total CO₂ Compression</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${(s.co2CompMechMW + s.co2CompElecMW).toFixed(1)} MW</div><div class="text-[10.5px] font-mono text-indigo-900/80 mt-0.5">vs. 201.8 (IEAGHG)</div></div>
           <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-amber-800">ASU + Gas Comp + Util.</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${(s.asuMW + s.gasCompMW + s.utilitiesAuxMW).toFixed(1)} MW Aux</div><div class="text-[10.5px] font-mono text-amber-900/80 mt-0.5">ASU ${s.asuMW.toFixed(1)} + NG ${s.gasCompMW.toFixed(1)} + Util ${s.utilitiesAuxMW} MW</div></div>
           <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">Plant Net Output &amp; Eff.</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${s.plantNetMW.toFixed(1)} MW &middot; ${s.plantNetEffPct.toFixed(2)}%</div><div class="text-[10.5px] font-mono text-emerald-900/80 mt-0.5">Fuel: ${s.fuelFlowKgs.toFixed(3)} kg/s (Turb Net ${s.turbNetEffPct.toFixed(2)}%)</div></div>
         `;
@@ -639,9 +646,6 @@
       const generateCalibCSV = () => ['Parameter,Unit,This_Work,Net_Power_IEAGHG,IEAGHG_AmecFWI', ...CALIB.comparison.map(r => [`"${r.label}"`, r.unit, r.thisWork, r.netPowerIEAGHG ?? '', r.amecFWI ?? ''].join(','))].join('\n');
       const generateCalibLatex = () => ['% Requires \\usepackage{booktabs}', '\\begin{table}[htbp]', '  \\centering', '  \\caption{2-Block 1200 MW Allam Cycle plant calibration against IEAGHG benchmarks (15 $^\\circ$C ambient).}', '  \\label{tab:allam_1200mw_calibration}', '  \\footnotesize', '  \\begin{tabular}{lcrrr}', '    \\toprule', '    Parameter & Unit & This Work & Net Power (IEAGHG) & IEAGHG AmecFWI \\\\', '    \\midrule', ...CALIB.comparison.map(r => `    ${r.label.replace('CO₂', '$\\mathrm{CO_2}$')} & ${r.unit.replace('%', '\\%')} & ${r.thisWork.toFixed(r.unit === '%' ? 2 : 1)} & ${r.netPowerIEAGHG !== null ? r.netPowerIEAGHG.toFixed(r.unit === '%' ? 2 : 1) : '--'} & ${r.amecFWI !== null ? r.amecFWI.toFixed(r.unit === '%' ? 2 : 1) : '--'} \\\\`), '    \\bottomrule', '  \\end{tabular}', '\\end{table}'].join('\n');
 
-      // =========================================================================
-      // LAYOUTS, EXPORTS & EVENTS
-      // =========================================================================
       function renderAllShowHide() {
         Object.keys(SHOW_HIDE_SCHEMA).forEach(ck => UI.renderShowHideMenu(ck, {
           schema: SHOW_HIDE_SCHEMA, vis: state.vis, openDropdown: state.openDropdown,
@@ -700,9 +704,17 @@
         let plan;
         if (state.activeTab === 'tab1') plan = state.tab1Layout === 'v1a' ? { keys: ['V1A'], mode: 'single', tag: 'V1A_Deviation', title: 'V1A. IEAGHG HBD Deviation Profile (%)', sub: `1-block benchmark: ${STATS.within5Count}/16 within ±5%.` } : (state.tab1Layout === 'v1b' ? { keys: ['V1B'], mode: 'single', tag: 'V1B_Parity', title: 'V1B. Log-Scale Parity Plot', sub: `R² = ${STATS.r2Log.toFixed(4)} across 16 parameters.` } : { keys: ['V1A', 'V1B'], mode: 'side', splitFrac: 0.56, tag: 'V1_HBD_Validation', title: 'V1. IEAGHG HBD Boundary Validation', sub: `1-block benchmark: ${STATS.exactCount}/16 exact (≤1%), ${STATS.within5Count}/16 within ±5%.` });
         else if (state.activeTab === 'tab2') plan = state.tab2Layout === 'v2a' ? { keys: ['V2A'], mode: 'single', tag: `V2A_${state.v2aMode}`, title: 'V2A. Cycle Thermal/Pressure Boundaries', sub: 'Model vs. IEAGHG HBD.' } : (state.tab2Layout === 'v2b' ? { keys: ['V2B'], mode: 'single', tag: `V2B_${state.v2bMode}`, title: 'V2B. Cycle Mass Flow Benchmark', sub: 'Model vs. IEAGHG HBD.' } : { keys: ['V2A', 'V2B'], mode: 'side', splitFrac: 0.50, tag: 'V2_Subsystems', title: 'V2. Subsystem Benchmarks: Model vs. IEAGHG HBD', sub: 'Side-by-side comparison.' });
-        else plan = state.tab3Layout === 'v3a' ? { keys: ['V3A'], mode: 'single', tag: 'V3A_1200MW_Power', title: 'V3A. 2-Block 1200 MW Power Balance Calibration', sub: 'This Work vs. Net Power in IEAGHG & IEAGHG AmecFWI.' } : (state.tab3Layout === 'v3b' ? { keys: ['V3B'], mode: 'single', tag: `V3B_1200MW_${state.v3bMode}`, title: 'V3B. 1200 MW Calibration Benchmark', sub: 'Deviation & Net Efficiency comparison.' } : { keys: ['V3A', 'V3B'], mode: 'side', splitFrac: 0.58, tag: 'V3_1200MW_Calibration', title: 'V3. 1200 MW 2-Block Plant Calibration (No CO₂ Emissions)', sub: 'This Work (930.8 MW, 58.87%) vs. Net Power IEAGHG & AmecFWI.' });
+        else plan = state.tab3Layout === 'v3a' ? { keys: ['V3A'], mode: 'single', tag: 'V3A_1200MW_Power', title: 'V3A. 2-Block 1200 MW Power Balance Calibration', sub: 'This Work vs. Net Power in IEAGHG & IEAGHG AmecFWI.' } : (state.tab3Layout === 'v3b' ? { keys: ['V3B'], mode: 'single', tag: `V3B_1200MW_${state.v3bMode}`, title: 'V3B. 1200 MW Calibration Benchmark', sub: 'Deviation & Net Efficiency comparison.' } : { keys: ['V3A', 'V3B'], mode: 'side', splitFrac: 0.58, tag: 'V3_1200MW_Calibration', title: 'V3. 1200 MW 2-Block Plant Calibration (No CO₂ Emissions)', sub: 'This Work vs. Net Power IEAGHG & AmecFWI.' });
         const opts = { presetKey: state.exportPreset, plan, builders: BUILDERS, journalClean: state.journalClean, takeawayText: state.takeaways[state.activeTab], theme: getTheme(), callouts: state.callouts, isCalloutVisible, getAnchor: getCalloutAnchor, accentBarColor: '#0d9488', filePrefix: 'sCO2_Studio4' };
         if (kind === 'png') CH.exportPNG(opts); else CH.exportSVG(opts);
+      }
+
+      function refreshFromSuite(sd) {
+        loadValidationData(sd);
+        renderKPIsAndCalibTable();
+        renderAuditBar();
+        renderValidationTable();
+        if (state.activeTab !== 'tab4') rebuildCharts();
       }
 
       function bindEvents() {
@@ -771,10 +783,14 @@
           calloutTargetOptions: VAL_DATA.map(r => ({ value: r.id, label: `${r.name} (${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(1)}%)` })),
           csvButtonLabel: 'Download 1-Block Validation (CSV)'
         });
+        UI.mountWhatIfBar(document.getElementById('whatIfHost'), {
+          onChange: (_, nextSuite) => refreshFromSuite(nextSuite)
+        });
         renderKPIsAndCalibTable(); renderAuditBar(); renderAllShowHide(); syncTakeaway(); applyLayouts(); renderValidationTable(); rebuildCharts(); bindEvents();
 
         UI.initSync({
-          onDataUpdate: sd => { loadValidationData(sd); renderKPIsAndCalibTable(); renderAuditBar(); renderValidationTable(); rebuildCharts(); },
+          onDataUpdate: sd => refreshFromSuite(sd),
+          onSimSync: () => refreshFromSuite(UI.getSuiteData()),
           onThemeSync: t => setTheme(t)
         });
       });
