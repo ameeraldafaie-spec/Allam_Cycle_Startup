@@ -4,15 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>09 · Allam Cycle Startup &amp; ASU Coupling Calculator</title>
-
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./allam_data.js"></script>
-  <script src="./allam_studio_ui.js"></script>
-
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
   <script>
     tailwind.config = {
       theme: {
@@ -25,1329 +20,407 @@
       }
     };
   </script>
-
   <style>
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
-      -webkit-font-smoothing: antialiased;
-    }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    input[type="range"] { accent-color: #0284c7; }
-    body.viva-mode { background: #fff; }
-    body.viva-mode .viva-hide { display: none !important; }
-    body.viva-mode #vivaExitPill { display: inline-flex !important; }
-    body.viva-mode #mainWorkspace { max-width: 100% !important; padding: 10px 18px !important; }
+    input[type="range"] { accent-color: #0284c7; height: 8px; cursor: pointer; }
   </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3 space-y-3">
 
-  <!-- ==================== TOP BAR ==================== -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs viva-hide">
-    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-2 min-w-0">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shrink-0">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          09 &middot; Startup &amp; ASU Coupling Calculator
-        </span>
-        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-mono font-semibold">
-          Rev3 Calibrated Surrogate &middot; ASU &alpha;<sub>ASU</sub> &isin; [0, 1] &middot; Fixed Fuel vs. Fixed TIT
-        </span>
+    <!-- LIVE INTERACTIVE OUTPUT HEADER (UPDATES ON EVERY SLIDER / CLICK) -->
+    <header class="rounded-2xl bg-slate-900 text-white p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950 font-mono text-[11px] font-extrabold">STUDIO 09 · LIVE CALCULATOR</span>
+          <span id="activeConfigTag" class="font-mono text-xs text-sky-300 font-bold">Anchor P1 · α_ASU 0% · Mode A (Fixed Fuel)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnReset09" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold cursor-pointer">Reset Anchor</button>
+          <button id="btnCsv09" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">Download CSV</button>
+        </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button id="btnResetBaseline" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer">Reset to Anchor</button>
-        <button id="btnExportCSV" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">Export CSV</button>
-        <button id="btnCopyLatex" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">LaTeX Row</button>
-        <button id="btnVivaMode" type="button" class="px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-semibold transition cursor-pointer"><span class="hidden sm:inline">Viva Mode</span></button>
+      <!-- Live Numeric Readout Strip -->
+      <div id="liveReadoutLine" class="rounded-xl bg-slate-950/90 border border-slate-800 px-3.5 py-2 font-mono text-xs text-emerald-300 tabular-nums flex flex-wrap items-center justify-between gap-2">
+        <span id="liveMainMetrics">Fuel: 3.79 kg/s | T_dil: 57.3 °C | TIT: 131.9 °C | Gross: 0.0 MW | ASU: 0.0 MW | Net Plant: -10.8 MW</span>
+        <span id="liveDeltaMetrics" class="text-sky-300 font-bold">ΔNet vs P1: +0.0 MW</span>
       </div>
-    </div>
-  </header>
 
-  <button id="vivaExitPill" type="button" class="hidden fixed top-3 right-4 z-50 items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg border border-slate-700 cursor-pointer transition">Exit Viva Mode (Esc)</button>
-
-  <!-- ==================== MAIN WORKSPACE ==================== -->
-  <main id="mainWorkspace" class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3 flex-1">
-
-    <!-- PHASE ANCHOR BAR -->
-    <section class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-      <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">1. Select Rev3 Baseline Anchor:</span>
-        <div id="anchorButtons" class="flex flex-wrap items-center gap-1"></div>
+      <!-- Live Visual Power Bars -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs tabular-nums">
+        <div class="rounded-xl bg-slate-800/90 border border-slate-700 p-2.5">
+          <div class="flex justify-between"><span class="text-sky-300 font-bold">Gross Electrical</span><span id="barValGross" class="font-extrabold">0.0 MW</span></div>
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden mt-1.5"><div id="barFillGross" class="h-full bg-blue-500 transition-all duration-100" style="width:2%"></div></div>
+        </div>
+        <div class="rounded-xl bg-slate-800/90 border border-slate-700 p-2.5">
+          <div class="flex justify-between"><span class="text-amber-300 font-bold">ASU Auxiliary Load</span><span id="barValAsu" class="font-extrabold">0.0 MW</span></div>
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden mt-1.5"><div id="barFillAsu" class="h-full bg-amber-400 transition-all duration-100" style="width:0%"></div></div>
+        </div>
+        <div class="rounded-xl bg-slate-800/90 border border-slate-700 p-2.5">
+          <div class="flex justify-between"><span class="text-emerald-300 font-bold">Net Plant Output</span><span id="barValNet" class="font-extrabold">-10.8 MW</span></div>
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden mt-1.5"><div id="barFillNet" class="h-full bg-emerald-400 transition-all duration-100" style="width:2%"></div></div>
+        </div>
       </div>
-      <div class="flex items-center gap-2 text-[11px] font-mono text-slate-500 shrink-0">
-        <span id="anchorLabel" class="font-bold text-slate-800">Anchor: P6 · 75% Fuel Flow</span>
+    </header>
+
+    <!-- PHASE ANCHOR BUTTONS -->
+    <section class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Phase Anchor:</span>
+        <div id="anchorBtnGroup" class="flex flex-wrap gap-1"></div>
       </div>
+      <span id="anchorDesc" class="text-xs font-mono text-slate-600">P1 · Full-Speed-No-Load (FSNL)</span>
     </section>
 
-    <!-- OPERATING GUARDRAILS & CONSTRAINT ALERTS -->
-    <section id="guardrailBar" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></section>
-
-    <!-- MAIN 12-COL CALCULATOR GRID -->
+    <!-- MAIN CONTROLS + OUTPUTS -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
-      <!-- LEFT 4 COLS: CONTROLS & ASU COUPLING MODEL -->
+      <!-- LEFT 4 COLS: INTERACTIVE LEVERS -->
       <aside class="xl:col-span-4 space-y-3">
+        <div class="bg-slate-900 text-white rounded-2xl border border-slate-800 p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">ASU Coupling Controls</h2>
+            <button id="btnToggleFullAsu" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-extrabold cursor-pointer">Toggle 100% ASU</button>
+          </div>
 
-        <!-- Control Mode & ASU Coupling Card -->
-        <div class="bg-slate-900 text-white rounded-2xl border border-slate-800 p-4 space-y-3 shadow-sm">
-          <div class="flex items-center justify-between gap-2">
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-800 text-xs">
+            <button type="button" data-mode="fixed_fuel" class="mode-pill py-1.5 px-2 rounded-lg font-bold bg-sky-500 text-slate-950 cursor-pointer">Fixed Fuel</button>
+            <button type="button" data-mode="fixed_tit" class="mode-pill py-1.5 px-2 rounded-lg font-semibold text-slate-300 cursor-pointer">Fixed TIT</button>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1">
+              <span>ASU Coupling (α_ASU)</span>
+              <span id="lblAlpha" class="text-sky-300 font-bold">0%</span>
+            </div>
+            <input id="inAlpha" type="range" min="0" max="100" step="1" value="0" class="w-full" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs font-mono">
             <div>
-              <h2 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">2. ASU Part-Load Coupling Model</h2>
-              <p class="text-[11px] text-slate-400">Calibrated to Rev3 P9&rarr;P10 &amp; 1200 MW ASU table</p>
+              <div class="flex justify-between mb-1"><span>ASU MW/(kg/s)</span><span id="lblSpec" class="text-amber-300 font-bold">1.26</span></div>
+              <input id="inSpec" type="range" min="0.80" max="1.80" step="0.02" value="1.26" class="w-full" />
             </div>
-            <button id="btnQuickEnableASU" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-extrabold cursor-pointer transition">Engage ASU (100%)</button>
-          </div>
-
-          <!-- Controller Strategy Selector -->
-          <div class="space-y-1">
-            <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Combustor Control Mode</label>
-            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-800 border border-slate-700 text-[11px]">
-              <button type="button" data-cmode="fixed_fuel" class="cmode-btn py-1.5 px-2 rounded-lg font-bold bg-sky-500 text-slate-950 cursor-pointer transition">Mode A: Fixed Fuel</button>
-              <button type="button" data-cmode="fixed_tit" class="cmode-btn py-1.5 px-2 rounded-lg font-semibold text-slate-300 hover:text-white cursor-pointer transition">Mode B: Fixed TIT</button>
-            </div>
-            <p id="cmodeHint" class="text-[10.5px] text-slate-400 leading-snug">Holds CH₄ flow fixed; ASU diluent preheat raises TIT &amp; gross output.</p>
-          </div>
-
-          <!-- ASU Integration Fraction Slider -->
-          <div class="space-y-1 pt-1 border-t border-slate-800">
-            <div class="flex items-center justify-between text-xs font-mono">
-              <span class="font-sans font-semibold text-slate-200">ASU Coupling (&alpha;<sub>ASU</sub>)</span>
-              <span id="valAlphaAsu" class="font-bold text-sky-300">0% (LOX Decoupled)</span>
-            </div>
-            <input id="sldAlphaAsu" type="range" min="0" max="100" step="1" value="0" class="w-full h-2 bg-slate-700 rounded-lg cursor-pointer" />
-            <div class="flex justify-between text-[10px] font-mono text-slate-400">
-              <span>0% (Stored LOX)</span>
-              <span>50% Hybrid</span>
-              <span>100% Online ASU</span>
+            <div>
+              <div class="flex justify-between mb-1"><span>Max ΔT_dil</span><span id="lblDt" class="text-orange-300 font-bold">+40.5°C</span></div>
+              <input id="inDt" type="range" min="0" max="70" step="0.5" value="40.5" class="w-full" />
             </div>
           </div>
 
-          <!-- ASU Specific Separation Power & Diluent Boost Calibration -->
-          <div class="grid grid-cols-2 gap-2.5 pt-1 border-t border-slate-800 text-xs">
-            <div>
-              <div class="flex justify-between text-[10.5px] mb-0.5">
-                <span class="text-slate-300">ASU Spec. Power</span>
-                <span id="valAsuSpec" class="font-mono font-bold text-amber-300">1.26</span>
-              </div>
-              <input id="sldAsuSpec" type="range" min="0.90" max="1.60" step="0.02" value="1.26" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
-              <div class="text-[9.5px] font-mono text-slate-400 mt-0.5">MW per (kg/s O₂)</div>
-            </div>
-
-            <div>
-              <div class="flex justify-between text-[10.5px] mb-0.5">
-                <span class="text-slate-300">Max &Delta;T<sub>dil</sub> Boost</span>
-                <span id="valAsuDt" class="font-mono font-bold text-orange-300">+40.5 &deg;C</span>
-              </div>
-              <input id="sldAsuDt" type="range" min="0" max="60" step="0.5" value="40.5" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
-              <div class="text-[9.5px] font-mono text-slate-400 mt-0.5">P9&rarr;P10 Calib: 40.5 &deg;C</div>
-            </div>
-          </div>
-
-          <!-- V-CUS Loop Bleed Valve Toggle -->
-          <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-200">V-CUS Loop Mass Bleed</div>
-              <div class="text-[10px] text-slate-400">Exports Fuel + O₂ to close mass balance</div>
-            </div>
-            <button id="btnToggleBleed" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-300 font-mono text-[11px] font-bold cursor-pointer transition">CLOSED (0 kg/s)</button>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+            <span class="text-xs font-semibold text-slate-200">V-CUS Loop Bleed</span>
+            <button id="btnBleed09" type="button" class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-600 font-mono text-xs font-bold cursor-pointer">CLOSED</button>
           </div>
         </div>
 
-        <!-- Cycle Boundary & Turbomachinery Sliders -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4 space-y-3">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">3. Cycle Boundary &amp; Turbomachinery</h2>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3 text-xs">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Cycle &amp; Turbomachinery Levers</h2>
 
-          <!-- Fuel Flow / Target TIT -->
-          <div id="ctrlFuelWrap" class="space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700">CH₄ Fuel Mass Flow</span>
-              <span id="valFuel" class="font-mono font-bold text-amber-700">11.52 kg/s (75.0%)</span>
-            </div>
-            <input id="sldFuel" type="range" min="0" max="17.0" step="0.05" value="11.515" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" />
+          <div id="wrapFuelSlider">
+            <div class="flex justify-between font-mono mb-1"><span class="font-sans font-semibold text-slate-700">CH₄ Fuel Flow</span><span id="lblFuel" class="font-bold text-amber-700">3.79 kg/s</span></div>
+            <input id="inFuel" type="range" min="0" max="18.0" step="0.05" value="3.79" class="w-full" />
           </div>
 
-          <div id="ctrlTargetTitWrap" class="hidden space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700">Target Turbine Inlet Temp (TIT)</span>
-              <span id="valTargetTit" class="font-mono font-bold text-rose-700">1,022.4 &deg;C</span>
-            </div>
-            <input id="sldTargetTit" type="range" min="130" max="1150" step="1" value="1022.4" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" />
+          <div id="wrapTitSlider" class="hidden">
+            <div class="flex justify-between font-mono mb-1"><span class="font-sans font-semibold text-slate-700">Target TIT</span><span id="lblTitTarget" class="font-bold text-rose-700">131.9 °C</span></div>
+            <input id="inTitTarget" type="range" min="130" max="1150" step="1" value="132" class="w-full" />
           </div>
 
-          <!-- Turbine Inlet Pressure Pin -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700">Turbine Inlet Pressure (P<sub>in</sub>)</span>
-              <span id="valPin" class="font-mono font-bold text-teal-700">277.1 bar</span>
-            </div>
-            <input id="sldPin" type="range" min="75" max="310" step="0.5" value="277.056" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" />
+          <div>
+            <div class="flex justify-between font-mono mb-1"><span class="font-sans font-semibold text-slate-700">Turbine Inlet P_in</span><span id="lblPin" class="font-bold text-teal-700">147.5 bar</span></div>
+            <input id="inPin" type="range" min="75" max="310" step="0.5" value="147.5" class="w-full" />
           </div>
 
-          <!-- Diffuser Exit Backpressure Pexh -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700">Diffuser Exit Pressure (P<sub>exh</sub>)</span>
-              <span id="valPexh" class="font-mono font-bold text-indigo-700">56.0 bar</span>
-            </div>
-            <input id="sldPexh" type="range" min="28" max="76" step="0.2" value="56.021" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" />
+          <div>
+            <div class="flex justify-between font-mono mb-1"><span class="font-sans font-semibold text-slate-700">Diffuser Exit P_exh</span><span id="lblPexh" class="font-bold text-indigo-700">63.2 bar</span></div>
+            <input id="inPexh" type="range" min="28" max="76" step="0.2" value="63.2" class="w-full" />
           </div>
 
-          <!-- Turbine Isentropic Efficiency & O2/CH4 Ratio -->
-          <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+          <div class="grid grid-cols-2 gap-3 font-mono pt-1 border-t border-slate-100">
             <div>
-              <div class="flex justify-between text-[10.5px] mb-0.5">
-                <span class="font-semibold text-slate-600">Turbine &eta;<sub>is</sub></span>
-                <span id="valEta" class="font-mono font-bold text-violet-700">0.92</span>
-              </div>
-              <input id="sldEta" type="range" min="0" max="0.95" step="0.01" value="0.92" class="w-full h-1.5 bg-slate-200 rounded-lg cursor-pointer" />
+              <div class="flex justify-between mb-1"><span class="font-sans text-slate-600">Turbine η_is</span><span id="lblEta" class="font-bold text-violet-700">0.92</span></div>
+              <input id="inEta" type="range" min="0" max="0.95" step="0.01" value="0.92" class="w-full" />
             </div>
             <div>
-              <div class="flex justify-between text-[10.5px] mb-0.5">
-                <span class="font-semibold text-slate-600">O₂/CH₄ Ratio</span>
-                <span id="valO2Ratio" class="font-mono font-bold text-teal-700">4.00</span>
-              </div>
-              <input id="sldO2Ratio" type="range" min="3.80" max="4.30" step="0.01" value="4.00" class="w-full h-1.5 bg-slate-200 rounded-lg cursor-pointer" />
+              <div class="flex justify-between mb-1"><span class="font-sans text-slate-600">O₂/CH₄ Ratio</span><span id="lblO2r" class="font-bold text-teal-700">4.00</span></div>
+              <input id="inO2r" type="range" min="3.80" max="4.30" step="0.01" value="4.00" class="w-full" />
             </div>
           </div>
         </div>
       </aside>
 
-      <!-- RIGHT 8 COLS: KPI TILES, BASELINE VS. SCENARIO DELTA TABLE & 6-STAGE / ASU BREAKDOWN -->
+      <!-- RIGHT 8 COLS: KPI CARDS, P2-P8 SWEEP SVG, AND TABLES -->
       <section class="xl:col-span-8 space-y-3">
+        <div id="kpiRow09" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
 
-        <!-- 6 Executive Output Tiles -->
-        <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
-
-        <!-- Interactive P2–P8 Part-Load Sweep Chart (ASU Enabled vs. Decoupled) -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">P2–P8 Part-Load Sweep: ASU Enabled (&alpha;<sub>ASU</sub>) vs. Decoupled (0%)</h3>
-              <p id="sweepChartSubtitle" class="text-[11px] text-slate-500">Hover any phase marker (P2–P8) to inspect Gross Power, ASU Load, Net Plant Power &amp; TIT</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-              <button type="button" data-sview="power" class="sview-btn px-2.5 py-1 rounded-md font-bold bg-blue-600 text-white cursor-pointer transition">Power (MW)</button>
-              <button type="button" data-sview="tit" class="sview-btn px-2.5 py-1 rounded-md font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition">TIT (&deg;C)</button>
-              <button type="button" data-sview="all" class="sview-btn px-2.5 py-1 rounded-md font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition">Power + TIT</button>
-              <button id="btnExportSweepCSV" type="button" class="px-2.5 py-1 rounded-md font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 cursor-pointer transition" title="Download full P2–P8 ASU-enabled vs. decoupled CSV">Sweep CSV</button>
+        <!-- P2-P8 Interactive Sweep Chart -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">P2–P8 Sweep: ASU Enabled vs. Decoupled (0%)</h3>
+            <div class="flex gap-1 font-mono text-[11px]">
+              <button type="button" data-sv="power" class="sv-btn px-2.5 py-1 rounded bg-blue-600 text-white font-bold cursor-pointer">Power</button>
+              <button type="button" data-sv="tit" class="sv-btn px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold cursor-pointer">TIT</button>
+              <button type="button" data-sv="all" class="sv-btn px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold cursor-pointer">Both</button>
             </div>
           </div>
-
-          <div class="p-3 sm:p-4 relative">
-            <div id="sweepChartHost" class="w-full"></div>
-            <div id="sweepTooltip" class="hidden pointer-events-none fixed z-50 bg-slate-900/95 text-white rounded-xl border border-slate-700 shadow-xl px-3 py-2 text-[11px] font-mono tabular-nums max-w-[270px]"></div>
-          </div>
+          <div id="sweepSvgHost" class="w-full"></div>
         </div>
 
-        <!-- Compact P2–P8 ASU-Enabled vs. Decoupled Comparison Table -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">P2–P8 Ramp Summary: ASU Enabled vs. Decoupled</h3>
-              <p id="p2p8TableSubtitle" class="text-[11px] text-slate-500">Phase-by-phase comparison across P2–P8 (35%–95% fuel)</p>
-            </div>
-            <span id="p2p8AlphaTag" class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 font-mono text-[10.5px] font-bold text-slate-700">&alpha;<sub>ASU</sub> = 0%</span>
+        <!-- Full P0-P10 Power & ASU Table -->
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">P0–P10 Live Power &amp; ASU Breakdown</h3>
+            <span id="tableBadge09" class="font-mono text-[11px] font-bold text-sky-800">α_ASU = 0%</span>
           </div>
-
           <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
+            <table class="w-full text-xs text-left border-collapse font-mono tabular-nums">
               <thead>
-                <tr class="bg-slate-100/80 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                <tr class="bg-slate-100 border-b border-slate-200 text-[10px] uppercase text-slate-600">
                   <th class="py-2 px-2.5">Phase</th>
-                  <th class="py-2 px-2.5 text-right">TIT (0% / ASU)</th>
-                  <th class="py-2 px-2.5 text-right">Gross (0% / ASU)</th>
-                  <th class="py-2 px-2.5 text-right">ASU Load</th>
-                  <th class="py-2 px-2.5 text-right">Net Plant (0% / ASU)</th>
-                  <th class="py-2 px-2.5 text-right">&Delta; Net</th>
-                </tr>
-              </thead>
-              <tbody id="p2p8SweepTbody" class="divide-y divide-slate-100 font-mono tabular-nums"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Full P0–P10 Table with Active ASU Coupling Settings -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">All Phases (P0–P10) with Active ASU Coupling Settings</h3>
-              <p id="p0p10TableSubtitle" class="text-[11px] text-slate-500">Complete sequence from zero-fuel motoring (P0) to design point (P10) under current &alpha;<sub>ASU</sub> &amp; control mode</p>
-            </div>
-            <span id="p0p10AlphaTag" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 font-mono text-[10.5px] font-bold text-sky-900">&alpha;<sub>ASU</sub> = 0%</span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100/80 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  <th class="py-2 px-2.5">Phase</th>
-                  <th class="py-2 px-2.5 text-right">Fuel (kg/s)</th>
-                  <th class="py-2 px-2.5 text-right">T_dil (°C)</th>
-                  <th class="py-2 px-2.5 text-right">TIT (°C)</th>
-                  <th class="py-2 px-2.5 text-right">Gross (MW)</th>
-                  <th class="py-2 px-2.5 text-right">ASU (MW)</th>
+                  <th class="py-2 px-2.5 text-right">Fuel kg/s</th>
+                  <th class="py-2 px-2.5 text-right">T_dil °C</th>
+                  <th class="py-2 px-2.5 text-right">TIT °C</th>
+                  <th class="py-2 px-2.5 text-right">Gross MW</th>
+                  <th class="py-2 px-2.5 text-right">Pump MW</th>
+                  <th class="py-2 px-2.5 text-right">ASU MW</th>
                   <th class="py-2 px-2.5 text-right">Net Plant</th>
-                  <th class="py-2 px-2.5 text-right">Net Eff.</th>
                 </tr>
               </thead>
-              <tbody id="p0p10FullTbody" class="divide-y divide-slate-100 font-mono tabular-nums"></tbody>
+              <tbody id="tbody09" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
-        </div>
-
-        <!-- Full P0–P10 Gross & Net Power Breakdown Table -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Full P0–P10 Gross &amp; Net Power Breakdown (MW &amp; Efficiency)</h3>
-              <p class="text-[11px] text-slate-500">Turbine shaft work, main CO₂ compressor, gross electrical output, sCO₂ pump, fuel compressor &amp; net cycle power</p>
-            </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 font-mono text-[10.5px] font-bold text-indigo-900">Rev3 Single-Block</span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100/80 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  <th class="py-2 px-2">Phase</th>
-                  <th class="py-2 px-2 text-right">Q_in</th>
-                  <th class="py-2 px-2 text-right">Turb. Shaft</th>
-                  <th class="py-2 px-2 text-right">CO₂ Comp.</th>
-                  <th class="py-2 px-2 text-right">Gross Elec.</th>
-                  <th class="py-2 px-2 text-right">Pump Elec.</th>
-                  <th class="py-2 px-2 text-right">Fuel Comp.</th>
-                  <th class="py-2 px-2 text-right">Net Cycle</th>
-                  <th class="py-2 px-2 text-right">ASU Aux</th>
-                  <th class="py-2 px-2 text-right">Net w/ ASU</th>
-                  <th class="py-2 px-2 text-right">Gross / Net Eff.</th>
-                </tr>
-              </thead>
-              <tbody id="fullPowerBreakdownTbody" class="divide-y divide-slate-100 font-mono tabular-nums"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- 1200 MW 2-Block Plant Calibration Power Breakdown Table -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">1200 MW 2-Block Plant Calibration Breakdown</h3>
-              <p class="text-[11px] text-slate-500">Two-block plant power balance including CO₂ compression, ASU &amp; O₂ compression, fuel compressor &amp; utilities auxiliaries</p>
-            </div>
-            <span id="cal2BlkBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-[10.5px] font-bold text-emerald-900">Net: 930.8 MW (58.9%)</span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100/80 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  <th class="py-2 px-3">Power / Auxiliary Component</th>
-                  <th class="py-2 px-3 text-right">2-Block Value</th>
-                  <th class="py-2 px-3 text-right">1-Block Equivalent</th>
-                  <th class="py-2 px-3">Role in Plant Balance</th>
-                </tr>
-              </thead>
-              <tbody id="cal2BlkTbody" class="divide-y divide-slate-100 font-mono tabular-nums"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Baseline vs. Calculated Scenario Comparison Table -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Rev3 Baseline Anchor vs. Calculated Operating Point</h3>
-              <p class="text-[11px] text-slate-500">Quantifies exact thermal, pressure, mass, and net-power shifts from ASU coupling or boundary perturbations</p>
-            </div>
-            <span id="netImpactPill" class="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 font-mono text-[11px] font-bold text-sky-900">&Delta; Net: 0.0 MW</span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100/80 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600">
-                  <th class="py-2 px-3">Parameter</th>
-                  <th class="py-2 px-3">Subsystem</th>
-                  <th class="py-2 px-3 text-right">Rev3 Anchor</th>
-                  <th class="py-2 px-3 text-right">Calculated</th>
-                  <th class="py-2 px-3 text-right">Delta (&Delta;)</th>
-                </tr>
-              </thead>
-              <tbody id="comparisonTbody" class="divide-y divide-slate-100 font-mono tabular-nums"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Bottom 2-Col Split: ASU Sub-Model Ledger + 80 bar Split & 6-Stage Turbine Check -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-
-          <!-- ASU Mass, Power & Thermal Integration Ledger -->
-          <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800">ASU Sub-Model Algebraic Ledger</span>
-              <span id="asuStatusTag" class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono text-[10px] font-bold">DECOUPLED</span>
-            </div>
-            <div id="asuLedgerBody" class="p-3.5 space-y-1.5 text-[11.5px] font-mono tabular-nums"></div>
-          </div>
-
-          <!-- 80 bar Compression Split & 6-Stage Stodola Check -->
-          <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800">80 bar Split &amp; 6-Stage Choking Check</span>
-              <span id="chokingBadge" class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[10px] font-bold">&Phi; OK</span>
-            </div>
-            <div id="stageCheckBody" class="p-3.5 space-y-2 text-[11.5px] font-mono tabular-nums"></div>
-          </div>
-
         </div>
       </section>
     </div>
-  </main>
-
-  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
-    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700"><span id="toastText">Done</span></div>
   </div>
 
   <script>
     (function () {
-      'use strict';
-
-      const UI = window.ALLAM_UI || {
-        getSuiteData: () => {
-          try {
-            const c = sessionStorage.getItem('allam_suite_live_override_v1');
-            if (c) return JSON.parse(c);
-          } catch (_) {}
-          return window.ALLAM_SUITE || null;
-        },
-        syncPillGroup: (sel, attr, val, actCls, inactCls) => {
-          document.querySelectorAll(sel).forEach(b => {
-            b.className = b.dataset[attr] === String(val) ? actCls : inactCls;
-          });
-        },
-        initSync: ({ onDataUpdate, onPhaseSync } = {}) => {
-          window.addEventListener('message', e => {
-            const msg = e.data;
-            if (!msg || typeof msg !== 'object' || msg.type !== 'ALLAM_SUITE_SYNC') return;
-            if (msg.suiteData && typeof onDataUpdate === 'function') onDataUpdate(msg.suiteData);
-            if (msg.phase !== undefined && typeof onPhaseSync === 'function') onPhaseSync(msg.phase);
-          });
-          try {
-            if (window.parent && window.parent !== window) {
-              window.parent.postMessage({ type: 'ALLAM_CHILD_READY' }, '*');
-            }
-          } catch (_) {}
-        },
-        showToast: msg => {
-          const el = document.getElementById('toast'), txt = document.getElementById('toastText');
-          if (!el || !txt) return;
-          txt.textContent = msg;
-          el.classList.remove('opacity-0', 'translate-y-2');
-          el.classList.add('opacity-100', 'translate-y-0');
-          setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); el.classList.remove('opacity-100', 'translate-y-0'); }, 2200);
-        },
-        downloadFile: (content, filename, mime) => {
-          const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a'); a.href = url; a.download = filename;
-          document.body.appendChild(a); a.click(); document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        },
-        copyToClipboard: (text, msg) => {
-          try {
-            const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
-            document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-            UI.showToast(msg || 'Copied');
-          } catch (_) {}
-        }
-      };
-
-      const FALLBACK_PHASES = [
-        { p: 0, cond: '0%', mode: 'Zero Fuel flow', fuel: 0, o2: 0, o2ToFuel: null, qInMW: 0, tin: 223.425, pin: 75, pMax: 80, s6OutT: 220.797, s6OutP: 68.711, texh: 229.104, pexh: 74.622, turbMechMW: 0, compMW: 0.904, grossMW: -0.886, pumpMW: 0, wFuelCompMW: 0, exhFlow: 224.375, hpFlow: 224.375, coolFlow: 18.151, dilFlow: 206.224, tDil: 223.425, tCoolSupply: 223.425, qPreheatMW: 3.183, extraction: 0, PR_turb: 1.0, turbineStages: [{ eta: 0.00 }] },
-        { p: 1, cond: '24.7%', mode: 'Full-Speed-No-Load (FSNL)', fuel: 3.791, o2: 15.163, o2ToFuel: 4.0, qInMW: 189.575, tin: 131.902, pin: 147.5, pMax: 152.5, s6OutT: 76.785, s6OutP: 58.905, texh: 82.67, pexh: 63.172, turbMechMW: 15.43, compMW: 15.43, grossMW: 0, pumpMW: 10.287, wFuelCompMW: 0.525, exhFlow: 1135.395, hpFlow: 1135.395, coolFlow: 90.316, dilFlow: 1026.125, tDil: 57.336, tCoolSupply: 57.336, qPreheatMW: 0, extraction: 0, PR_turb: 2.33, turbineStages: [{ eta: 0.92 }] },
-        { p: 2, cond: '35%', mode: 'Part-Load Ramp', fuel: 5.373, o2: 21.494, o2ToFuel: 4.0, qInMW: 268.723, tin: 272.796, pin: 174.134, pMax: 179.134, s6OutT: 180.247, s6OutP: 56.44, texh: 187.872, pexh: 61.15, turbMechMW: 83.629, compMW: 18.455, grossMW: 63.87, pumpMW: 14.623, wFuelCompMW: 0.897, exhFlow: 1195.1, hpFlow: 1195.1, coolFlow: 94.506, dilFlow: 1073.727, tDil: 107.044, tCoolSupply: 107.044, qPreheatMW: 0, extraction: 0, PR_turb: 2.85, turbineStages: [{ eta: 0.92 }] },
-        { p: 3, cond: '45%', mode: 'Part-Load Ramp', fuel: 6.909, o2: 27.635, o2ToFuel: 4.0, qInMW: 345.501, tin: 486.203, pin: 203.344, pMax: 208.344, s6OutT: 348.473, s6OutP: 55.766, texh: 358.927, pexh: 61.15, turbMechMW: 166.145, compMW: 18.574, grossMW: 144.62, pumpMW: 18.873, wFuelCompMW: 1.339, exhFlow: 1202.778, hpFlow: 1202.778, coolFlow: 94.506, dilFlow: 1073.729, tDil: 242.439, tCoolSupply: 242.439, qPreheatMW: 0, extraction: 0, PR_turb: 3.33, turbineStages: [{ eta: 0.92 }] },
-        { p: 4, cond: '55%', mode: 'Part-Load Ramp', fuel: 8.444, o2: 33.776, o2ToFuel: 4.0, qInMW: 422.279, tin: 649.886, pin: 230.746, pMax: 235.746, s6OutT: 474.45, s6OutP: 55.409, texh: 487.022, pexh: 61.15, turbMechMW: 242.086, compMW: 19.291, grossMW: 218.339, pumpMW: 23.62, wFuelCompMW: 1.822, exhFlow: 1249.22, hpFlow: 1249.22, coolFlow: 97.642, dilFlow: 1109.358, tDil: 369.05, tCoolSupply: 369.05, qPreheatMW: 0, extraction: 0, PR_turb: 3.77, turbineStages: [{ eta: 0.92 }] },
-        { p: 5, cond: '65%', mode: 'Part-Load Ramp', fuel: 9.979, o2: 39.917, o2ToFuel: 4.0, qInMW: 499.057, tin: 903.568, pin: 260.526, pMax: 265.526, s6OutT: 673.122, s6OutP: 55.006, texh: 689.036, pexh: 61.15, turbMechMW: 348.757, compMW: 19.41, grossMW: 322.76, pumpMW: 28.037, wFuelCompMW: 2.365, exhFlow: 1256.899, hpFlow: 1256.899, coolFlow: 97.642, dilFlow: 1109.36, tDil: 592.879, tCoolSupply: 400, qPreheatMW: 0, extraction: 0, PR_turb: 4.26, turbineStages: [{ eta: 0.92 }] },
-        { p: 6, cond: '75%', mode: 'Part-Load Ramp', fuel: 11.515, o2: 46.059, o2ToFuel: 4.0, qInMW: 575.835, tin: 1022.358, pin: 277.056, pMax: 282.056, s6OutT: 751.109, s6OutP: 50.277, texh: 768.334, pexh: 56.021, turbMechMW: 429.493, compMW: 26.067, grossMW: 395.357, pumpMW: 30.971, wFuelCompMW: 2.852, exhFlow: 1281.599, hpFlow: 1281.599, coolFlow: 99.019, dilFlow: 1125.006, tDil: 679.534, tCoolSupply: 400, qPreheatMW: 0, extraction: 0, PR_turb: 4.95, turbineStages: [{ eta: 0.92 }] },
-        { p: 7, cond: '85%', mode: 'Part-Load Ramp', fuel: 13.05, o2: 52.2, o2ToFuel: 4.0, qInMW: 652.613, tin: 1064.613, pin: 281.665, pMax: 286.665, s6OutT: 758.611, s6OutP: 42.279, texh: 775.962, pexh: 47.13, turbMechMW: 490.753, compMW: 38.522, grossMW: 443.187, pumpMW: 31.823, wFuelCompMW: 3.27, exhFlow: 1289.273, hpFlow: 1289.273, coolFlow: 99.019, dilFlow: 1125.005, tDil: 679.535, tCoolSupply: 400, qPreheatMW: 0, extraction: 0, PR_turb: 5.98, turbineStages: [{ eta: 0.92 }] },
-        { p: 8, cond: '95%', mode: 'Part-Load Ramp', fuel: 14.585, o2: 58.341, o2ToFuel: 4.0, qInMW: 729.391, tin: 1106.146, pin: 286.701, pMax: 291.701, s6OutT: 765.821, s6OutP: 35.874, texh: 783.294, pexh: 40.004, turbMechMW: 552.483, compMW: 50.502, grossMW: 491.941, pumpMW: 32.745, wFuelCompMW: 3.7, exhFlow: 1296.95, hpFlow: 1296.95, coolFlow: 99.019, dilFlow: 1125.005, tDil: 679.535, tCoolSupply: 400, qPreheatMW: 0, extraction: 0, PR_turb: 7.17, turbineStages: [{ eta: 0.92 }] },
-        { p: 9, cond: '105.7%', mode: 'Base Load - ASU Decoupled', fuel: 16.236, o2: 64.942, o2ToFuel: 4.0, qInMW: 811.922, tin: 1150, pin: 293.071, pMax: 298.071, s6OutT: 790.801, s6OutP: 34.29, texh: 808.694, pexh: 38.262, turbMechMW: 591.954, compMW: 50.773, grossMW: 530.358, pumpMW: 31.873, wFuelCompMW: 4.181, exhFlow: 1308.908, hpFlow: 1227.73, coolFlow: 102.724, dilFlow: 1125.006, tDil: 679.535, tCoolSupply: 400, qPreheatMW: 0, extraction: 81.178, PR_turb: 7.66, turbineStages: [{ eta: 0.92 }] },
-        { p: 10, cond: '100%', mode: 'Base Load - Reference Point', fuel: 15.353, o2: 61.411, o2ToFuel: 4.0, qInMW: 767.78, tin: 1149.515, pin: 300, pMax: 305, s6OutT: 757.664, s6OutP: 27.99, texh: 775, pexh: 31.213, turbMechMW: 661.579, compMW: 66.467, grossMW: 583.21, pumpMW: 33.814, wFuelCompMW: 4.016, exhFlow: 1341.491, hpFlow: 1264.726, coolFlow: 102.312, dilFlow: 1162.415, tDil: 720, tCoolSupply: 400, qPreheatMW: 0, extraction: 76.765, PR_turb: 9.61, turbineStages: [{ eta: 0.92 }] }
+      const PHASES = [
+        { p: 0, cond: '0%', mode: 'Zero Fuel flow', fuel: 0, o2: 0, qInMW: 0, tin: 223.4, pin: 75.0, pMax: 80.0, pexh: 74.6, turbMechMW: 0.0, compMW: 0.9, grossMW: -0.9, pumpMW: 0.0, wFuelCompMW: 0.0, exhFlow: 224.4, hpFlow: 224.4, dilFlow: 206.2, tDil: 223.4, extraction: 0, PR_turb: 1.0, eta0: 0.0 },
+        { p: 1, cond: '24.7%', mode: 'Full-Speed-No-Load (FSNL)', fuel: 3.791, o2: 15.163, qInMW: 189.6, tin: 131.9, pin: 147.5, pMax: 152.5, pexh: 63.2, turbMechMW: 15.4, compMW: 15.4, grossMW: 0.0, pumpMW: 10.3, wFuelCompMW: 0.52, exhFlow: 1135.4, hpFlow: 1135.4, dilFlow: 1026.1, tDil: 57.3, extraction: 0, PR_turb: 2.33, eta0: 0.92 },
+        { p: 2, cond: '35%', mode: 'Part-Load Ramp', fuel: 5.373, o2: 21.494, qInMW: 268.7, tin: 272.8, pin: 174.1, pMax: 179.1, pexh: 61.2, turbMechMW: 83.6, compMW: 18.5, grossMW: 63.9, pumpMW: 14.6, wFuelCompMW: 0.90, exhFlow: 1195.1, hpFlow: 1195.1, dilFlow: 1073.7, tDil: 107.0, extraction: 0, PR_turb: 2.85, eta0: 0.92 },
+        { p: 3, cond: '45%', mode: 'Part-Load Ramp', fuel: 6.909, o2: 27.635, qInMW: 345.5, tin: 486.2, pin: 203.3, pMax: 208.3, pexh: 61.2, turbMechMW: 166.1, compMW: 18.6, grossMW: 144.6, pumpMW: 18.9, wFuelCompMW: 1.34, exhFlow: 1202.8, hpFlow: 1202.8, dilFlow: 1073.7, tDil: 242.4, extraction: 0, PR_turb: 3.33, eta0: 0.92 },
+        { p: 4, cond: '55%', mode: 'Part-Load Ramp', fuel: 8.444, o2: 33.776, qInMW: 422.3, tin: 649.9, pin: 230.7, pMax: 235.7, pexh: 61.2, turbMechMW: 242.1, compMW: 19.3, grossMW: 218.3, pumpMW: 23.6, wFuelCompMW: 1.82, exhFlow: 1249.2, hpFlow: 1249.2, dilFlow: 1109.4, tDil: 369.1, extraction: 0, PR_turb: 3.77, eta0: 0.92 },
+        { p: 5, cond: '65%', mode: 'Part-Load Ramp', fuel: 9.979, o2: 39.917, qInMW: 499.1, tin: 903.6, pin: 260.5, pMax: 265.5, pexh: 61.2, turbMechMW: 348.8, compMW: 19.4, grossMW: 322.8, pumpMW: 28.0, wFuelCompMW: 2.37, exhFlow: 1256.9, hpFlow: 1256.9, dilFlow: 1109.4, tDil: 592.9, extraction: 0, PR_turb: 4.26, eta0: 0.92 },
+        { p: 6, cond: '75%', mode: 'Part-Load Ramp', fuel: 11.515, o2: 46.059, qInMW: 575.8, tin: 1022.4, pin: 277.1, pMax: 282.1, pexh: 56.0, turbMechMW: 429.5, compMW: 26.1, grossMW: 395.4, pumpMW: 31.0, wFuelCompMW: 2.85, exhFlow: 1281.6, hpFlow: 1281.6, dilFlow: 1125.0, tDil: 679.5, extraction: 0, PR_turb: 4.95, eta0: 0.92 },
+        { p: 7, cond: '85%', mode: 'Part-Load Ramp', fuel: 13.050, o2: 52.200, qInMW: 652.6, tin: 1064.6, pin: 281.7, pMax: 286.7, pexh: 47.1, turbMechMW: 490.8, compMW: 38.5, grossMW: 443.2, pumpMW: 31.8, wFuelCompMW: 3.27, exhFlow: 1289.3, hpFlow: 1289.3, dilFlow: 1125.0, tDil: 679.5, extraction: 0, PR_turb: 5.98, eta0: 0.92 },
+        { p: 8, cond: '95%', mode: 'Part-Load Ramp', fuel: 14.585, o2: 58.341, qInMW: 729.4, tin: 1106.1, pin: 286.7, pMax: 291.7, pexh: 40.0, turbMechMW: 552.5, compMW: 50.5, grossMW: 491.9, pumpMW: 32.7, wFuelCompMW: 3.70, exhFlow: 1297.0, hpFlow: 1297.0, dilFlow: 1125.0, tDil: 679.5, extraction: 0, PR_turb: 7.17, eta0: 0.92 },
+        { p: 9, cond: '105.7%', mode: 'Base Load - ASU Decoupled', fuel: 16.236, o2: 64.942, qInMW: 811.9, tin: 1150.0, pin: 293.1, pMax: 298.1, pexh: 38.3, turbMechMW: 592.0, compMW: 50.8, grossMW: 530.4, pumpMW: 31.9, wFuelCompMW: 4.18, exhFlow: 1308.9, hpFlow: 1227.7, dilFlow: 1125.0, tDil: 679.5, extraction: 81.2, PR_turb: 7.66, eta0: 0.92 },
+        { p: 10, cond: '100%', mode: 'Base Load - Reference Point', fuel: 15.353, o2: 61.411, qInMW: 767.8, tin: 1149.5, pin: 300.0, pMax: 305.0, pexh: 31.2, turbMechMW: 661.6, compMW: 66.5, grossMW: 583.2, pumpMW: 33.8, wFuelCompMW: 4.02, exhFlow: 1341.5, hpFlow: 1264.7, dilFlow: 1162.4, tDil: 720.0, extraction: 76.8, PR_turb: 9.61, eta0: 0.92 }
       ];
 
-      let SUITE = UI.getSuiteData() || window.ALLAM_SUITE || {
-        phases: FALLBACK_PHASES,
-        constants: { P_MID: 80.0, LHV_CH4: 50009.0, ETA_GEN: 0.98, FLOW_COEFFS: [0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221] },
-        plantCalibration1200: { units: 2, summary: { turbMechMW: 1323.158, co2CompMechMW: 132.934, turbGrossElecMW: 1190.224, co2CompElecMW: 67.628, asuMW: 154.788, gasCompMW: 8.032, utilitiesAuxMW: 29.0, plantNetMW: 930.776, plantNetEffPct: 58.87 } }
-      };
-      let PHASES = (SUITE && SUITE.phases && SUITE.phases.length >= 11) ? SUITE.phases : FALLBACK_PHASES;
-      const C = (SUITE && SUITE.constants) ? SUITE.constants : { P_MID: 80.0, LHV_CH4: 50009.0, ETA_GEN: 0.98, FLOW_COEFFS: [0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221] };
-
-      // Calibrated ASU constants from Rev3 & 1200 MW 2-block calibration (154.788 MW / (2 * 61.411 kg/s) = 1.2603 MW/(kg/s O2); 267.006 / 61.411 = 4.3478 kg air/kg O2)
-      const AIR_TO_O2_RATIO = 267.006 / 61.411;
-
-      const state = {
-        anchorP: 6,
-        controlMode: 'fixed_fuel', // 'fixed_fuel' | 'fixed_tit'
-        alphaAsu: 0.0,             // [0..1]
-        asuSpecMWPerKgs: 1.26,     // MW per (kg/s O2)
-        asuMaxDtDil: 40.5,         // °C boost at alpha=1 (P9->P10 = 40.465 °C)
-        bleedOpen: false,
-        fuel: PHASES[6].fuel,
-        targetTit: PHASES[6].tin,
-        pin: PHASES[6].pin,
-        pexh: PHASES[6].pexh,
+      const st = {
+        anchorP: 1,
+        mode: 'fixed_fuel',
+        alpha: 0.0,
+        spec: 1.26,
+        dtMax: 40.5,
+        bleed: false,
+        fuel: PHASES[1].fuel,
+        titTarget: PHASES[1].tin,
+        pin: PHASES[1].pin,
+        pexh: PHASES[1].pexh,
         eta: 0.92,
-        o2Ratio: 4.00,
-        sweepView: 'power'
+        o2r: 4.00,
+        sv: 'power'
       };
 
-      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      const fmtSign = (v, dec = 1, unit = '') => {
-        const s = v > 0.004 ? '+' : (v < -0.004 ? '−' : '');
-        return `${s}${Math.abs(v).toFixed(dec)}${unit ? ' ' + unit : ''}`;
-      };
-
-      function loadAnchor(p) {
-        const d = PHASES[p] || PHASES[6];
-        state.anchorP = d.p;
-        state.alphaAsu = d.p === 10 ? 1.0 : 0.0;
-        state.bleedOpen = d.extraction > 0.05;
-        state.fuel = d.fuel;
-        state.targetTit = d.tin;
-        state.pin = d.pin;
-        state.pexh = d.pexh;
-        state.eta = d.turbineStages[0].eta;
-        state.o2Ratio = d.o2ToFuel || 4.00;
-        syncInputsFromState();
-        renderAll();
-      }
-
-      function syncInputsFromState() {
-        document.getElementById('sldAlphaAsu').value = Math.round(state.alphaAsu * 100);
-        document.getElementById('sldAsuSpec').value = state.asuSpecMWPerKgs.toFixed(2);
-        document.getElementById('sldAsuDt').value = state.asuMaxDtDil.toFixed(1);
-        document.getElementById('sldFuel').value = state.fuel.toFixed(2);
-        document.getElementById('sldTargetTit').value = state.targetTit.toFixed(1);
-        document.getElementById('sldPin').value = state.pin.toFixed(1);
-        document.getElementById('sldPexh').value = state.pexh.toFixed(1);
-        document.getElementById('sldEta').value = state.eta.toFixed(2);
-        document.getElementById('sldO2Ratio').value = state.o2Ratio.toFixed(2);
-
-        const isFixedTit = state.controlMode === 'fixed_tit';
-        document.getElementById('ctrlFuelWrap').classList.toggle('hidden', isFixedTit);
-        document.getElementById('ctrlTargetTitWrap').classList.toggle('hidden', !isFixedTit);
-        document.getElementById('cmodeHint').textContent = isFixedTit
-          ? 'Holds target TIT fixed; ASU diluent preheat trims required CH₄ fuel flow.'
-          : 'Holds CH₄ flow fixed; ASU diluent preheat raises TIT & gross output.';
-
-        UI.syncPillGroup('.cmode-btn', 'cmode', state.controlMode,
-          'cmode-btn py-1.5 px-2 rounded-lg font-bold bg-sky-500 text-slate-950 cursor-pointer transition',
-          'cmode-btn py-1.5 px-2 rounded-lg font-semibold text-slate-300 hover:text-white cursor-pointer transition');
-      }
-
-      // Core Coupled Allam Cycle + ASU Reduced-Order Physics Engine
-      function computeOperatingPoint() {
-        const base = PHASES[state.anchorP];
-        const alpha = clamp(state.alphaAsu, 0, 1);
-
-        // Effective sCO2 specific heat capacity calibrated around anchor state (kJ/kg-K)
-        // At anchor: Q_in + m_dil*cp*T_dil + m_cool*cp*T_cool ~ m_exh*cp*T_in
-        const cpEff = 1.24; // Representative high-pressure sCO2 cp (kJ/kg-K)
-
-        // Fuel- & pressure-responsive ASU diluent temperature boost:
-        // Higher fuel flow increases ASU O2/heat recovery duty; higher Pin / lower Pexh improves recuperative heat-exchange driving force
-        const fuelRatioFactor = clamp(0.35 + 0.65 * (Math.max(state.fuel, 0.5) / PHASES[10].fuel), 0.35, 1.15);
-        const pressDriveFactor = clamp(0.85 + 0.15 * ((state.pin - 200) / 100) - 0.10 * ((state.pexh - 50) / 30), 0.70, 1.20);
-        const dtDilBoost = alpha * state.asuMaxDtDil * fuelRatioFactor * pressDriveFactor;
-        const tDil = base.tDil + dtDilBoost;
-
-        // Determine Fuel Flow and TIT depending on Control Mode
-        let fuel = state.fuel;
-        let tin = state.targetTit;
-
-        if (state.controlMode === 'fixed_fuel') {
-          fuel = state.fuel;
-          if (fuel <= 0.01) {
-            tin = base.tin + dtDilBoost;
-          } else {
-            // Sensible enthalpy delta from fuel delta vs anchor + diluent preheat lift
-            const dFuel = fuel - base.fuel;
-            const dQ_kW = dFuel * C.LHV_CH4;
-            const dTinFromFuel = dQ_kW / (Math.max(220, base.exhFlow) * cpEff);
-            const dTinFromDil = dtDilBoost * (base.dilFlow / Math.max(220, base.exhFlow));
-            tin = base.tin + dTinFromFuel + dTinFromDil;
-          }
-        } else {
-          // Mode B: Fixed TIT ceiling -> higher T_dil reduces fuel required
-          tin = state.targetTit;
-          const dTinReq = tin - base.tin;
-          const dTinFromDil = dtDilBoost * (base.dilFlow / Math.max(220, base.exhFlow));
-          const netDtinFuel = dTinReq - dTinFromDil;
-          const dFuel = (netDtinFuel * Math.max(220, base.exhFlow) * cpEff) / C.LHV_CH4;
-          fuel = Math.max(0, base.fuel + dFuel);
-        }
-
-        const qInMW = (fuel * C.LHV_CH4) / 1000.0;
-        const o2Req = fuel * state.o2Ratio;
-        const o2FromAsu = alpha * o2Req;
-        const o2FromLox = (1 - alpha) * o2Req;
-        const asuAirFlow = o2FromAsu * AIR_TO_O2_RATIO;
-
-        // Low-load turndown penalty factor on ASU specific separation work (1.0 at full ASU, up to +18% at deep turndown)
-        const o2TurndownRatio = o2FromAsu / PHASES[10].o2;
-        const turndownPenalty = alpha > 0.01 ? (1 + 0.18 * Math.pow(Math.max(0, 1 - o2TurndownRatio), 1.4)) : 1.0;
-        const asuPowerMW = o2FromAsu * state.asuSpecMWPerKgs * turndownPenalty;
-
-        // Loop flows & V-CUS bleed
-        const reactants = fuel + o2Req;
-        const bleedFlow = state.bleedOpen ? reactants : 0.0;
-        const massAccum = reactants - bleedFlow;
-
-        const scaleFlow = base.exhFlow > 0 ? (base.dilFlow + base.coolFlow + reactants) / base.exhFlow : 1.0;
-        const dilFlow = base.dilFlow;
-        const coolFlow = base.coolFlow;
-        const exhFlow = dilFlow + coolFlow + reactants;
-        const hpFlow = exhFlow - bleedFlow;
-
-        // 80 bar Split Compression & Pumping Power (calibrated to Rev3 anchor penalties)
-        const pMid = C.P_MID; // 80.0 bar
-        const dP_comp = Math.max(0, pMid - state.pexh);
-        const pMax = state.pin + 5.0;
-        const dP_pump = Math.max(0, pMax - pMid);
-
-        // Specific compression work per unit flow scales with log(P_mid / P_exh)
-        const prComp = pMid / Math.max(20, state.pexh);
-        const basePrComp = pMid / Math.max(20, base.pexh);
-        const compWorkPerKg = basePrComp > 1.001
-          ? (base.compMW / base.hpFlow) * (Math.log(prComp) / Math.log(basePrComp))
-          : (0.904 / 224.375);
-        const compMW = hpFlow * compWorkPerKg;
-
-        // Dense-phase pump work responds to (P_max - 80 bar), fuel/reactant mass flow, and pump hydraulic efficiency (eta_pump ~ 0.84)
-        const basePumpDp = Math.max(1, base.pMax - pMid);
-        const pumpSpecific = base.pumpMW > 0.01 ? (base.pumpMW / (base.hpFlow * basePumpDp)) : (33.814 / (1264.726 * 225.0));
-        const pumpFuelFactor = clamp(0.80 + 0.20 * (Math.max(state.fuel, 0.5) / Math.max(0.5, base.fuel || PHASES[10].fuel)), 0.75, 1.30);
-        const pumpMW = dP_pump > 0 ? hpFlow * dP_pump * pumpSpecific * pumpFuelFactor : 0.0;
-
-        // Fuel compressor work
-        const prFuel = pMax / 70.0;
-        const wFuelCompMW = fuel > 0.01 ? fuel * 0.143 * Math.log(Math.max(1.05, prFuel)) : 0.0;
-
-        // 6-Stage Turbine Expansion & Diffuser Exit Temperature
-        const prTurb = state.pin / Math.max(20, state.pexh);
-        const prRatioFactor = base.PR_turb > 1.01 ? (Math.log(prTurb) / Math.log(base.PR_turb)) : 1.0;
-        const tempKelvinRatio = (tin + 273.15) / (base.tin + 273.15);
-        const etaRatio = base.turbineStages[0].eta > 0.05 ? (state.eta / base.turbineStages[0].eta) : (state.eta / 0.92);
-
-        const refTurbMech = base.turbMechMW > 1.0 ? base.turbMechMW : PHASES[10].turbMechMW * (exhFlow / PHASES[10].exhFlow) * 0.25;
-        const turbMechMW = state.eta <= 0.001 ? 0.0 : refTurbMech * (exhFlow / Math.max(200, base.exhFlow)) * tempKelvinRatio * prRatioFactor * etaRatio;
-
-        // Diffuser exit temperature
-        const dT_exp = (tin + 273.15) * (1 - Math.pow(1 / Math.max(1.01, prTurb), 0.225)) * state.eta;
-        const texh = tin - dT_exp;
-
-        // Generator & Plant Net Outputs
-        const grossMW = (turbMechMW - compMW) * C.ETA_GEN;
-        const netCycleMW = grossMW - pumpMW - wFuelCompMW;
-        const netPlantWithAsuMW = netCycleMW - asuPowerMW;
-
-        const effGrossPct = qInMW > 0.5 ? (grossMW / qInMW) * 100.0 : null;
-        const effNetPlantPct = qInMW > 0.5 ? (netPlantWithAsuMW / qInMW) * 100.0 : null;
-
-        const wExpMW = grossMW + compMW;
-        const totalCompMW = compMW + pumpMW;
-        const bwrPct = wExpMW > 1.0 ? (totalCompMW / wExpMW) * 100.0 : null;
-
-        // Stage 1 & Stage 6 Stodola Flow Coefficient Check (Phi = m * sqrt(T_K) / P_bar)
-        const phi1 = (dilFlow * Math.sqrt(tin + 273.15)) / Math.max(10, state.pin);
-        const phi1Ratio = phi1 / C.FLOW_COEFFS[0];
-
-        // ASU Thermal Recovery Duty (MW)
-        const qAsuIntMW = (dilFlow * cpEff * dtDilBoost) / 1000.0;
-
-        return {
-          base, alpha, fuel, o2Req, o2FromAsu, o2FromLox, asuAirFlow, asuPowerMW, turndownPenalty,
-          qInMW, qAsuIntMW, tDil, dtDilBoost, tin, texh, pin: state.pin, pexh: state.pexh, pMax,
-          dP_comp, dP_pump, exhFlow, hpFlow, dilFlow, coolFlow, bleedFlow, massAccum,
-          turbMechMW, compMW, pumpMW, wFuelCompMW, grossMW, netCycleMW, netPlantWithAsuMW,
-          effGrossPct, effNetPlantPct, bwrPct, phi1, phi1Ratio
-        };
-      }
-
-      function renderGuardrails(res) {
-        const alerts = [];
-
-        // 1. TIT Ceiling Check (1,150 °C)
-        if (res.tin > 1152.0) {
-          alerts.push({ tone: 'rose', title: 'TIT Ceiling Exceeded', msg: `TIT = ${res.tin.toFixed(1)} °C (> 1,150 °C limit). Switch to Mode B (Fixed TIT) or trim fuel.` });
-        } else {
-          alerts.push({ tone: 'emerald', title: 'TIT Thermal Margin OK', msg: `TIT = ${res.tin.toFixed(1)} °C (${(1150 - res.tin).toFixed(1)} °C below 1,150 °C ceiling).` });
-        }
-
-        // 2. ASU Turndown & Coupling Check
-        if (res.alpha > 0.05 && res.o2FromAsu < 25.0) {
-          alerts.push({ tone: 'amber', title: 'ASU Deep Turndown Zone', msg: `ASU O₂ = ${res.o2FromAsu.toFixed(1)} kg/s (< 40% rated); turndown penalty ×${res.turndownPenalty.toFixed(2)}.` });
-        } else if (res.alpha > 0.05) {
-          alerts.push({ tone: 'sky', title: 'ASU Coupled & Active', msg: `Supplying ${res.o2FromAsu.toFixed(1)} kg/s O₂ (${res.asuPowerMW.toFixed(1)} MW aux) + ${res.qAsuIntMW.toFixed(1)} MW heat.` });
-        } else {
-          alerts.push({ tone: 'slate', title: 'ASU Decoupled (LOX Mode)', msg: `100% O₂ (${res.o2FromLox.toFixed(1)} kg/s) fed from stored LOX; 0 MW ASU aux load.` });
-        }
-
-        // 3. Loop Mass Closure Check
-        if (Math.abs(res.massAccum) > 0.05) {
-          alerts.push({ tone: 'amber', title: 'Loop Inventory Building', msg: `V-CUS Bleed CLOSED: +${res.massAccum.toFixed(2)} kg/s accumulating in CO₂ loop.` });
-        } else {
-          alerts.push({ tone: 'emerald', title: 'Loop Mass Balance Closed', msg: `V-CUS Bleed (${res.bleedFlow.toFixed(2)} kg/s) equals Fuel + O₂ (${(res.fuel + res.o2Req).toFixed(2)} kg/s).` });
-        }
-
-        // 4. Net Power / FSNL Check
-        if (res.netPlantWithAsuMW < 0) {
-          alerts.push({ tone: 'rose', title: 'Net Power Import Required', msg: `Net Plant = ${res.netPlantWithAsuMW.toFixed(1)} MW (auxiliaries exceed gross turbine output).` });
-        } else {
-          alerts.push({ tone: 'emerald', title: 'Net Export Positive', msg: `Net Plant = +${res.netPlantWithAsuMW.toFixed(1)} MW after pump & ASU loads.` });
-        }
-
-        const toneMap = {
-          emerald: 'border-emerald-200 bg-emerald-50/80 text-emerald-950',
-          amber:   'border-amber-300 bg-amber-50/90 text-amber-950',
-          rose:    'border-rose-300 bg-rose-50/90 text-rose-950',
-          sky:     'border-sky-200 bg-sky-50/80 text-sky-950',
-          slate:   'border-slate-200 bg-white text-slate-800'
-        };
-
-        document.getElementById('guardrailBar').innerHTML = alerts.map(a => `
-          <div class="rounded-xl border px-3 py-2 text-xs ${toneMap[a.tone]}">
-            <div class="font-extrabold text-[11px]">${a.title}</div>
-            <div class="text-[10.5px] opacity-90 mt-0.5 leading-snug">${a.msg}</div>
-          </div>
-        `).join('');
-      }
-
-
-      // Evaluate a specific phase d using the exact same ASU & control equations as computeOperatingPoint()
-      function evalPhaseWithAsu(d, alphaOverride) {
-        const alpha = clamp(alphaOverride, 0, 1);
-        const cpEff = 1.24;
-        const anchorBase = PHASES[state.anchorP] || PHASES[6];
-        const sliderFuelScale = anchorBase.fuel > 0.05 ? clamp(state.fuel / anchorBase.fuel, 0.25, 1.60) : 1.0;
-        const effectivePhaseFuel = state.controlMode === 'fixed_fuel' ? (d.fuel * sliderFuelScale) : d.fuel;
-
-        const fuelRatioFactor = clamp(0.35 + 0.65 * (Math.max(effectivePhaseFuel, 0.5) / PHASES[10].fuel), 0.35, 1.25);
-        const pressDriveFactor = clamp(0.85 + 0.15 * ((state.pin - 200) / 100) - 0.10 * ((state.pexh - 50) / 30), 0.70, 1.20);
-        const dtDilBoost = alpha * state.asuMaxDtDil * fuelRatioFactor * pressDriveFactor;
-        const tDil = d.tDil + dtDilBoost;
-
-        let fuel = effectivePhaseFuel;
-        let tin = d.tin;
-        if (state.controlMode === 'fixed_fuel') {
-          const dFuelFromSlider = fuel - d.fuel;
-          const dTinFromFuel = (dFuelFromSlider * C.LHV_CH4) / (Math.max(220, d.exhFlow) * cpEff);
-          const dTinFromDil = dtDilBoost * (d.dilFlow / Math.max(220, d.exhFlow));
-          tin = d.tin + dTinFromFuel + dTinFromDil;
-        } else {
-          tin = Math.min(state.targetTit, 1150.0);
-          const dTinReq = tin - d.tin;
-          const dTinFromDil = dtDilBoost * (d.dilFlow / Math.max(220, d.exhFlow));
-          const netDtinFuel = dTinReq - dTinFromDil;
-          const dFuel = (netDtinFuel * Math.max(220, d.exhFlow) * cpEff) / C.LHV_CH4;
-          fuel = Math.max(0, d.fuel + dFuel);
-        }
-
-        const qInMW = (fuel * C.LHV_CH4) / 1000.0;
-        const o2Req = fuel * state.o2Ratio;
-        const o2FromAsu = alpha * o2Req;
-        const o2TurndownRatio = o2FromAsu / PHASES[10].o2;
-        const turndownPenalty = alpha > 0.01 ? (1 + 0.18 * Math.pow(Math.max(0, 1 - o2TurndownRatio), 1.4)) : 1.0;
-        const asuPowerMW = o2FromAsu * state.asuSpecMWPerKgs * turndownPenalty;
-
-        const reactants = fuel + o2Req;
-        const bleedFlow = state.bleedOpen ? reactants : 0.0;
-        const exhFlow = d.dilFlow + d.coolFlow + reactants;
-        const hpFlow = exhFlow - bleedFlow;
-
-        const prTurb = state.pin / Math.max(20, state.pexh);
-        const prRatioFactor = d.PR_turb > 1.01 ? (Math.log(prTurb) / Math.log(d.PR_turb)) : 1.0;
-        const tempKelvinRatio = (tin + 273.15) / (d.tin + 273.15);
-        const etaRatio = d.turbineStages[0].eta > 0.05 ? (state.eta / d.turbineStages[0].eta) : (state.eta / 0.92);
-        const turbMechMW = state.eta <= 0.001 ? 0.0 : d.turbMechMW * (exhFlow / Math.max(200, d.exhFlow)) * tempKelvinRatio * prRatioFactor * etaRatio;
-
-        const pMid = C.P_MID;
-        const pMax = state.pin + 5.0;
-        const dP_pump = Math.max(0, pMax - pMid);
-        const prComp = pMid / Math.max(20, state.pexh);
-        const basePrComp = pMid / Math.max(20, d.pexh);
-        const compWorkPerKg = basePrComp > 1.001 ? (d.compMW / d.hpFlow) * (Math.log(prComp) / Math.log(basePrComp)) : (0.904 / 224.375);
-        const compMW = hpFlow * compWorkPerKg;
-
-        const basePumpDp = Math.max(1, d.pMax - pMid);
-        const pumpSpecific = d.pumpMW > 0.01 ? (d.pumpMW / (d.hpFlow * basePumpDp)) : (33.814 / (1264.726 * 225.0));
-        const pumpFuelFactor = clamp(0.80 + 0.20 * (Math.max(fuel, 0.5) / Math.max(0.5, d.fuel || PHASES[10].fuel)), 0.75, 1.30);
-        const pumpMW = dP_pump > 0 ? hpFlow * dP_pump * pumpSpecific * pumpFuelFactor : 0.0;
-        const wFuelCompMW = fuel > 0.01 ? fuel * 0.143 * Math.log(Math.max(1.05, pMax / 70.0)) : 0.0;
-
-        const grossMW = (turbMechMW - compMW) * C.ETA_GEN;
-        const netPlantMW = grossMW - pumpMW - wFuelCompMW - asuPowerMW;
-        const grossNoAsuMW = (turbMechMW - compMW) * C.ETA_GEN;
-        const netNoAsuMW = grossNoAsuMW - pumpMW - wFuelCompMW;
-
-        return {
-          p: d.p, cond: d.cond, fuel, tin, tDil,
-          grossMW: alpha > 0 ? grossMW : grossNoAsuMW,
-          grossDecoupledMW: grossNoAsuMW,
-          asuPowerMW,
-          netPlantMW: alpha > 0 ? netPlantMW : netNoAsuMW,
-          netDecoupledMW: netNoAsuMW,
-          qInMW
-        };
-      }
-
-
-
-
-      function renderFullPowerBreakdownTables() {
-        const pTbody = document.getElementById('fullPowerBreakdownTbody');
-        if (pTbody) {
-          const alpha = clamp(state.alphaAsu, 0, 1);
-          const pMid = C.P_MID;
-          const pMax = state.pin + 5.0;
-          const dP_pump = Math.max(0, pMax - pMid);
-          const prComp = pMid / Math.max(20, state.pexh);
-          const prTurb = state.pin / Math.max(20, state.pexh);
-
-          pTbody.innerHTML = PHASES.map(d => {
-            const ev = evalPhaseWithAsu(d, alpha);
-            const o2Req = ev.fuel * state.o2Ratio;
-            const o2FromAsu = alpha * o2Req;
-            const o2TurndownRatio = o2FromAsu / Math.max(0.001, PHASES[10].o2);
-            const turndownPenalty = alpha > 0.01 ? (1 + 0.18 * Math.pow(Math.max(0, 1 - o2TurndownRatio), 1.4)) : 1.0;
-            const asuAuxMW = o2FromAsu * state.asuSpecMWPerKgs * turndownPenalty;
-
-            const basePrComp = pMid / Math.max(20, d.pexh);
-            const compWorkPerKg = basePrComp > 1.001 ? (d.compMW / d.hpFlow) * (Math.log(prComp) / Math.log(basePrComp)) : (0.904 / 224.375);
-            const compMW = d.hpFlow * compWorkPerKg;
-
-            const basePumpDp = Math.max(1, d.pMax - pMid);
-            const pumpSpecific = d.pumpMW > 0.01 ? (d.pumpMW / (d.hpFlow * basePumpDp)) : (33.814 / (1264.726 * 225.0));
-            const pumpFuelFactor = clamp(0.80 + 0.20 * (Math.max(ev.fuel, 0.5) / Math.max(0.5, d.fuel || PHASES[10].fuel)), 0.75, 1.30);
-            const pumpMW = dP_pump > 0 ? d.hpFlow * dP_pump * pumpSpecific * pumpFuelFactor : 0.0;
-
-            const prRatioFactor = d.PR_turb > 1.01 ? (Math.log(prTurb) / Math.log(d.PR_turb)) : 1.0;
-            const tempKelvinRatio = (ev.tin + 273.15) / (d.tin + 273.15);
-            const etaRatio = d.turbineStages[0].eta > 0.05 ? (state.eta / d.turbineStages[0].eta) : (state.eta / 0.92);
-            const turbMechMW = state.eta <= 0.001 ? 0.0 : d.turbMechMW * (d.exhFlow / Math.max(200, d.exhFlow)) * tempKelvinRatio * prRatioFactor * etaRatio;
-
-            const wFuelCompMW = ev.fuel > 0.01 ? ev.fuel * 0.143 * Math.log(Math.max(1.05, pMax / 70.0)) : 0.0;
-            const grossMW = (turbMechMW - compMW) * C.ETA_GEN;
-            const netCycle = grossMW - pumpMW - wFuelCompMW;
-            const netWithAsu = netCycle - asuAuxMW;
-
-            const grossEff = ev.qInMW > 0.5 ? `${((grossMW / ev.qInMW) * 100).toFixed(1)}%` : 'N/A';
-            const netEff = ev.qInMW > 0.5 ? `${((netWithAsu / ev.qInMW) * 100).toFixed(1)}%` : 'N/A';
-            const isAnchor = d.p === state.anchorP;
-            return `
-              <tr class="${isAnchor ? 'bg-sky-50/70 font-semibold' : 'hover:bg-slate-50/80'}">
-                <td class="py-1.5 px-2 font-bold text-slate-900">P${d.p} <span class="text-[10px] font-normal text-slate-500">(${d.cond})</span>${isAnchor ? ' ★' : ''}</td>
-                <td class="py-1.5 px-2 text-right text-amber-800">${ev.qInMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-slate-800">${turbMechMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-indigo-700">${compMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-blue-700 font-bold">${grossMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-teal-700">${pumpMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-slate-600">${wFuelCompMW.toFixed(2)}</td>
-                <td class="py-1.5 px-2 text-right text-slate-800 font-semibold">${netCycle.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-sky-700">${asuAuxMW.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-emerald-800 font-bold">${netWithAsu.toFixed(1)}</td>
-                <td class="py-1.5 px-2 text-right text-slate-700">${grossEff} <span class="text-slate-400">/</span> <span class="font-semibold text-indigo-700">${netEff}</span></td>
-              </tr>
-            `;
-          }).join('');
-        }
-
-        const cTbody = document.getElementById('cal2BlkTbody');
-        const cal = SUITE.plantCalibration1200;
-        if (cTbody && cal && cal.summary) {
-          const s = cal.summary;
-          const u = cal.units || 2;
-          document.getElementById('cal2BlkBadge').textContent = `Net: ${s.plantNetMW.toFixed(1)} MW (${s.plantNetEffPct.toFixed(1)}%)`;
-
-          const calRows = [
-            ['Turbine Mechanical Shaft', `${s.turbMechMW.toFixed(2)} MW`, `${(s.turbMechMW / u).toFixed(2)} MW`, 'Gross 6-stage turbine shaft output (+)'],
-            ['Main CO₂ Compressor (Mech.)', `${s.co2CompMechMW.toFixed(2)} MW`, `${(s.co2CompMechMW / u).toFixed(2)} MW`, 'LP CO₂ compressor mechanical load (−)'],
-            ['Turbine Gross Electrical', `${s.turbGrossElecMW.toFixed(2)} MW`, `${(s.turbGrossElecMW / u).toFixed(2)} MW`, 'Generator output before pump & aux (−)'],
-            ['CO₂ Pump / Comp. Electrical', `${s.co2CompElecMW.toFixed(2)} MW`, `${(s.co2CompElecMW / u).toFixed(2)} MW`, 'Dense-phase sCO₂ pumping electrical load (−)'],
-            ['ASU & Oxygen Compression', `${s.asuMW.toFixed(2)} MW`, `${(s.asuMW / u).toFixed(2)} MW`, 'Air separation & O₂ compression draw (−)'],
-            ['Natural Gas Compressor', `${s.gasCompMW.toFixed(2)} MW`, `${(s.gasCompMW / u).toFixed(2)} MW`, 'CH₄ fuel compression auxiliary load (−)'],
-            ['Utilities Auxiliary Load', `${s.utilitiesAuxMW.toFixed(2)} MW`, `${(s.utilitiesAuxMW / u).toFixed(2)} MW`, 'Balance-of-plant utilities load (−)'],
-            ['Plant Net Electrical Output', `${s.plantNetMW.toFixed(2)} MW`, `${(s.plantNetMW / u).toFixed(2)} MW`, `Net exported power (${s.plantNetEffPct.toFixed(2)}% LHV)`]
-          ];
-
-          cTbody.innerHTML = calRows.map(([comp, twoBlk, oneBlk, role], idx) => {
-            const isNet = idx === calRows.length - 1;
-            return `
-              <tr class="${isNet ? 'bg-emerald-50/70 font-bold' : 'hover:bg-slate-50/80'}">
-                <td class="py-1.5 px-3 font-sans font-semibold text-slate-900">${comp}</td>
-                <td class="py-1.5 px-3 text-right ${isNet ? 'text-emerald-800 font-extrabold' : 'text-slate-900 font-semibold'}">${twoBlk}</td>
-                <td class="py-1.5 px-3 text-right text-slate-600">${oneBlk}</td>
-                <td class="py-1.5 px-3 font-sans text-slate-500">${role}</td>
-              </tr>
-            `;
-          }).join('');
-        }
-      }
-
-      function renderAllPhasesP0toP10Table() {
-        const tbody = document.getElementById('p0p10FullTbody');
-        if (!tbody) return;
-        const alphaPct = Math.round(state.alphaAsu * 100);
-
-        document.getElementById('p0p10AlphaTag').textContent = `α_ASU = ${alphaPct}% · ${state.controlMode === 'fixed_tit' ? 'Fixed TIT' : 'Fixed Fuel'}`;
-        document.getElementById('p0p10TableSubtitle').textContent =
-          `All 11 phases (P0–P10) evaluated with α_ASU = ${alphaPct}%, ASU power ${state.asuSpecMWPerKgs.toFixed(2)} MW/(kg/s O₂), and max ΔT_dil +${state.asuMaxDtDil.toFixed(1)} °C`;
-
-        tbody.innerHTML = PHASES.map(d => {
-          const r = evalPhaseWithAsu(d, state.alphaAsu);
-          const isAnchor = d.p === state.anchorP;
-          const effStr = d.p === 0 || r.qInMW <= 0.5 ? 'N/A' : `${((r.netPlantMW / r.qInMW) * 100).toFixed(1)}%`;
-          const rowCls = isAnchor ? 'bg-sky-50/70 font-semibold' : 'hover:bg-slate-50/80';
-
-          return `
-            <tr class="${rowCls}">
-              <td class="py-1.5 px-2.5 font-bold text-slate-900">P${d.p} <span class="text-[10px] font-normal text-slate-500">${d.p === 0 ? '(Motoring)' : (d.p === 1 ? '(FSNL)' : (d.p === 9 ? '(ASU Dec.)' : (d.p === 10 ? '(Ref)' : `(${d.cond})`)))}${isAnchor ? ' ★' : ''}</span></td>
-              <td class="py-1.5 px-2.5 text-right text-amber-800">${r.fuel.toFixed(2)}</td>
-              <td class="py-1.5 px-2.5 text-right text-orange-700">${r.tDil.toFixed(1)}°</td>
-              <td class="py-1.5 px-2.5 text-right ${r.tin > 1152 ? 'text-rose-700 font-bold' : 'text-slate-800'}">${r.tin.toFixed(1)}°</td>
-              <td class="py-1.5 px-2.5 text-right text-blue-700 font-bold">${r.grossMW.toFixed(1)}</td>
-              <td class="py-1.5 px-2.5 text-right text-sky-700">${r.asuPowerMW.toFixed(1)}</td>
-              <td class="py-1.5 px-2.5 text-right text-emerald-800 font-bold">${r.netPlantMW.toFixed(1)}</td>
-              <td class="py-1.5 px-2.5 text-right text-indigo-700">${effStr}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      function renderP2toP8SweepTable() {
-        const tbody = document.getElementById('p2p8SweepTbody');
-        if (!tbody) return;
-        const rampPhases = PHASES.filter(d => d.p >= 2 && d.p <= 8);
-        const alphaPct = Math.round(state.alphaAsu * 100);
-
-        document.getElementById('p2p8AlphaTag').textContent = `α_ASU = ${alphaPct}%`;
-        document.getElementById('p2p8TableSubtitle').textContent =
-          `Mode: ${state.controlMode === 'fixed_tit' ? 'Fixed TIT (fuel trimmed)' : 'Fixed Fuel (TIT/output shifts)'} · Δ Net = Net(ASU) − Net(0%)`;
-
-        tbody.innerHTML = rampPhases.map(d => {
-          const dec = evalPhaseWithAsu(d, 0);
-          const asu = evalPhaseWithAsu(d, state.alphaAsu);
-          const dNet = asu.netPlantMW - dec.netDecoupledMW;
-          const dCls = dNet > 0.05 ? 'text-emerald-700 font-bold' : (dNet < -0.05 ? 'text-rose-700 font-bold' : 'text-slate-400');
-
-          return `
-            <tr class="hover:bg-slate-50/80">
-              <td class="py-1.5 px-2.5 font-bold text-slate-900">P${d.p} <span class="text-[10px] font-normal text-slate-500">(${d.cond})</span></td>
-              <td class="py-1.5 px-2.5 text-right text-slate-700">${dec.tin.toFixed(0)}° <span class="text-slate-400">/</span> <span class="font-bold text-rose-700">${asu.tin.toFixed(0)}°</span></td>
-              <td class="py-1.5 px-2.5 text-right text-slate-700">${dec.grossDecoupledMW.toFixed(1)} <span class="text-slate-400">/</span> <span class="font-bold text-blue-700">${asu.grossMW.toFixed(1)}</span></td>
-              <td class="py-1.5 px-2.5 text-right text-sky-700 font-semibold">${asu.asuPowerMW.toFixed(1)} MW</td>
-              <td class="py-1.5 px-2.5 text-right text-slate-700">${dec.netDecoupledMW.toFixed(1)} <span class="text-slate-400">/</span> <span class="font-bold text-emerald-800">${asu.netPlantMW.toFixed(1)}</span></td>
-              <td class="py-1.5 px-2.5 text-right ${dCls}">${fmtSign(dNet, 1, 'MW')}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      function renderSweepChart() {
-        const host = document.getElementById('sweepChartHost');
-        if (!host) return;
-
-        const rampPhases = PHASES.filter(d => d.p >= 2 && d.p <= 8);
-        const ptsDec = rampPhases.map(d => evalPhaseWithAsu(d, 0));
-        const ptsAsu = rampPhases.map(d => evalPhaseWithAsu(d, state.alphaAsu));
-
-        const W = 860, H = 265, padL = 54, padR = 56, padT = 26, padB = 34;
-        const plotW = W - padL - padR, plotH = H - padT - padB;
-        const xAt = idx => padL + (idx / Math.max(1, rampPhases.length - 1)) * plotW;
-
-        const allPow = [
-          ...ptsDec.map(r => r.grossDecoupledMW), ...ptsDec.map(r => r.netDecoupledMW),
-          ...ptsAsu.map(r => r.grossMW), ...ptsAsu.map(r => r.netPlantMW),
-          ...ptsAsu.map(r => r.asuPowerMW), 0
-        ];
-        const pMin = Math.floor(Math.min(...allPow) / 50) * 50;
-        const pMax = Math.ceil(Math.max(...allPow) / 50) * 50;
-        const yPow = v => padT + plotH - ((v - pMin) / Math.max(1, pMax - pMin)) * plotH;
-
-        const allTit = [...ptsDec.map(r => r.tin), ...ptsAsu.map(r => r.tin), 200];
-        const tMin = Math.floor(Math.min(...allTit) / 100) * 100;
-        const tMax = Math.ceil(Math.max(...allTit, 1150) / 100) * 100;
-        const yTit = v => padT + plotH - ((v - tMin) / Math.max(1, tMax - tMin)) * plotH;
-
-        const mkLine = (arr, yFn, col, dash = '', w = 2.4) => {
-          const dStr = arr.map((r, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yFn(r).toFixed(1)}`).join(' ');
-          return `<path d="${dStr}" fill="none" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linejoin="round"/>`;
-        };
-        const mkDots = (arr, yFn, col, seriesKey) => arr.map((r, i) =>
-          `<circle cx="${xAt(i).toFixed(1)}" cy="${yFn(r).toFixed(1)}" r="4.2" fill="#ffffff" stroke="${col}" stroke-width="2.2" class="sweep-pt cursor-pointer" data-idx="${i}" data-series="${seriesKey}"/>`
-        ).join('');
-
-        const parts = [`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" class="overflow-visible">`];
-
-        // Gridlines & Y-axis labels
-        const showPower = state.sweepView === 'power' || state.sweepView === 'all';
-        const showTit = state.sweepView === 'tit' || state.sweepView === 'all';
-
-        if (showPower) {
-          for (let v = pMin; v <= pMax; v += 100) {
-            const py = yPow(v);
-            parts.push(`<line x1="${padL}" y1="${py.toFixed(1)}" x2="${W - padR}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`);
-            parts.push(`<text x="${padL - 8}" y="${(py + 3.5).toFixed(1)}" text-anchor="end" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#475569">${v}</text>`);
-          }
-          parts.push(`<text x="14" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#1e3a8a" transform="rotate(-90 14 ${(padT + plotH / 2).toFixed(1)})">Power (MW)</text>`);
-        }
-
-        if (showTit) {
-          for (let tv = tMin; tv <= tMax; tv += 200) {
-            const ty = yTit(tv);
-            if (!showPower) parts.push(`<line x1="${padL}" y1="${ty.toFixed(1)}" x2="${W - padR}" y2="${ty.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`);
-            parts.push(`<text x="${W - padR + 8}" y="${(ty + 3.5).toFixed(1)}" text-anchor="start" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#b91c1c">${tv}°</text>`);
-          }
-          parts.push(`<text x="${W - 10}" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#b91c1c" transform="rotate(90 ${W - 10} ${(padT + plotH / 2).toFixed(1)})">TIT (°C)</text>`);
-        }
-
-        // X-axis phase labels
-        rampPhases.forEach((d, i) => {
-          const px = xAt(i);
-          parts.push(`<line x1="${px.toFixed(1)}" y1="${padT + plotH}" x2="${px.toFixed(1)}" y2="${(padT + plotH + 5).toFixed(1)}" stroke="#64748b" stroke-width="1"/>`);
-          parts.push(`<text x="${px.toFixed(1)}" y="${(padT + plotH + 17).toFixed(1)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" fill="#0f172a">P${d.p}</text>`);
-          parts.push(`<text x="${px.toFixed(1)}" y="${(padT + plotH + 28).toFixed(1)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.5" fill="#64748b">${d.cond}</text>`);
-        });
-
-        // Legend items at top
-        const legend = [];
-        if (showPower) {
-          parts.push(mkLine(ptsDec, r => yPow(r.grossDecoupledMW), '#93c5fd', '5 3', 2.0));
-          parts.push(mkLine(ptsAsu, r => yPow(r.grossMW), '#1d4ed8', '', 2.6));
-          parts.push(mkDots(ptsAsu, r => yPow(r.grossMW), '#1d4ed8', 'gross'));
-
-          parts.push(mkLine(ptsDec, r => yPow(r.netDecoupledMW), '#6ee7b7', '5 3', 2.0));
-          parts.push(mkLine(ptsAsu, r => yPow(r.netPlantMW), '#059669', '', 2.6));
-          parts.push(mkDots(ptsAsu, r => yPow(r.netPlantMW), '#059669', 'net'));
-
-          parts.push(mkLine(ptsAsu, r => yPow(r.asuPowerMW), '#0284c7', '3 2', 2.0));
-          parts.push(mkDots(ptsAsu, r => yPow(r.asuPowerMW), '#0284c7', 'asu'));
-
-          legend.push(
-            '<span style="color:#1d4ed8">■ Gross (ASU)</span>',
-            '<span style="color:#93c5fd">┄ Gross (0%)</span>',
-            '<span style="color:#059669">■ Net Plant (ASU)</span>',
-            '<span style="color:#6ee7b7">┄ Net (0%)</span>',
-            '<span style="color:#0284c7">┄ ASU Load</span>'
-          );
-        }
-        if (showTit) {
-          parts.push(mkLine(ptsDec, r => yTit(r.tin), '#fca5a5', '5 3', 2.0));
-          parts.push(mkLine(ptsAsu, r => yTit(r.tin), '#dc2626', '', 2.5));
-          parts.push(mkDots(ptsAsu, r => yTit(r.tin), '#dc2626', 'tit'));
-          legend.push('<span style="color:#dc2626">■ TIT (ASU)</span>', '<span style="color:#fca5a5">┄ TIT (0%)</span>');
-        }
-
-        // Hover vertical guide line placeholder
-        parts.push(`<line id="sweepHoverLine" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#0f172a" stroke-width="1.2" stroke-dasharray="3 3" opacity="0" pointer-events="none"/>`);
-        parts.push(`</svg>`);
-
-        host.innerHTML = `
-          <div class="flex flex-wrap gap-3 text-[10.5px] font-mono font-bold mb-1.5">${legend.join('')}</div>
-          ${parts.join('')}
-        `;
-
-        document.getElementById('sweepChartSubtitle').textContent =
-          `α_ASU = ${Math.round(state.alphaAsu * 100)}% vs. Decoupled (0%) · Mode: ${state.controlMode === 'fixed_tit' ? 'Fixed TIT' : 'Fixed Fuel'}`;
-
-        const tip = document.getElementById('sweepTooltip');
-        const hLine = document.getElementById('sweepHoverLine');
-        host.querySelectorAll('.sweep-pt').forEach(pt => {
-          pt.addEventListener('mouseenter', e => {
-            const idx = Number(pt.dataset.idx);
-            const a = ptsAsu[idx], d = ptsDec[idx];
-            if (hLine) { hLine.setAttribute('x1', xAt(idx).toFixed(1)); hLine.setAttribute('x2', xAt(idx).toFixed(1)); hLine.setAttribute('opacity', '0.65'); }
-            tip.innerHTML = `
-              <div class="font-bold text-sky-300 mb-1">P${a.p} (${a.cond} Fuel) · α=${Math.round(state.alphaAsu * 100)}%</div>
-              <div>Gross: <b>${a.grossMW.toFixed(1)} MW</b> <span class="text-slate-400">(0%: ${d.grossDecoupledMW.toFixed(1)})</span></div>
-              <div>ASU Aux: <b class="text-sky-300">${a.asuPowerMW.toFixed(1)} MW</b></div>
-              <div>Net Plant: <b class="text-emerald-300">${a.netPlantMW.toFixed(1)} MW</b> <span class="text-slate-400">(0%: ${d.netDecoupledMW.toFixed(1)})</span></div>
-              <div>TIT: <b class="text-rose-300">${a.tin.toFixed(1)} °C</b> <span class="text-slate-400">(0%: ${d.tin.toFixed(1)} °C)</span></div>
-            `;
-            tip.style.left = `${Math.min(window.innerWidth - 280, e.clientX + 14)}px`;
-            tip.style.top = `${Math.max(12, e.clientY - 16)}px`;
-            tip.classList.remove('hidden');
-          });
-          pt.addEventListener('mouseleave', () => {
-            if (hLine) hLine.setAttribute('opacity', '0');
-            tip.classList.add('hidden');
-          });
-        });
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const sgn = (v, d = 1, u = '') => `${v > 0.004 ? '+' : (v < -0.004 ? '−' : '')}${Math.abs(v).toFixed(d)}${u ? ' ' + u : ''}`;
+
+      function evalPhase(d, alphaVal) {
+        const b = PHASES[st.anchorP];
+        const fScale = b.fuel > 0.05 ? clamp(st.fuel / b.fuel, 0.25, 1.60) : 1.0;
+        const fuel = st.mode === 'fixed_fuel' ? clamp(d.fuel * fScale, 0, 22) : Math.max(0, d.fuel + ((st.titTarget - d.tin) * Math.max(220, d.exhFlow) * 1.24) / 50009);
+        const fuelFac = clamp(0.35 + 0.65 * (Math.max(fuel, 0.5) / PHASES[10].fuel), 0.35, 1.25);
+        const pFac = clamp(0.85 + 0.15 * ((st.pin - 200) / 100) - 0.10 * ((st.pexh - 50) / 30), 0.70, 1.20);
+        const dtBoost = alphaVal * st.dtMax * fuelFac * pFac;
+        const tDil = d.tDil + dtBoost;
+        const tin = st.mode === 'fixed_fuel' ? (d.tin + ((fuel - d.fuel) * 50009) / (Math.max(220, d.exhFlow) * 1.24) + dtBoost * (d.dilFlow / Math.max(220, d.exhFlow))) : st.titTarget;
+
+        const o2Req = fuel * st.o2r;
+        const o2Asu = alphaVal * o2Req;
+        const tdPen = alphaVal > 0.01 ? (1 + 0.18 * Math.pow(Math.max(0, 1 - o2Asu / PHASES[10].o2), 1.4)) : 1.0;
+        const asuMW = o2Asu * st.spec * tdPen;
+
+        const pMax = st.pin + 5.0;
+        const dpPump = Math.max(0, pMax - 80.0);
+        const basePumpDp = Math.max(1, d.pMax - 80.0);
+        const pSpec = d.pumpMW > 0.01 ? (d.pumpMW / (Math.max(200, d.hpFlow) * basePumpDp)) : (33.8 / (1264.7 * 225.0));
+        const pFuelFac = clamp(0.80 + 0.20 * (Math.max(fuel, 0.5) / Math.max(0.5, d.fuel || PHASES[10].fuel)), 0.75, 1.30);
+        const pumpMW = dpPump > 0 ? d.hpFlow * dpPump * pSpec * pFuelFac : 0.0;
+
+        const prComp = 80.0 / Math.max(20, st.pexh);
+        const bPrComp = 80.0 / Math.max(20, d.pexh);
+        const compMW = d.hpFlow * (bPrComp > 1.001 ? (d.compMW / Math.max(200, d.hpFlow)) * (Math.log(prComp) / Math.log(bPrComp)) : 0.004);
+
+        const prTurb = st.pin / Math.max(20, st.pexh);
+        const prRat = d.PR_turb > 1.01 ? (Math.log(prTurb) / Math.log(d.PR_turb)) : 1.0;
+        const tRat = (tin + 273.15) / (d.tin + 273.15);
+        const eRat = d.eta0 > 0.05 ? (st.eta / d.eta0) : (st.eta / 0.92);
+        const refTurb = d.turbMechMW > 1.0 ? d.turbMechMW : PHASES[10].turbMechMW * 0.25;
+        const turbMW = st.eta <= 0.001 ? 0.0 : refTurb * (d.exhFlow / Math.max(200, d.exhFlow)) * tRat * prRat * eRat;
+
+        const wFuelMW = fuel > 0.01 ? fuel * 0.143 * Math.log(Math.max(1.05, pMax / 70.0)) : 0.0;
+        const grossMW = (turbMW - compMW) * 0.98;
+        const netPlantMW = grossMW - pumpMW - wFuelMW - asuMW;
+        const qInMW = (fuel * 50009) / 1000.0;
+
+        return { p: d.p, cond: d.cond, mode: d.mode, fuel, tDil, tin, grossMW, pumpMW, asuMW, netPlantMW, qInMW };
       }
 
       function renderAll() {
-        const res = computeOperatingPoint();
-        const b = res.base;
+        const b = PHASES[st.anchorP];
+        const cur = evalPhase(b, st.alpha);
+        const baseNet = b.grossMW - b.pumpMW - b.wFuelCompMW;
+        const dNet = cur.netPlantMW - baseNet;
 
-        // Update slider readouts
-        document.getElementById('anchorLabel').textContent = `Anchor: P${b.p} · ${b.mode} (${b.cond})`;
-        document.getElementById('valAlphaAsu').textContent = res.alpha === 0
-          ? '0% (LOX Decoupled)'
-          : (res.alpha === 1 ? '100% (Full ASU)' : `${Math.round(res.alpha * 100)}% Hybrid`);
-        document.getElementById('valAsuSpec').textContent = state.asuSpecMWPerKgs.toFixed(2);
-        document.getElementById('valAsuDt').textContent = `+${state.asuMaxDtDil.toFixed(1)} °C`;
-        document.getElementById('valFuel').textContent = `${res.fuel.toFixed(2)} kg/s (${((res.fuel / PHASES[10].fuel) * 100).toFixed(1)}%)`;
-        document.getElementById('valTargetTit').textContent = `${res.tin.toFixed(1)} °C`;
-        document.getElementById('valPin').textContent = `${res.pin.toFixed(1)} bar`;
-        document.getElementById('valPexh').textContent = `${res.pexh.toFixed(1)} bar`;
-        document.getElementById('valEta').textContent = res.eta.toFixed(2);
-        document.getElementById('valO2Ratio').textContent = res.o2Ratio.toFixed(2);
+        document.getElementById('activeConfigTag').textContent = `Anchor P${b.p} · α_ASU ${Math.round(st.alpha * 100)}% · ${st.mode === 'fixed_tit' ? 'Mode B (Fixed TIT)' : 'Mode A (Fixed Fuel)'}`;
+        document.getElementById('anchorDesc').textContent = `P${b.p} · ${b.mode} (${b.cond})`;
+        document.getElementById('liveMainMetrics').textContent = `Fuel: ${cur.fuel.toFixed(2)} kg/s | T_dil: ${cur.tDil.toFixed(1)} °C | TIT: ${cur.tin.toFixed(1)} °C | Gross: ${cur.grossMW.toFixed(1)} MW | ASU: ${cur.asuMW.toFixed(1)} MW | Net Plant: ${cur.netPlantMW.toFixed(1)} MW`;
+        document.getElementById('liveDeltaMetrics').textContent = `ΔNet vs P${b.p}: ${sgn(dNet, 1, 'MW')} | ΔTIT: ${sgn(cur.tin - b.tin, 1, '°C')}`;
 
-        const btnBleed = document.getElementById('btnToggleBleed');
-        btnBleed.textContent = state.bleedOpen ? `OPEN (${res.bleedFlow.toFixed(1)} kg/s)` : 'CLOSED (0 kg/s)';
-        btnBleed.className = state.bleedOpen
-          ? 'px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-200 font-mono text-[11px] font-bold cursor-pointer transition'
-          : 'px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-300 font-mono text-[11px] font-bold cursor-pointer transition';
+        const maxM = Math.max(100, Math.abs(cur.grossMW), Math.abs(cur.asuMW), Math.abs(cur.netPlantMW));
+        document.getElementById('barValGross').textContent = `${cur.grossMW.toFixed(1)} MW`;
+        document.getElementById('barFillGross').style.width = `${clamp((Math.abs(cur.grossMW) / maxM) * 100, 2, 100)}%`;
+        document.getElementById('barValAsu').textContent = `${cur.asuMW.toFixed(1)} MW`;
+        document.getElementById('barFillAsu').style.width = `${clamp((Math.abs(cur.asuMW) / maxM) * 100, 0, 100)}%`;
+        document.getElementById('barValNet').textContent = `${cur.netPlantMW.toFixed(1)} MW`;
+        document.getElementById('barFillNet').style.width = `${clamp((Math.abs(cur.netPlantMW) / maxM) * 100, 2, 100)}%`;
+        document.getElementById('barFillNet').className = `h-full transition-all duration-100 ${cur.netPlantMW < 0 ? 'bg-rose-500' : 'bg-emerald-400'}`;
 
-        // Highlight active anchor button
-        document.querySelectorAll('#anchorButtons button').forEach(btn => {
-          const p = Number(btn.dataset.p);
-          btn.className = p === state.anchorP
-            ? 'px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-blue-600 text-white shadow-2xs cursor-pointer transition'
-            : 'px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition';
+        document.getElementById('lblAlpha').textContent = `${Math.round(st.alpha * 100)}%`;
+        document.getElementById('lblSpec').textContent = st.spec.toFixed(2);
+        document.getElementById('lblDt').textContent = `+${st.dtMax.toFixed(1)}°C`;
+        document.getElementById('lblFuel').textContent = `${cur.fuel.toFixed(2)} kg/s`;
+        document.getElementById('lblTitTarget').textContent = `${cur.tin.toFixed(1)} °C`;
+        document.getElementById('lblPin').textContent = `${st.pin.toFixed(1)} bar`;
+        document.getElementById('lblPexh').textContent = `${st.pexh.toFixed(1)} bar`;
+        document.getElementById('lblEta').textContent = st.eta.toFixed(2);
+        document.getElementById('lblO2r').textContent = st.o2r.toFixed(2);
+        document.getElementById('btnBleed09').textContent = st.bleed ? 'OPEN' : 'CLOSED';
+        document.getElementById('tableBadge09').textContent = `α_ASU = ${Math.round(st.alpha * 100)}%`;
+
+        document.querySelectorAll('#anchorBtnGroup button').forEach(btn => {
+          btn.className = Number(btn.dataset.p) === st.anchorP
+            ? 'px-2.5 py-1 rounded-md font-mono text-xs font-bold bg-blue-600 text-white cursor-pointer'
+            : 'px-2.5 py-1 rounded-md font-mono text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer';
         });
-
-        renderGuardrails(res);
-
-        // 6 KPI Tiles
-        const baseNetNoAsu = b.grossMW - b.pumpMW - b.wFuelCompMW;
-        const dNetVsBase = res.netPlantWithAsuMW - baseNetNoAsu;
-        const dGrossVsBase = res.grossMW - b.grossMW;
 
         const kpis = [
-          { lbl: 'Turbine Inlet (TIT)', val: `${res.tin.toFixed(1)} °C`, sub: `${fmtSign(res.tin - b.tin, 1, '°C')} vs P${b.p}`, col: res.tin > 1152 ? 'text-rose-700' : 'text-slate-900' },
-          { lbl: 'Diluent Temp (T_dil)', val: `${res.tDil.toFixed(1)} °C`, sub: `ASU lift ${fmtSign(res.dtDilBoost, 1, '°C')}`, col: 'text-orange-700' },
-          { lbl: 'Gross Elec. Output', val: `${res.grossMW.toFixed(1)} MW`, sub: `${fmtSign(dGrossVsBase, 1, 'MW')} vs P${b.p}`, col: 'text-blue-700' },
-          { lbl: 'ASU Aux. Load', val: `${res.asuPowerMW.toFixed(1)} MW`, sub: `${res.o2FromAsu.toFixed(1)} kg/s O₂`, col: res.asuPowerMW > 0.1 ? 'text-sky-700' : 'text-slate-400' },
-          { lbl: 'Net Plant Output', val: `${res.netPlantWithAsuMW.toFixed(1)} MW`, sub: `${fmtSign(dNetVsBase, 1, 'MW')} vs P${b.p}`, col: 'text-emerald-700' },
-          { lbl: 'Net LHV Efficiency', val: res.effNetPlantPct === null ? 'N/A' : `${res.effNetPlantPct.toFixed(1)}%`, sub: res.effGrossPct === null ? 'Motoring' : `Gross ${res.effGrossPct.toFixed(1)}%`, col: 'text-indigo-700' }
+          ['TIT', `${cur.tin.toFixed(1)} °C`, sgn(cur.tin - b.tin, 1, '°C')],
+          ['T_dil', `${cur.tDil.toFixed(1)} °C`, sgn(cur.tDil - b.tDil, 1, '°C')],
+          ['Gross MW', `${cur.grossMW.toFixed(1)}`, sgn(cur.grossMW - b.grossMW, 1)],
+          ['Pump MW', `${cur.pumpMW.toFixed(1)}`, sgn(cur.pumpMW - b.pumpMW, 1)],
+          ['ASU MW', `${cur.asuMW.toFixed(1)}`, `${Math.round(st.alpha * 100)}% α`],
+          ['Net Plant', `${cur.netPlantMW.toFixed(1)} MW`, sgn(dNet, 1, 'MW')]
         ];
-        document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
-          <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">${k.lbl}</div>
-            <div class="text-lg font-extrabold font-mono ${k.col} mt-0.5 tabular-nums">${k.val}</div>
-            <div class="text-[10.5px] font-mono text-slate-500 mt-0.5 truncate">${k.sub}</div>
+        document.getElementById('kpiRow09').innerHTML = kpis.map(([l, v, s]) => `
+          <div class="bg-white rounded-xl border border-slate-200 p-3">
+            <div class="text-[10px] font-bold uppercase text-slate-500">${l}</div>
+            <div class="text-base font-extrabold font-mono text-slate-900 mt-0.5">${v}</div>
+            <div class="text-[10.5px] font-mono text-emerald-700 mt-0.5">${s}</div>
           </div>
         `).join('');
 
-        document.getElementById('netImpactPill').textContent = `Δ Net Plant vs. P${b.p}: ${fmtSign(dNetVsBase, 1, 'MW')}`;
-        renderSweepChart();
-        renderP2toP8SweepTable();
-        renderAllPhasesP0toP10Table();
-        renderFullPowerBreakdownTables();
+        // Sweep Chart (P2-P8)
+        const ramp = PHASES.filter(x => x.p >= 2 && x.p <= 8);
+        const ptsDec = ramp.map(x => evalPhase(x, 0));
+        const ptsAsu = ramp.map(x => evalPhase(x, st.alpha));
+        const W = 820, H = 220, pL = 48, pR = 48, pT = 18, pB = 28, pw = W - pL - pR, ph = H - pT - pB;
+        const xAt = i => pL + (i / (ramp.length - 1)) * pw;
+        const pMaxV = Math.max(100, ...ptsDec.map(r => r.grossMW), ...ptsAsu.map(r => r.grossMW));
+        const yP = v => pT + ph - (clamp(v, 0, pMaxV) / pMaxV) * ph;
+        const yT = v => pT + ph - (clamp(v, 0, 1250) / 1250) * ph;
+        const pathFor = (arr, fn) => arr.map((r, i) => `${i ? 'L' : 'M'} ${xAt(i).toFixed(1)} ${fn(r).toFixed(1)}`).join(' ');
 
-        // Comparison Table Rows
-        const rows = [
-          ['CH₄ Fuel Mass Flow', 'Combustor', `${b.fuel.toFixed(2)} kg/s`, `${res.fuel.toFixed(2)} kg/s`, fmtSign(res.fuel - b.fuel, 2, 'kg/s')],
-          ['Thermal Heat Input (Q_in)', 'Combustor', `${b.qInMW.toFixed(1)} MW`, `${res.qInMW.toFixed(1)} MW`, fmtSign(res.qInMW - b.qInMW, 1, 'MW')],
-          ['Diluent Preheat (T_dil)', 'Recuperator', `${b.tDil.toFixed(1)} °C`, `${res.tDil.toFixed(1)} °C`, fmtSign(res.tDil - b.tDil, 1, '°C')],
-          ['Turbine Inlet Temp (TIT)', 'Turbine', `${b.tin.toFixed(1)} °C`, `${res.tin.toFixed(1)} °C`, fmtSign(res.tin - b.tin, 1, '°C')],
-          ['Diffuser Exit Temp (T_exh)', 'Diffuser', `${b.texh.toFixed(1)} °C`, `${res.texh.toFixed(1)} °C`, fmtSign(res.texh - b.texh, 1, '°C')],
-          ['Turbine Exhaust Flow', 'Turbine', `${b.exhFlow.toFixed(1)} kg/s`, `${res.exhFlow.toFixed(1)} kg/s`, fmtSign(res.exhFlow - b.exhFlow, 1, 'kg/s')],
-          ['6-Stage Turbine Shaft', 'Turbine', `${b.turbMechMW.toFixed(1)} MW`, `${res.turbMechMW.toFixed(1)} MW`, fmtSign(res.turbMechMW - b.turbMechMW, 1, 'MW')],
-          ['Main CO₂ Compressor Work', '80 bar LP', `${b.compMW.toFixed(1)} MW`, `${res.compMW.toFixed(1)} MW`, fmtSign(res.compMW - b.compMW, 1, 'MW')],
-          ['Gross Electrical Output', 'Generator', `${b.grossMW.toFixed(1)} MW`, `${res.grossMW.toFixed(1)} MW`, fmtSign(res.grossMW - b.grossMW, 1, 'MW')],
-          ['3-Stage sCO₂ Pump Elec.', '80 bar HP', `${b.pumpMW.toFixed(1)} MW`, `${res.pumpMW.toFixed(1)} MW`, fmtSign(res.pumpMW - b.pumpMW, 1, 'MW')],
-          ['ASU Auxiliary Power', 'ASU Train', '0.0 MW', `${res.asuPowerMW.toFixed(1)} MW`, fmtSign(res.asuPowerMW, 1, 'MW')],
-          ['Net Plant Power (incl. ASU)', 'Plant Net', `${baseNetNoAsu.toFixed(1)} MW`, `${res.netPlantWithAsuMW.toFixed(1)} MW`, fmtSign(dNetVsBase, 1, 'MW')]
-        ];
+        let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+        svg += `<line x1="${pL}" y1="${pT + ph}" x2="${W - pR}" y2="${pT + ph}" stroke="#94a3b8" stroke-width="1"/>`;
+        if (st.sv === 'power' || st.sv === 'all') {
+          svg += `<path d="${pathFor(ptsDec, r => yP(r.grossMW))}" fill="none" stroke="#93c5fd" stroke-width="2" stroke-dasharray="4 3"/>`;
+          svg += `<path d="${pathFor(ptsAsu, r => yP(r.grossMW))}" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>`;
+          svg += `<path d="${pathFor(ptsAsu, r => yP(r.netPlantMW))}" fill="none" stroke="#059669" stroke-width="2.5"/>`;
+          svg += `<path d="${pathFor(ptsAsu, r => yP(r.asuMW))}" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="3 2"/>`;
+        }
+        if (st.sv === 'tit' || st.sv === 'all') {
+          svg += `<path d="${pathFor(ptsDec, r => yT(r.tin))}" fill="none" stroke="#fca5a5" stroke-width="2" stroke-dasharray="4 3"/>`;
+          svg += `<path d="${pathFor(ptsAsu, r => yT(r.tin))}" fill="none" stroke="#dc2626" stroke-width="2.5"/>`;
+        }
+        ramp.forEach((d, i) => {
+          svg += `<text x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#0f172a">P${d.p}</text>`;
+        });
+        svg += `</svg>`;
+        document.getElementById('sweepSvgHost').innerHTML = svg;
 
-        document.getElementById('comparisonTbody').innerHTML = rows.map(([pName, subsys, vBase, vCalc, vDelta]) => {
-          const isPos = vDelta.startsWith('+'), isNeg = vDelta.startsWith('−');
-          const dCls = isPos ? 'text-emerald-700 font-bold' : (isNeg ? 'text-rose-700 font-bold' : 'text-slate-400');
-          return `
-            <tr class="hover:bg-slate-50/80">
-              <td class="py-1.5 px-3 font-sans font-semibold text-slate-800">${pName}</td>
-              <td class="py-1.5 px-3 font-sans text-slate-500">${subsys}</td>
-              <td class="py-1.5 px-3 text-right text-slate-600">${vBase}</td>
-              <td class="py-1.5 px-3 text-right font-bold text-slate-900">${vCalc}</td>
-              <td class="py-1.5 px-3 text-right ${dCls}">${vDelta}</td>
-            </tr>
-          `;
+        // Table P0-P10
+        document.getElementById('tbody09').innerHTML = PHASES.map(d => {
+          const r = evalPhase(d, st.alpha);
+          const act = d.p === st.anchorP ? 'bg-sky-50 font-bold' : '';
+          return `<tr class="${act}"><td class="py-1.5 px-2.5">P${d.p} (${d.cond})</td><td class="py-1.5 px-2.5 text-right">${r.fuel.toFixed(2)}</td><td class="py-1.5 px-2.5 text-right">${r.tDil.toFixed(1)}</td><td class="py-1.5 px-2.5 text-right">${r.tin.toFixed(1)}</td><td class="py-1.5 px-2.5 text-right text-blue-700">${r.grossMW.toFixed(1)}</td><td class="py-1.5 px-2.5 text-right text-teal-700">${r.pumpMW.toFixed(1)}</td><td class="py-1.5 px-2.5 text-right text-amber-700">${r.asuMW.toFixed(1)}</td><td class="py-1.5 px-2.5 text-right text-emerald-700 font-bold">${r.netPlantMW.toFixed(1)}</td></tr>`;
         }).join('');
-
-        // ASU Sub-Model Algebraic Ledger
-        const asuTag = document.getElementById('asuStatusTag');
-        asuTag.textContent = res.alpha === 0 ? 'DECOUPLED (0%)' : (res.alpha === 1 ? 'ONLINE (100%)' : `HYBRID (${Math.round(res.alpha * 100)}%)`);
-        asuTag.className = res.alpha > 0
-          ? 'px-2 py-0.5 rounded bg-sky-100 text-sky-900 font-mono text-[10px] font-bold'
-          : 'px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono text-[10px] font-bold';
-
-        const asuRows = [
-          ['Total O₂ Demand (r × CH₄)', `${res.o2Req.toFixed(2)} kg/s`],
-          ['Online ASU O₂ Supply (α · O₂)', `${res.o2FromAsu.toFixed(2)} kg/s`],
-          ['Stored LOX Backup ((1−α) · O₂)', `${res.o2FromLox.toFixed(2)} kg/s`],
-          ['ASU Air Feed (4.35 × O₂_ASU)', `${res.asuAirFlow.toFixed(1)} kg/s`],
-          ['Turndown Penalty Factor (f_td)', `×${res.turndownPenalty.toFixed(3)}`],
-          ['ASU Separation Power (W_ASU)', `${res.asuPowerMW.toFixed(2)} MW`],
-          ['ASU Heat to Recuperator (Q_int)', `${res.qAsuIntMW.toFixed(2)} MW`]
-        ];
-        document.getElementById('asuLedgerBody').innerHTML = asuRows.map(([k, v]) => `
-          <div class="flex items-center justify-between py-0.5 border-b border-slate-100 last:border-0">
-            <span class="font-sans text-slate-600">${k}</span>
-            <span class="font-bold text-slate-900">${v}</span>
-          </div>
-        `).join('');
-
-        // 80 bar Split & Stage 1 Stodola Check
-        const chkBadge = document.getElementById('chokingBadge');
-        const phiOk = res.phi1Ratio >= 0.85 && res.phi1Ratio <= 1.15;
-        chkBadge.textContent = phiOk ? `Φ₁ Ratio ${res.phi1Ratio.toFixed(2)} (OK)` : `Φ₁ Ratio ${res.phi1Ratio.toFixed(2)} (SHIFT)`;
-        chkBadge.className = phiOk
-          ? 'px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[10px] font-bold'
-          : 'px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-mono text-[10px] font-bold';
-
-        const stageRows = [
-          ['LP Compressor Lift (P_exh → 80 bar)', `ΔP = ${res.dP_comp.toFixed(1)} bar (${res.compMW.toFixed(1)} MW)`],
-          ['HP Pump Lift (80 bar → P_max)', `ΔP = ${res.dP_pump.toFixed(1)} bar (${res.pumpMW.toFixed(1)} MW)`],
-          ['Overall Turbine PR (P_in / P_exh)', `${(res.pin / Math.max(20, res.pexh)).toFixed(2)}`],
-          ['Back-Work Ratio (BWR)', res.bwrPct === null ? 'N/A' : `${res.bwrPct.toFixed(1)}%`],
-          ['Stage 1 Flow Coeff. (Φ₁ calc)', `${res.phi1.toFixed(6)} (Design: ${C.FLOW_COEFFS[0].toFixed(6)})`],
-          ['V-CUS Loop Bleed / Closure', `${res.bleedFlow.toFixed(2)} kg/s (Accum: ${fmtSign(res.massAccum, 2, 'kg/s')})`]
-        ];
-        document.getElementById('stageCheckBody').innerHTML = stageRows.map(([k, v]) => `
-          <div class="flex items-center justify-between py-0.5 border-b border-slate-100 last:border-0">
-            <span class="font-sans text-slate-600">${k}</span>
-            <span class="font-bold text-slate-900">${v}</span>
-          </div>
-        `).join('');
       }
 
-      function buildAnchorBar() {
-        const host = document.getElementById('anchorButtons');
-        host.innerHTML = PHASES.map(d =>
-          `<button type="button" data-p="${d.p}" title="P${d.p} · ${d.mode}">P${d.p}</button>`
-        ).join('');
-        host.querySelectorAll('button').forEach(btn => {
-          btn.addEventListener('click', () => loadAnchor(Number(btn.dataset.p)));
-        });
-      }
-
-      function exportScenarioCSV() {
-        const res = computeOperatingPoint();
-        const header = 'AnchorPhase,ControlMode,AlphaASU,Fuel_kgs,O2_ASU_kgs,O2_LOX_kgs,T_dil_C,TIT_C,Pin_bar,Pexh_bar,TurbMech_MW,Comp_MW,GrossElec_MW,Pump_MW,ASU_MW,NetPlant_MW,NetEff_pct';
-        const row = [
-          `P${res.base.p}`, state.controlMode, res.alpha.toFixed(2), res.fuel.toFixed(3),
-          res.o2FromAsu.toFixed(3), res.o2FromLox.toFixed(3), res.tDil.toFixed(2), res.tin.toFixed(2),
-          res.pin.toFixed(2), res.pexh.toFixed(2), res.turbMechMW.toFixed(3), res.compMW.toFixed(3),
-          res.grossMW.toFixed(3), res.pumpMW.toFixed(3), res.asuPowerMW.toFixed(3),
-          res.netPlantWithAsuMW.toFixed(3), res.effNetPlantPct === null ? '' : res.effNetPlantPct.toFixed(2)
-        ].join(',');
-        UI.downloadFile(`${header}\n${row}\n`, `Allam_Startup_Calc_P${res.base.p}_ASU_${Math.round(res.alpha * 100)}pct.csv`, 'text/csv;charset=utf-8');
-      }
-
-      function exportSweepP2toP8CSV() {
-        const rampPhases = PHASES.filter(d => d.p >= 2 && d.p <= 8);
-        const alphaPct = Math.round(state.alphaAsu * 100);
-        const header = [
-          'Phase', 'Condition', 'ControlMode', 'AlphaASU_pct',
-          'Fuel_ASU_kgs', 'Fuel_Decoupled_kgs', 'Delta_Fuel_kgs',
-          'HeatInput_ASU_MW', 'HeatInput_Decoupled_MW',
-          'T_dil_ASU_C', 'T_dil_Decoupled_C', 'Delta_T_dil_C',
-          'TIT_ASU_C', 'TIT_Decoupled_C', 'Delta_TIT_C',
-          'GrossElec_ASU_MW', 'GrossElec_Decoupled_MW', 'Delta_Gross_MW',
-          'ASU_Aux_MW',
-          'NetPlant_ASU_MW', 'NetPlant_Decoupled_MW', 'Delta_NetPlant_MW'
-        ].join(',');
-
-        const lines = rampPhases.map(d => {
-          const dec = evalPhaseWithAsu(d, 0);
-          const asu = evalPhaseWithAsu(d, state.alphaAsu);
-          return [
-            `P${d.p}`, d.cond, state.controlMode, alphaPct,
-            asu.fuel.toFixed(3), dec.fuel.toFixed(3), (asu.fuel - dec.fuel).toFixed(3),
-            asu.qInMW.toFixed(3), dec.qInMW.toFixed(3),
-            asu.tDil.toFixed(2), dec.tDil.toFixed(2), (asu.tDil - dec.tDil).toFixed(2),
-            asu.tin.toFixed(2), dec.tin.toFixed(2), (asu.tin - dec.tin).toFixed(2),
-            asu.grossMW.toFixed(3), dec.grossDecoupledMW.toFixed(3), (asu.grossMW - dec.grossDecoupledMW).toFixed(3),
-            asu.asuPowerMW.toFixed(3),
-            asu.netPlantMW.toFixed(3), dec.netDecoupledMW.toFixed(3), (asu.netPlantMW - dec.netDecoupledMW).toFixed(3)
-          ].join(',');
-        });
-
-        const fname = `Allam_P2_P8_ASU_Sweep_${state.controlMode}_Alpha_${alphaPct}pct.csv`;
-        UI.downloadFile('\uFEFF' + [header, ...lines].join('\n') + '\n', fname, 'text/csv;charset=utf-8');
-      }
-
-      function copyLatexRow() {
-        const r = computeOperatingPoint();
-        const tex = `P${r.base.p} ($\\alpha_{\\text{ASU}}=${Math.round(r.alpha * 100)}\\%$) & ${r.fuel.toFixed(2)} & ${r.tDil.toFixed(1)} & ${r.tin.toFixed(1)} & ${r.grossMW.toFixed(1)} & ${r.asuPowerMW.toFixed(1)} & ${r.netPlantWithAsuMW.toFixed(1)} & ${r.effNetPlantPct === null ? '--' : r.effNetPlantPct.toFixed(1) + '\\%'} \\\\`;
-        UI.copyToClipboard(tex, 'Copied LaTeX table row');
-      }
-
-      function bindEvents() {
-        document.querySelectorAll('.sview-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.sweepView = btn.dataset.sview;
-            UI.syncPillGroup('.sview-btn', 'sview', state.sweepView,
-              'sview-btn px-2.5 py-1 rounded-md font-bold bg-blue-600 text-white cursor-pointer transition',
-              'sview-btn px-2.5 py-1 rounded-md font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition');
-            renderSweepChart();
-          });
-        });
-
-        document.querySelectorAll('.cmode-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.controlMode = btn.dataset.cmode;
-            syncInputsFromState();
-            renderAll();
-          });
-        });
-
-        document.getElementById('btnQuickEnableASU').addEventListener('click', () => {
-          state.alphaAsu = state.alphaAsu < 0.99 ? 1.0 : 0.0;
-          syncInputsFromState();
-          renderAll();
-        });
-
-        document.getElementById('sldAlphaAsu').addEventListener('input', e => { state.alphaAsu = Number(e.target.value) / 100; renderAll(); });
-        document.getElementById('sldAsuSpec').addEventListener('input', e => { state.asuSpecMWPerKgs = Number(e.target.value); renderAll(); });
-        document.getElementById('sldAsuDt').addEventListener('input', e => { state.asuMaxDtDil = Number(e.target.value); renderAll(); });
-
-        document.getElementById('btnToggleBleed').addEventListener('click', () => { state.bleedOpen = !state.bleedOpen; renderAll(); });
-
-        document.getElementById('sldFuel').addEventListener('input', e => { state.fuel = Number(e.target.value); renderAll(); });
-        document.getElementById('sldTargetTit').addEventListener('input', e => { state.targetTit = Number(e.target.value); renderAll(); });
-        document.getElementById('sldPin').addEventListener('input', e => { state.pin = Number(e.target.value); renderAll(); });
-        document.getElementById('sldPexh').addEventListener('input', e => { state.pexh = Number(e.target.value); renderAll(); });
-        document.getElementById('sldEta').addEventListener('input', e => { state.eta = Number(e.target.value); renderAll(); });
-        document.getElementById('sldO2Ratio').addEventListener('input', e => { state.o2Ratio = Number(e.target.value); renderAll(); });
-
-        document.getElementById('btnResetBaseline').addEventListener('click', () => { loadAnchor(state.anchorP); UI.showToast(`Reset to P${state.anchorP} baseline`); });
-        document.getElementById('btnExportCSV').addEventListener('click', exportScenarioCSV);
-        document.getElementById('btnExportSweepCSV').addEventListener('click', exportSweepP2toP8CSV);
-        document.getElementById('btnCopyLatex').addEventListener('click', copyLatexRow);
-
-        document.getElementById('btnVivaMode').addEventListener('click', () => document.body.classList.add('viva-mode'));
-        document.getElementById('vivaExitPill').addEventListener('click', () => document.body.classList.remove('viva-mode'));
-        window.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('viva-mode'); });
-      }
-
-      window.addEventListener('DOMContentLoaded', () => {
-        buildAnchorBar();
-        syncInputsFromState();
-        bindEvents();
+      function applyAnchor(p) {
+        const d = PHASES[p] || PHASES[1];
+        st.anchorP = d.p;
+        st.alpha = d.p === 10 ? 1.0 : 0.0;
+        st.bleed = d.extraction > 0;
+        st.fuel = d.fuel;
+        st.titTarget = d.tin;
+        st.pin = d.pin;
+        st.pexh = d.pexh;
+        st.eta = d.eta0;
+        document.getElementById('inAlpha').value = Math.round(st.alpha * 100);
+        document.getElementById('inFuel').value = st.fuel.toFixed(2);
+        document.getElementById('inTitTarget').value = Math.round(st.titTarget);
+        document.getElementById('inPin').value = st.pin.toFixed(1);
+        document.getElementById('inPexh').value = st.pexh.toFixed(1);
+        document.getElementById('inEta').value = st.eta.toFixed(2);
         renderAll();
+      }
 
-        UI.initSync({
-          onDataUpdate: sd => { if (sd && sd.phases) { PHASES = sd.phases; loadAnchor(state.anchorP); } },
-          onPhaseSync: p => { if (p !== null && p !== undefined) loadAnchor(p); }
-        });
+      document.getElementById('anchorBtnGroup').innerHTML = PHASES.map(d => `<button type="button" data-p="${d.p}">P${d.p}</button>`).join('');
+      document.querySelectorAll('#anchorBtnGroup button').forEach(btn => btn.addEventListener('click', () => applyAnchor(Number(btn.dataset.p))));
+
+      document.querySelectorAll('.mode-pill').forEach(btn => btn.addEventListener('click', () => {
+        st.mode = btn.dataset.mode;
+        document.querySelectorAll('.mode-pill').forEach(b => b.className = b.dataset.mode === st.mode ? 'mode-pill py-1.5 px-2 rounded-lg font-bold bg-sky-500 text-slate-950 cursor-pointer' : 'mode-pill py-1.5 px-2 rounded-lg font-semibold text-slate-300 cursor-pointer');
+        document.getElementById('wrapFuelSlider').classList.toggle('hidden', st.mode === 'fixed_tit');
+        document.getElementById('wrapTitSlider').classList.toggle('hidden', st.mode !== 'fixed_tit');
+        renderAll();
+      }));
+
+      document.querySelectorAll('.sv-btn').forEach(btn => btn.addEventListener('click', () => {
+        st.sv = btn.dataset.sv;
+        document.querySelectorAll('.sv-btn').forEach(b => b.className = b.dataset.sv === st.sv ? 'sv-btn px-2.5 py-1 rounded bg-blue-600 text-white font-bold cursor-pointer' : 'sv-btn px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold cursor-pointer');
+        renderAll();
+      }));
+
+      document.getElementById('btnToggleFullAsu').addEventListener('click', () => { st.alpha = st.alpha < 0.99 ? 1.0 : 0.0; document.getElementById('inAlpha').value = Math.round(st.alpha * 100); renderAll(); });
+      document.getElementById('btnBleed09').addEventListener('click', () => { st.bleed = !st.bleed; renderAll(); });
+      document.getElementById('inAlpha').addEventListener('input', e => { st.alpha = Number(e.target.value) / 100; renderAll(); });
+      document.getElementById('inSpec').addEventListener('input', e => { st.spec = Number(e.target.value); renderAll(); });
+      document.getElementById('inDt').addEventListener('input', e => { st.dtMax = Number(e.target.value); renderAll(); });
+      document.getElementById('inFuel').addEventListener('input', e => { st.fuel = Number(e.target.value); renderAll(); });
+      document.getElementById('inTitTarget').addEventListener('input', e => { st.titTarget = Number(e.target.value); renderAll(); });
+      document.getElementById('inPin').addEventListener('input', e => { st.pin = Number(e.target.value); renderAll(); });
+      document.getElementById('inPexh').addEventListener('input', e => { st.pexh = Number(e.target.value); renderAll(); });
+      document.getElementById('inEta').addEventListener('input', e => { st.eta = Number(e.target.value); renderAll(); });
+      document.getElementById('inO2r').addEventListener('input', e => { st.o2r = Number(e.target.value); renderAll(); });
+      document.getElementById('btnReset09').addEventListener('click', () => applyAnchor(st.anchorP));
+      document.getElementById('btnCsv09').addEventListener('click', () => {
+        const csv = 'Phase,Fuel_kgs,T_dil_C,TIT_C,Gross_MW,Pump_MW,ASU_MW,NetPlant_MW\n' + PHASES.map(d => {
+          const r = evalPhase(d, st.alpha);
+          return `P${d.p},${r.fuel.toFixed(3)},${r.tDil.toFixed(2)},${r.tin.toFixed(2)},${r.grossMW.toFixed(2)},${r.pumpMW.toFixed(2)},${r.asuMW.toFixed(2)},${r.netPlantMW.toFixed(2)}`;
+        }).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Studio09_Alpha_${Math.round(st.alpha * 100)}pct.csv`; a.click();
       });
+
+      renderAll();
     })();
   </script>
 </body>
