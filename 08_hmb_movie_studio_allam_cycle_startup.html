@@ -137,6 +137,18 @@
         </div>
         <span id="transitionDelta" class="font-mono text-[11px] text-emerald-300 shrink-0 tabular-nums"></span>
       </div>
+
+      <!-- Live Phase-to-Phase Delta Readout (Temp, Pressure, Mass Flow, Power) -->
+      <div class="rounded-xl bg-slate-950/70 border border-slate-700/70 px-3 py-2 space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-1 text-[10.5px] font-mono">
+          <span class="font-bold uppercase tracking-wider text-sky-300">Live Phase Delta (&Delta; from Start / Step)</span>
+          <div class="flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-md p-0.5">
+            <button type="button" data-deltamode="step" class="dmode-btn px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold cursor-pointer">Step (P<sub>i</sub> &rarr; P<sub>i+1</sub>)</button>
+            <button type="button" data-deltamode="fromp0" class="dmode-btn px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer">From P0</button>
+          </div>
+        </div>
+        <div id="liveDeltaGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono tabular-nums"></div>
+      </div>
     </section>
 
     <!-- MAIN STAGE + LIVE HMB LEDGER -->
@@ -407,6 +419,7 @@
         selectedId: 'eq_pump',
         labels: loadSavedLabels(),
         customTakeaway: false,
+        deltaMode: 'step',
         lastAnnouncedP: 0,
         flowPhase: 0,
         lastFrameMs: performance.now()
@@ -764,6 +777,35 @@
         document.getElementById('narrationText').textContent = storyObj.story;
         document.getElementById('transitionDelta').textContent =
           `TIT ${s.tin.toFixed(0)} °C · Pin ${s.pin.toFixed(1)} bar · Pexh ${s.pexh.toFixed(1)} bar`;
+
+        const refBase = state.deltaMode === 'fromp0' ? PHASES[0] : PHASES[s.i0];
+        const refNext = state.deltaMode === 'fromp0' ? s : PHASES[s.i1];
+        const baseTag = state.deltaMode === 'fromp0' ? 'P0' : `P${s.i0}`;
+        const nextTag = state.deltaMode === 'fromp0' ? pBadge : `P${s.i1}`;
+        const fmtSigned = (val, dec = 1, unit = '') => {
+          const sign = val > 0.005 ? '+' : (val < -0.005 ? '−' : '');
+          return `${sign}${Math.abs(val).toFixed(dec)}${unit ? ' ' + unit : ''}`;
+        };
+        const deltaColor = val => val > 0.05 ? 'text-emerald-300' : (val < -0.05 ? 'text-rose-300' : 'text-slate-400');
+
+        const dTit = refNext.tin - refBase.tin;
+        const dPin = refNext.pin - refBase.pin;
+        const dExh = refNext.exhFlow - refBase.exhFlow;
+        const dPow = refNext.grossMW - refBase.grossMW;
+
+        const deltaCards = [
+          { lbl: `Temp TIT (${baseTag}→${nextTag})`, val: fmtSigned(dTit, 1, '°C'), sub: `T_dil ${fmtSigned(refNext.tDil - refBase.tDil, 1, '°C')}`, col: deltaColor(dTit) },
+          { lbl: `Press Pin (${baseTag}→${nextTag})`, val: fmtSigned(dPin, 1, 'bar'), sub: `P_exh ${fmtSigned(refNext.pexh - refBase.pexh, 1, 'bar')}`, col: deltaColor(dPin) },
+          { lbl: `Flow Exh (${baseTag}→${nextTag})`, val: fmtSigned(dExh, 1, 'kg/s'), sub: `HP ${fmtSigned(refNext.hpFlow - refBase.hpFlow, 1, 'kg/s')}`, col: deltaColor(dExh) },
+          { lbl: `Power W_elec (${baseTag}→${nextTag})`, val: fmtSigned(dPow, 1, 'MW'), sub: `Turb ${fmtSigned(refNext.turbMechMW - refBase.turbMechMW, 1, 'MW')}`, col: deltaColor(dPow) }
+        ];
+        document.getElementById('liveDeltaGrid').innerHTML = deltaCards.map(dc => `
+          <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-2.5 py-1.5">
+            <div class="text-[9.5px] font-sans font-semibold text-slate-400 truncate">${dc.lbl}</div>
+            <div class="text-xs font-bold ${dc.col} mt-0.5">${dc.val}</div>
+            <div class="text-[10px] text-slate-400 truncate">${dc.sub}</div>
+          </div>
+        `).join('');
 
         if (!state.customTakeaway) {
           const ta = document.getElementById('takeawayInput');
@@ -1199,6 +1241,16 @@
             if (state.syncParent) UI.notifyParentPhase(nearest);
           }
           renderScene();
+        });
+
+        document.querySelectorAll('.dmode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.deltaMode = btn.dataset.deltamode;
+            UI.syncPillGroup('.dmode-btn', 'deltamode', state.deltaMode,
+              'dmode-btn px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold cursor-pointer',
+              'dmode-btn px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer');
+            renderScene();
+          });
         });
 
         document.getElementById('chkThermalColor').addEventListener('change', e => { state.thermalColor = e.target.checked; renderScene(); });
