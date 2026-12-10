@@ -132,7 +132,7 @@
       <button id="btnOpenAdminModal" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Admin Panel: Configure Visible Studios &amp; Internal Panels">
         <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
         <span class="sb-hide-collapsed truncate flex-1 text-left">Admin Panel</span>
-        <span id="adminBadgeCount" class="sb-hide-collapsed px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-200 font-mono text-[9.5px] font-bold">9/9</span>
+        <span id="adminBadgeCount" class="hidden">9/9</span>
       </button>
 
       <button id="btnOpenPathModal" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 text-slate-300 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Setup &amp; File Path Manager">
@@ -307,7 +307,7 @@
           <!-- Interactive Search & Category Filter Bar -->
           <section class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter Studios">
-              <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer transition">All (9)</button>
+              <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white cursor-pointer transition">All (9)</button>
               <button type="button" data-filter="analysis" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Analysis (01–03)</button>
               <button type="button" data-filter="validation" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Validation &amp; Stages (04–05)</button>
               <button type="button" data-filter="control" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Control, PFD, Movie &amp; Calc (06–09)</button>
@@ -1105,7 +1105,7 @@
         const enabledCount = getEnabledStudios().length;
         document.getElementById('loadedCounter').textContent = `${Object.keys(state.mountedFrames).length}/${enabledCount} loaded`;
         const adminBadge = document.getElementById('adminBadgeCount');
-        if (adminBadge) adminBadge.textContent = `${enabledCount}/${STUDIOS.length}`;
+        if (adminBadge) { adminBadge.textContent = `${enabledCount}/${STUDIOS.length}`; adminBadge.classList.add('hidden'); }
         renderSidebarNav();
       }
 
@@ -1187,11 +1187,11 @@
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed flex-1">${s.description}</p>
                 <div class="flex flex-wrap gap-1.5">
-                  ${(s.features || []).map(f => {
-                    const fOn = !state.adminConfig[s.id] || state.adminConfig[s.id].features[f.key] !== false;
-                    return `<button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md text-[10.5px] font-medium cursor-pointer transition ${fOn ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-rose-50 text-rose-400 line-through'}">${f.label}</button>`;
-                  }).join('')}
+                  ${(s.features || []).filter(f => !state.adminConfig[s.id] || state.adminConfig[s.id].features[f.key] !== false).map(f =>
+                    `<button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md text-[10.5px] font-medium cursor-pointer transition bg-slate-100 hover:bg-slate-200 text-slate-700">${f.label}</button>`
+                  ).join('')}
                 </div>
+
                 <div class="pt-1 flex items-center gap-2">
                   <button type="button" data-launch="${s.id}" class="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">Open in Workspace &rarr;</button>
                   <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition" title="Open standalone in new tab">
@@ -1547,7 +1547,7 @@
             state.filter = btn.dataset.filter;
             document.querySelectorAll('.filter-btn').forEach(b => {
               b.className = b.dataset.filter === state.filter
-                ? 'filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer transition'
+                ? 'filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white cursor-pointer transition'
                 : 'filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition';
             });
             renderHomeCards();
