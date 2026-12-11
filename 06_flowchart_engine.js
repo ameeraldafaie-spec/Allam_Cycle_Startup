@@ -1,5 +1,5 @@
 /**
- * Allam Cycle Suite — Studio 06 Flowchart SVG Layout, Rev3 Presets & TikZ Engine
+ * Allam Cycle Suite — Studio 06 Flowchart SVG Layout, Single-View Feature Engine & TikZ Generator
  * Used by 06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html
  */
 (function initAllamFlowchart(global) {
@@ -137,7 +137,62 @@
     return Number.isFinite(n) ? n : fallback;
   }
 
-  const DEFAULT_PUBLISHED_OVERRIDES = /*__OVERRIDES_START__*/{}/*__OVERRIDES_END__*/;
+  const DEFAULT_PUBLISHED_OVERRIDES = /*__OVERRIDES_START__*/{
+  "vis": {
+    "basisCol": true,
+    "extCol": true,
+    "colHeaders": true,
+    "noLoops": true,
+    "optFrame": true,
+    "constraints": true,
+    "phaseBullets": true,
+    "cardSubtitles": true,
+    "keyNumbers": true,
+    "fullTelemetry": true
+  },
+  "nodes": {
+    "phase_p0": {
+      "title": "P0: Zero-Fuel Motoring & Pre-Heating",
+      "bullets": [
+        "Fuel = 0 · sCO₂ Pump = IDLE · η_is = 0",
+        "Motored Comp (0.9 MW) circulates 224 kg/s @ 223.4 °C"
+      ],
+      "boxScale": 95,
+      "textScale": 105
+    },
+    "optFrame": {
+      "label": "OPTIMIZATION ENVELOPE (P2–P8) · Obj: max(W_gross)",
+      "boxScale": 100,
+      "textScale": 100
+    },
+    "gate_2": {
+      "question": "Synchronized at FSNL (W_gross = 0)?",
+      "yesLabel": "Yes",
+      "noLabel": "No: Change Fuel flow"
+    },
+    "basis_p1": {
+      "tag": "P1 · Optimization",
+      "obj": "Obj: min(T_in)",
+      "sub": "Fixed Turbine Inlet Pressure"
+    },
+    "basis_p28": {
+      "tag": "P2–P8 · Optimization",
+      "obj": "Obj: max(W_gross)",
+      "sub": ""
+    },
+    "basis_p9": {
+      "tag": "P9 · Steady-State",
+      "obj": "TIT-Limited",
+      "sub": "ASU thermally decoupled",
+      "boxScale": 100
+    },
+    "basis_p10": {
+      "tag": "P10 · Steady-State",
+      "obj": "Reference Case",
+      "sub": "IEAGHG HBD"
+    }
+  }
+}/*__OVERRIDES_END__*/;
 
   function getDefaultVisibility() {
     const base = Object.fromEntries(FEATURE_ITEMS.map(i => [i.key, i.def]));
