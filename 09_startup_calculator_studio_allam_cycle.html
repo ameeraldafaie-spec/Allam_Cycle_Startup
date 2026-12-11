@@ -42,6 +42,12 @@
     body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     input[type="range"] { accent-color: #0284c7; height: 7px; cursor: pointer; }
+    /* Override Tailwind Preflight's global `svg { display: block }` so inline MathJax stays inline */
+    mjx-container { display: inline-block !important; line-height: 1 !important; margin: 0 0.06em; }
+    mjx-container svg { display: inline-block !important; vertical-align: -0.14em !important; }
+    mjx-container[display="true"] { display: block !important; text-align: center !important; margin: 0.55rem 0 !important; overflow-x: auto; overflow-y: hidden; }
+    mjx-container[display="true"] svg { display: inline-block !important; vertical-align: middle !important; }
+    .eq-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.65rem; padding: 0.65rem 0.9rem; overflow-x: auto; }
     body.viva-mode { background: #fff; }
     body.viva-mode .viva-hide { display: none !important; }
     body.viva-mode #vivaExitPill { display: inline-flex !important; }
@@ -308,7 +314,7 @@
         </div>
         <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Mathematical Principles of the Allam Cycle Startup &amp; ASU Coupling Model</h2>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-4xl">
-          Studio 09 solves off-design startup and Air Separation Unit (ASU) coupling states across $P_0 \to P_{10}$ via a coupled fixed-point system anchored to CoolProp real-gas sCO$_2$ states. Every slider on Tab 1 directly drives the equations below—reproducing all 11 baseline phases to zero residual and predicting the full $P_9 \to P_{10}$ ASU integration jump within $&lt; 0.4\%$ on gross and net power.
+          Studio 09 solves off-design startup and Air Separation Unit (ASU) coupling states across P<sub>0</sub> &rarr; P<sub>10</sub> via a coupled fixed-point system anchored to CoolProp real-gas sCO<sub>2</sub> states. Every slider on Tab 1 directly drives the equations below&mdash;reproducing all 11 baseline phases to zero residual and predicting the full P<sub>9</sub> &rarr; P<sub>10</sub> ASU integration jump within &lt; 0.4% on gross and net power.
         </p>
       </div>
 
@@ -334,45 +340,45 @@
         </div>
       </div>
 
-      <!-- 6 Structured Principle Cards (100% Clean LaTeX — Zero Corrupted Escapes) -->
+      <!-- 6 Structured Principle Cards (Zero Line-Break Bugs, Razor-Sharp Display Math) -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
         <!-- 1. Oxy-Fuel Stoichiometry & V-CUS Mass Closure -->
         <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <h3 class="text-sm font-extrabold text-slate-900">1. Oxy-Fuel Stoichiometry &amp; V-CUS Mass Closure</h3>
-            <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[10.5px] font-bold">Mass Balance</span>
+            <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[10.5px] font-bold shrink-0">Mass Balance</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            Pure methane ($\text{CH}_4$) combusts with oxygen ($\text{O}_2$) in a recycled supercritical $\text{CO}_2$ diluent bath ($\text{CH}_4 + 2\,\text{O}_2 \to \text{CO}_2 + 2\,\text{H}_2\text{O}$). Under the 100% $\text{CO}_2$ lumped working-fluid basis after water knockout, stoichiometric oxygen demand and fuel heat input scale linearly with $\dot{m}_{\text{CH}_4}$:
+            Pure methane (CH<sub>4</sub>) combusts with oxygen (O<sub>2</sub>) in a recycled supercritical CO<sub>2</sub> diluent bath (CH<sub>4</sub> + 2O<sub>2</sub> &rarr; CO<sub>2</sub> + 2H<sub>2</sub>O). Under the 100% CO<sub>2</sub> lumped working-fluid basis after water knockout, stoichiometric oxygen demand and fuel heat input scale linearly with fuel flow $\dot{m}_{\text{CH}_4}$:
           </p>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+          <div class="eq-box text-xs">
             $$\dot{m}_{\text{O}_2,\text{req}} = r_{\text{O}_2/\text{CH}_4}\,\dot{m}_{\text{CH}_4}, \qquad Q_{\text{in}} = \frac{\dot{m}_{\text{CH}_4}\,\text{LHV}_{\text{CH}_4}}{1000}\;\text{[MW]}$$
             $$\dot{m}_{\text{HP}} = \dot{m}_{\text{exh}} - \dot{m}_{\text{bleed}}, \qquad \frac{dm_{\text{loop}}}{dt} = (\dot{m}_{\text{CH}_4} + \dot{m}_{\text{O}_2,\text{req}}) - \dot{m}_{\text{bleed}}$$
           </div>
-          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
-            <li><strong>Calibrated Constants:</strong> $r_{\text{O}_2/\text{CH}_4} = 4.00\;\text{kg O}_2/\text{kg CH}_4$ and $\text{LHV}_{\text{CH}_4} = 50{,}009\;\text{kJ/kg}$.</li>
-            <li><strong>V-CUS Bleed Control:</strong> Closed during part-load ramp ($P_2\text{--}P_8$, $\dot{m}_{\text{bleed}} = 0$, building loop pressure); opened at steady base load ($P_9\text{--}P_{10}$, $\dot{m}_{\text{bleed}} = \dot{m}_{\text{CH}_4} + \dot{m}_{\text{O}_2,\text{req}}$) for exact mass closure ($dm_{\text{loop}}/dt = 0$).</li>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li><strong>Calibrated Constants:</strong> $r_{\text{O}_2/\text{CH}_4} = 4.00$ kg O<sub>2</sub>/kg CH<sub>4</sub> and $\text{LHV}_{\text{CH}_4} = 50{,}009$ kJ/kg.</li>
+            <li><strong>V-CUS Bleed Control:</strong> Closed during part-load ramp (P<sub>2</sub>&ndash;P<sub>8</sub>, $\dot{m}_{\text{bleed}} = 0$, building loop inventory); opened at steady base load (P<sub>9</sub>&ndash;P<sub>10</sub>, $\dot{m}_{\text{bleed}} = \dot{m}_{\text{CH}_4} + \dot{m}_{\text{O}_2,\text{req}}$) for exact mass closure ($dm_{\text{loop}}/dt = 0$).</li>
           </ul>
         </article>
 
         <!-- 2. ASU Coupling, LOX Handoff & Q_ASU Thermal Integration -->
         <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-            <h3 class="text-sm font-extrabold text-slate-900">2. ASU Coupling ($\alpha_{\text{ASU}}$), LOX Handoff &amp; $Q_{\text{ASU}} = 123\;\text{MW}_{\text{th}}$</h3>
-            <span class="px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 font-mono text-[10.5px] font-bold">ASU Sub-Model</span>
+            <h3 class="text-sm font-extrabold text-slate-900">2. ASU Coupling (&alpha;<sub>ASU</sub>), LOX Handoff &amp; Q<sub>ASU</sub> = 123 MWth</h3>
+            <span class="px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 font-mono text-[10.5px] font-bold shrink-0">ASU Sub-Model</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            The coupling fraction $\alpha_{\text{ASU}} \in [0, 1]$ partitions oxygen supply between the online ASU and stored liquid oxygen (LOX) backup, coupling both cryogenic electrical demand ($W_{\text{ASU}}$) and recuperator thermal injection ($Q_{\text{ASU}}$):
+            The dimensionless coupling fraction $\alpha_{\text{ASU}} \in [0, 1]$ partitions oxygen supply between the online ASU and stored liquid oxygen (LOX) backup, coupling both cryogenic electrical demand ($W_{\text{ASU}}$) and recuperator thermal injection ($Q_{\text{ASU}}$):
           </p>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+          <div class="eq-box text-xs">
             $$\dot{m}_{\text{O}_2,\text{ASU}} = \alpha_{\text{ASU}}\,\dot{m}_{\text{O}_2,\text{req}}, \qquad \dot{m}_{\text{O}_2,\text{LOX}} = (1 - \alpha_{\text{ASU}})\,\dot{m}_{\text{O}_2,\text{req}}$$
             $$W_{\text{ASU}} = \dot{m}_{\text{O}_2,\text{ASU}}\,s_{\text{ASU}}\!\left[1 + 0.18\max\!\left(0,\,1 - \frac{\dot{m}_{\text{O}_2,\text{ASU}}}{\dot{m}_{\text{O}_2,P10}}\right)^{1.4}\right]$$
             $$Q_{\text{ASU}} = \dot{m}_{\text{O}_2,\text{ASU}}\,q_{\text{ASU}}, \qquad q_{\text{ASU}} = \frac{123.0\;\text{MW}_{\text{th}}}{61.411\;\text{kg/s}} = 2.003\;\frac{\text{MW}_{\text{th}}}{\text{kg/s O}_2}$$
           </div>
-          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
-            <li><strong>Calibrated Specific Power:</strong> $s_{\text{ASU}} = 1.2602\;\text{MW}/(\text{kg/s O}_2)$ ($154.79\;\text{MW}$ across $122.82\;\text{kg/s O}_2$ in the 2-block 1200 MW benchmark), with air feed $\dot{m}_{\text{air,ASU}} = 4.3479\,\dot{m}_{\text{O}_2,\text{ASU}}$.</li>
-            <li><strong>Reconciled Across Studios 07–09:</strong> At $P_{10}$ ($\alpha_{\text{ASU}} = 1$), $Q_{\text{ASU}} = 123.0\;\text{MW}_{\text{th}}$ and $W_{\text{ASU}} = 77.39\;\text{MW}$.</li>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li><strong>Calibrated Specific Power:</strong> $s_{\text{ASU}} = 1.2602$ MW/(kg/s O<sub>2</sub>) (154.79 MW across 122.82 kg/s O<sub>2</sub> in the 2-block 1200 MW benchmark), with air feed $\dot{m}_{\text{air,ASU}} = 4.3479\,\dot{m}_{\text{O}_2,\text{ASU}}$.</li>
+            <li><strong>Reconciled Across Studios 07&ndash;09:</strong> At P<sub>10</sub> ($\alpha_{\text{ASU}} = 1$), $Q_{\text{ASU}} = 123.0$ MWth and $W_{\text{ASU}} = 77.39$ MW.</li>
           </ul>
         </article>
 
@@ -380,18 +386,18 @@
         <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <h3 class="text-sm font-extrabold text-slate-900">3. Recuperator Heat Balance &amp; Coupled Combustor Modes</h3>
-            <span class="px-2 py-0.5 rounded bg-orange-50 border border-orange-200 text-orange-900 font-mono text-[10.5px] font-bold">Energy Balance</span>
+            <span class="px-2 py-0.5 rounded bg-orange-50 border border-orange-200 text-orange-900 font-mono text-[10.5px] font-bold shrink-0">Energy Balance</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            Injecting $Q_{\text{ASU}}$ into the low-temperature supercritical pinch ($c_{p,\text{recup,eff}} = 2.401\;\text{kJ/(kg}\cdot\text{K)}$) lifts hot-end diluent temperature $T_{\text{dil}}$ above the decoupled baseline ($T_{\text{dil,dec}} = 679.5\;^\circ\text{C}$ at $P_9/P_{10}$), solved iteratively with the combustor energy balance:
+            Injecting $Q_{\text{ASU}}$ into the low-temperature supercritical pinch ($c_{p,\text{recup,eff}} = 2.401$ kJ/(kg&middot;K)) lifts hot-end diluent temperature $T_{\text{dil}}$ above the decoupled baseline ($T_{\text{dil,dec}} = 679.5$ &deg;C at P<sub>9</sub>/P<sub>10</sub>), solved iteratively with the combustor energy balance:
           </p>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+          <div class="eq-box text-xs">
             $$\Delta T_{\text{dil,ASU}} = \frac{Q_{\text{ASU}}\times 1000}{\dot{m}_{\text{HP}}\,c_{p,\text{recup,eff}}}, \qquad T_{\text{dil}} = T_{\text{dil,dec}} + \Delta T_{\text{dil,ASU}}$$
             $$\dot{m}_{\text{comb}}\,c_{p,\text{comb},p}\,(T_{\text{in}} - T_{\text{dil}}) = \dot{m}_{\text{CH}_4}\,\text{LHV}_{\text{CH}_4}$$
           </div>
-          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
-            <li><strong>Mode A (Fixed Fuel):</strong> Holds $\dot{m}_{\text{CH}_4}$ fixed and solves for higher $T_{\text{in}}$ and turbine work; uses each phase's exact CoolProp $c_{p,\text{comb},p}$ ($2.43\;\text{kJ/(kg}\cdot\text{K)}$ at $P_1 \to 1.44$ at $P_{10}$).</li>
-            <li><strong>Mode B (Fixed TIT):</strong> Fixes $T_{\text{in}}$ (e.g., $1{,}150\;^\circ\text{C}$ ceiling) and iterates $\dot{m}_{\text{CH}_4} \leftrightarrow \dot{m}_{\text{O}_2} \leftrightarrow Q_{\text{ASU}} \leftrightarrow \dot{m}_{\text{comb}}$ to convergence, directly capturing the $-5.4\%$ fuel reduction at $P_9 \to P_{10}$.</li>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li><strong>Mode A (Fixed Fuel):</strong> Holds $\dot{m}_{\text{CH}_4}$ fixed and solves for higher $T_{\text{in}}$ and shaft work using each phase's CoolProp effective $c_{p,\text{comb},p}$ (2.43 kJ/(kg&middot;K) at P<sub>1</sub> &rarr; 1.44 at P<sub>10</sub>).</li>
+            <li><strong>Mode B (Fixed TIT):</strong> Fixes $T_{\text{in}}$ (e.g., 1,150 &deg;C ceiling) and iterates $\dot{m}_{\text{CH}_4} \leftrightarrow \dot{m}_{\text{O}_2} \leftrightarrow Q_{\text{ASU}} \leftrightarrow \dot{m}_{\text{comb}}$ to convergence, capturing the &minus;5.4% fuel reduction at P<sub>9</sub> &rarr; P<sub>10</sub>.</li>
           </ul>
         </article>
 
@@ -399,18 +405,18 @@
         <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <h3 class="text-sm font-extrabold text-slate-900">4. The 80.0 bar Vapor Compression &amp; Dense-Phase Pump Split</h3>
-            <span class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-900 font-mono text-[10.5px] font-bold">80 bar Boundary</span>
+            <span class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-900 font-mono text-[10.5px] font-bold shrink-0">80 bar Boundary</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            Recycled $\text{CO}_2$ is cooled to $15\;^\circ\text{C}$ and split at $P_{\text{mid}} = 80.0\;\text{bar}$ between multi-stage intercooled compression ($P_{\text{exh}} \to 80\;\text{bar}$) and dense-phase pumping ($80\;\text{bar} \to P_{\text{max}} = P_{\text{in}} + 5\;\text{bar}$):
+            Recycled CO<sub>2</sub> is cooled to 15 &deg;C and split at $P_{\text{mid}} = 80.0$ bar between multi-stage intercooled compression ($P_{\text{exh}} \to 80$ bar) and dense-phase pumping ($80\;\text{bar} \to P_{\text{max}} = P_{\text{in}} + 5$ bar):
           </p>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+          <div class="eq-box text-xs">
             $$W_{\text{comp}} = \dot{m}_{\text{HP}}\,w_{\text{comp},p}\,\frac{\ln(80 / P_{\text{exh}})}{\ln(80 / P_{\text{exh},p})}, \qquad W_{\text{pump}} = \frac{\dot{m}_{\text{HP}}\,\max(0,\,P_{\text{max}} - 80)\,k_{\text{pump},p}}{1000}$$
             $$W_{\text{fuel,comp}} = 0.1778\,\dot{m}_{\text{CH}_4}\,\ln\!\left(\frac{P_{\text{max}}}{70.0}\right)\;\text{[MW]}$$
           </div>
-          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
-            <li><strong>Physical Pump Constant:</strong> $k_{\text{pump},p} = \frac{100}{\rho\,\eta_{\text{pump}}} \approx 0.119\text{--}0.125\;\text{kJ/(kg}\cdot\text{bar)}$ across $P_1\text{--}P_{10}$ ($\rho \approx 850\;\text{kg/m}^3$), remaining idle ($W_{\text{pump}} = 0$) at $P_0$ where $P_{\text{in}} &lt; 80\;\text{bar}$.</li>
-            <li><strong>Exact Fuel Compressor Fit:</strong> Calibrated across all 10 fired CoolProp points ($0.1778 \pm 0.001\;\text{MW/(kg/s)}$; $4.02\;\text{MW}$ at $P_{10}$).</li>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li><strong>Physical Pump Constant:</strong> $k_{\text{pump},p} = 100 / (\rho\,\eta_{\text{pump}}) \approx 0.119\text{--}0.125$ kJ/(kg&middot;bar) across P<sub>1</sub>&ndash;P<sub>10</sub> ($\rho \approx 850$ kg/m<sup>3</sup>), remaining idle ($W_{\text{pump}} = 0$) at P<sub>0</sub> where $P_{\text{in}} \lt 80$ bar.</li>
+            <li><strong>Exact Fuel Compressor Fit:</strong> Calibrated across all 10 fired CoolProp points (0.1778 &plusmn; 0.001 MW/(kg/s); 4.02 MW at P<sub>10</sub>).</li>
           </ul>
         </article>
 
@@ -418,18 +424,18 @@
         <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <h3 class="text-sm font-extrabold text-slate-900">5. 6-Stage Real-Gas Turbine Expansion &amp; Stodola Choking</h3>
-            <span class="px-2 py-0.5 rounded bg-violet-50 border border-violet-200 text-violet-900 font-mono text-[10.5px] font-bold">Turbomachinery</span>
+            <span class="px-2 py-0.5 rounded bg-violet-50 border border-violet-200 text-violet-900 font-mono text-[10.5px] font-bold shrink-0">Turbomachinery</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            Choked inlet mass flow obeys Stodola's law while shaft work scales with real-gas isentropic enthalpy drop ($1 - \text{PR}^{-\beta}$, with $\beta = (\gamma_{\text{eff}}-1)/\gamma_{\text{eff}} = 0.1935$ for hot supercritical $\text{CO}_2$):
+            Choked inlet mass flow obeys Stodola's law while shaft work scales with real-gas isentropic enthalpy drop ($1 - \text{PR}^{-\beta}$, with $\beta = (\gamma_{\text{eff}} - 1)/\gamma_{\text{eff}} = 0.1935$ for hot supercritical CO<sub>2</sub>):
           </p>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+          <div class="eq-box text-xs">
             $$\dot{m}_{\text{comb}} = \dot{m}_{\text{comb},p}\left(\frac{P_{\text{in}}}{P_{\text{in},p}}\right)\sqrt{\frac{T_{\text{in},p} + 273.15}{T_{\text{in}} + 273.15}}, \qquad \dot{m}_{\text{exh}} = \frac{\dot{m}_{\text{comb}}}{1 - f_{\text{cool}}}$$
             $$W_{\text{turb,mech}} = W_{\text{turb},p}\left(\frac{\dot{m}_{\text{exh}}}{\dot{m}_{\text{exh},p}}\right)\left(\frac{T_{\text{in}} + 273.15}{T_{\text{in},p} + 273.15}\right)\left(\frac{1 - \text{PR}^{-\beta}}{1 - \text{PR}_{p}^{-\beta}}\right)\left(\frac{\eta_{\text{is}}}{\eta_{\text{is},p}}\right)$$
           </div>
-          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
-            <li><strong>Stage Flow Coefficients ($\Phi_1 \dots \Phi_6$):</strong> $[0.002617,\,0.002681,\,0.003750,\,0.005398,\,0.007959,\,0.011221]$ with $f_{\text{cool}} \approx 7.6\%$ blade cooling ratio.</li>
-            <li><strong>Verified Fidelity:</strong> Starting strictly from $P_9$ and stepping to $P_{10}$ pressure/ASU conditions predicts $\dot{m}_{\text{exh}}$ within $-0.12\%$ and $W_{\text{turb,mech}}$ within $-0.23\%$.</li>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li><strong>Stage Flow Coefficients (&Phi;<sub>1</sub>&hellip;&Phi;<sub>6</sub>):</strong> <span class="font-mono text-[11px]">[0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221]</span> with $f_{\text{cool}} \approx 7.6\%$ blade cooling ratio.</li>
+            <li><strong>Verified Fidelity:</strong> Starting strictly from P<sub>9</sub> and stepping to P<sub>10</sub> pressure/ASU conditions predicts $\dot{m}_{\text{exh}}$ within &minus;0.12% and $W_{\text{turb,mech}}$ within &minus;0.23%.</li>
           </ul>
         </article>
 
@@ -437,19 +443,19 @@
         <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <h3 class="text-sm font-extrabold text-slate-900">6. Power Hierarchy, BWR &amp; LOX-vs-Net Trade-Off</h3>
-            <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-[10.5px] font-bold">Plant Metrics</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-[10.5px] font-bold shrink-0">Plant Metrics</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            The calculator tracks shaft-coupled gross electrical power, closed-cycle net export, full plant net export (including ASU power), Back-Work Ratio ($\text{BWR}$), and stored LOX savings:
+            The calculator tracks shaft-coupled gross electrical power, closed-cycle net export, full plant net export (including ASU power), Back-Work Ratio (BWR), and stored LOX savings:
           </p>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs overflow-x-auto">
+          <div class="eq-box text-xs">
             $$W_{\text{gross,elec}} = (W_{\text{turb,mech}} - W_{\text{comp}})\,\eta_{\text{gen}}, \qquad \eta_{\text{gen}} = 0.98$$
             $$W_{\text{net,plant}} = W_{\text{gross,elec}} - W_{\text{pump}} - W_{\text{fuel,comp}} - W_{\text{ASU}}, \qquad \eta_{\text{net,LHV}} = \frac{W_{\text{net,plant}}}{Q_{\text{in}}}$$
             $$\text{BWR} = \frac{W_{\text{comp}} + W_{\text{pump}}}{W_{\text{turb,mech}}}, \qquad \dot{m}_{\text{LOX,saved}} = 3.6\,\dot{m}_{\text{O}_2,\text{ASU}}\;\text{[t/h]}$$
           </div>
-          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
-            <li><strong>FSNL Point ($P_1$):</strong> $W_{\text{turb,mech}} = W_{\text{comp}} = 15.4\;\text{MW} \implies W_{\text{gross,elec}} = 0.0\;\text{MW}$, while pump and fuel compressor draw $10.8\;\text{MW}$ from grid.</li>
-            <li><strong>Design Point ($P_{10}$):</strong> $W_{\text{gross,elec}} = 583.2\;\text{MW}$ ($76.0\%$ gross LHV); after $33.8\;\text{MW}$ pump, $4.02\;\text{MW}$ fuel comp, and $77.4\;\text{MW}$ ASU, single-block $W_{\text{net,plant}} = 468.0\;\text{MW}$ ($61.0\%$ net LHV, $\text{BWR} = 15.2\%$).</li>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li><strong>FSNL Point (P<sub>1</sub>):</strong> $W_{\text{turb,mech}} = W_{\text{comp}} = 15.4$ MW &rArr; $W_{\text{gross,elec}} = 0.0$ MW, while pump and fuel compressor draw 10.8 MW from the grid.</li>
+            <li><strong>Design Point (P<sub>10</sub>):</strong> $W_{\text{gross,elec}} = 583.2$ MW (76.0% gross LHV); after 33.8 MW pump, 4.02 MW fuel comp, and 77.4 MW ASU, single-block $W_{\text{net,plant}} = 468.0$ MW (61.0% net LHV, BWR = 15.2%).</li>
           </ul>
         </article>
 
@@ -1090,8 +1096,15 @@
             ? 'main-tab-btn px-3.5 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-2xs cursor-pointer transition'
             : 'main-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition';
         });
-        if (isMath && window.MathJax && window.MathJax.typesetPromise) {
-          window.MathJax.typesetPromise().catch(() => {});
+        if (isMath) {
+          const runTypeset = () => {
+            if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+              window.MathJax.typesetPromise([document.getElementById('panelMath')]).catch(() => {});
+            } else {
+              setTimeout(runTypeset, 180);
+            }
+          };
+          runTypeset();
         }
       }
 
