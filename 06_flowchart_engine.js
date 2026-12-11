@@ -109,14 +109,21 @@
     { id: 'ext_asu',     group: 'External Inputs',   type: 'ext',         label: 'Input: ASU Thermal & O₂' }
   ];
 
-  const SHOW_HIDE_ITEMS = [
-    { key: 'basisCol',    label: 'Modeling Basis Column',             def: true },
-    { key: 'extCol',      label: 'External Inputs Column',            def: true },
-    { key: 'colHeaders',  label: 'Column Headers',                    def: true },
-    { key: 'noLoops',     label: 'Decision No-Loops',                 def: true },
-    { key: 'constraints', label: 'Constraints Footnote Bar',          def: true },
-    { key: 'optFrame',    label: 'Optimization Dashed Frame (P2–P8)', def: true }
+  const FEATURE_ITEMS = [
+    { key: 'basisCol',      group: 'layout', label: 'Modeling Basis Column',             shortLabel: 'Modeling Basis',     def: true },
+    { key: 'extCol',        group: 'layout', label: 'External Inputs Column',            shortLabel: 'External Inputs',    def: true },
+    { key: 'colHeaders',    group: 'layout', label: 'Column Headers',                    shortLabel: 'Column Headers',     def: true },
+    { key: 'noLoops',       group: 'layout', label: 'Decision No-Loops',                 shortLabel: 'No-Loops',           def: true },
+    { key: 'optFrame',      group: 'layout', label: 'Optimization Dashed Frame (P2–P8)', shortLabel: 'Opt. Frame (P2–P8)', def: true },
+    { key: 'constraints',   group: 'layout', label: 'Constraints Footnote Bar',          shortLabel: 'Constraints Bar',    def: true },
+    { key: 'phaseBullets',  group: 'detail', label: 'Phase Bullet Points',               shortLabel: 'Phase Bullets',      def: true },
+    { key: 'cardSubtitles', group: 'detail', label: 'Basis & Utility Subtitles',         shortLabel: 'Card Subtitles',     def: true },
+    { key: 'keyNumbers',    group: 'detail', label: 'Key Setpoints & Numbers',           shortLabel: 'Key Setpoints',      def: true },
+    { key: 'fullTelemetry', group: 'detail', label: 'Extended Thesis Telemetry',         shortLabel: 'Full Telemetry',     def: false }
   ];
+
+  // Alias kept for backwards compatibility
+  const SHOW_HIDE_ITEMS = FEATURE_ITEMS;
 
   const EXPORT_PRESETS = {
     'exact-3x':        { mode: 'scale', scale: 3, tag: 'ExactFit_300DPI' },
@@ -132,24 +139,38 @@
 
   const DEFAULT_PUBLISHED_OVERRIDES = /*__OVERRIDES_START__*/{}/*__OVERRIDES_END__*/;
 
-  function applyPublishedOverrides(presetsObj) {
-    Object.entries(DEFAULT_PUBLISHED_OVERRIDES || {}).forEach(([pKey, ov]) => {
-      if (!presetsObj[pKey] || !ov) return;
-      if (typeof ov.takeaway === 'string' && ov.takeaway.trim()) presetsObj[pKey].takeaway = ov.takeaway;
-      if (typeof ov.exportTitle === 'string' && ov.exportTitle.trim()) presetsObj[pKey].exportTitle = ov.exportTitle;
-      if (typeof ov.exportSubtitle === 'string' && ov.exportSubtitle.trim()) presetsObj[pKey].exportSubtitle = ov.exportSubtitle;
-      if (ov.nodes && typeof ov.nodes === 'object') {
-        Object.entries(ov.nodes).forEach(([nid, patch]) => {
-          if (presetsObj[pKey].nodes[nid] && patch) {
-            presetsObj[pKey].nodes[nid] = { ...presetsObj[pKey].nodes[nid], ...patch };
-          }
-        });
-      }
-    });
-    return presetsObj;
+  function getDefaultVisibility() {
+    const base = Object.fromEntries(FEATURE_ITEMS.map(i => [i.key, i.def]));
+    const ov = DEFAULT_PUBLISHED_OVERRIDES && typeof DEFAULT_PUBLISHED_OVERRIDES === 'object' ? DEFAULT_PUBLISHED_OVERRIDES : {};
+    if (ov.vis && typeof ov.vis === 'object') {
+      Object.entries(ov.vis).forEach(([k, v]) => {
+        if (Object.prototype.hasOwnProperty.call(base, k) && typeof v === 'boolean') base[k] = v;
+      });
+    }
+    return base;
   }
 
-  function buildPresets(phases) {
+  function applyPublishedOverrides(viewObj) {
+    const ovRoot = DEFAULT_PUBLISHED_OVERRIDES && typeof DEFAULT_PUBLISHED_OVERRIDES === 'object' ? DEFAULT_PUBLISHED_OVERRIDES : {};
+    // Support single-view format as well as legacy preset-keyed format
+    const ov = (ovRoot.nodes || ovRoot.takeaway || ovRoot.exportTitle || ovRoot.exportSubtitle)
+      ? ovRoot
+      : (ovRoot.single || ovRoot.balanced || null);
+    if (!ov || typeof ov !== 'object') return viewObj;
+    if (typeof ov.takeaway === 'string' && ov.takeaway.trim()) viewObj.takeaway = ov.takeaway;
+    if (typeof ov.exportTitle === 'string' && ov.exportTitle.trim()) viewObj.exportTitle = ov.exportTitle;
+    if (typeof ov.exportSubtitle === 'string' && ov.exportSubtitle.trim()) viewObj.exportSubtitle = ov.exportSubtitle;
+    if (ov.nodes && typeof ov.nodes === 'object') {
+      Object.entries(ov.nodes).forEach(([nid, patch]) => {
+        if (viewObj.nodes[nid] && patch && typeof patch === 'object') {
+          viewObj.nodes[nid] = { ...viewObj.nodes[nid], ...patch };
+        }
+      });
+    }
+    return viewObj;
+  }
+
+  function buildSingleView(phases, features = {}) {
     const raw = (phases && phases.length >= 11) ? phases : ((global.ALLAM_SUITE && global.ALLAM_SUITE.phases) || []);
     const mkP = (idx, def) => {
       const src = raw[idx] || {};
@@ -187,8 +208,12 @@
     const dTdil = (p10.tDil - p9.tDil).toFixed(1);
     const dQin = (p9.qInMW - p10.qInMW).toFixed(1);
 
-    return applyPublishedOverrides({
-      concept: {
+    const showFull = Boolean(features.fullTelemetry);
+    const showNums = showFull || (features.keyNumbers !== false);
+
+    let view;
+    if (!showNums) {
+      view = {
         exportTitle: 'Allam Cycle Supervisory Startup Control Architecture',
         exportSubtitle: 'Conceptual 3-column state-transition logic linking optimization objectives to sequential plant control.',
         takeaway: 'Conceptual supervisory startup sequence for the Allam cycle: external heating establishes supercritical motoring circulation (P0), lowest-temperature firing achieves FSNL synchronization (P1), maximizing gross output drives the unified part-load ramp (P2–P8) to the TIT ceiling, CO₂ bleed closes mass balance at decoupled base load (P9), and ASU thermal integration completes transition to the design point (P10).',
@@ -216,9 +241,9 @@
           ext_o2:     { title: 'Stored / Backup O₂', sub: 'ASU Decoupled: P1–P9' },
           ext_asu:    { title: 'ASU Thermal & Online O₂', sub: 'Diluent heat integration' }
         }
-      },
-
-      balanced: {
+      };
+    } else if (!showFull) {
+      view = {
         exportTitle: 'Allam Cycle Supervisory Startup Control Flowchart (P0–P10, Rev3)',
         exportSubtitle: 'Translating Rev3 optimization objectives (P0–P8) and steady-state benchmarks (P9–P10) into sequential plant control.',
         takeaway: `Supervisory startup control sequence (Rev3): P0 establishes zero-fuel motoring (η_is = 0, ${p0.tin.toFixed(1)} °C, ${p0.exhFlow.toFixed(0)} kg/s) via external preheating (${p0.qPreheatMW.toFixed(2)} MW); P1 minimizes firing temperature (${p1.tin.toFixed(1)} °C) at FSNL; max(W_gross) across P2–P8 transitions from 61.2 bar pump lift (P2–P5) to backpressure step-down (P6–P8, ${p6.eff.toFixed(1)}% ramp peak); P9 opens CO₂ bleed (${p9.extraction.toFixed(1)} kg/s) at 1,150 °C TIT; and P10 integrates ASU heat (+${dTdil} °C T_dil) to reach ${p10.grossMW.toFixed(1)} MW and ${p10.eff.toFixed(1)}% efficiency.`,
@@ -246,9 +271,9 @@
           ext_o2:     { title: 'Stored / Backup O₂', sub: 'ASU Decoupled: P1–P9' },
           ext_asu:    { title: 'ASU Thermal & Online O₂', sub: `+${dTdil} °C T_dil heat boost` }
         }
-      },
-
-      thesis: {
+      };
+    } else {
+      view = {
         exportTitle: 'Allam Cycle Supervisory Startup Control Strategy — Full Rev3 Telemetry (P0–P10)',
         exportSubtitle: 'CoolProp-verified optimization trajectories (P0–P8) and IEAGHG HBD-validated steady-state endpoints (P9–P10).',
         takeaway: `Full-telemetry Rev3 startup map: P0 runs pure motoring (η_is=0, ${p0.pin.toFixed(1)}/${p0.pexh.toFixed(1)} bar, ${p0.tin.toFixed(1)} °C, ${p0.exhFlow.toFixed(1)} kg/s, ${p0.qPreheatMW.toFixed(2)} MW preheat); P1 reaches FSNL at ${p1.fuel.toFixed(2)} kg/s CH₄ (${p1.tin.toFixed(1)} °C, ${p1.exhFlow.toFixed(1)} kg/s); P2–P8 ramps ${p2.grossMW.toFixed(1)}→${p8.grossMW.toFixed(1)} MW (61.2 bar plateau P2–P5, ${p6.eff.toFixed(1)}% & ${minBwr.bwrPct.toFixed(1)}% BWR at P6); P9 closes ${p9.extraction.toFixed(2)} kg/s bleed at 1,150 °C (${p9.grossMW.toFixed(1)} MW, ${p9.eff.toFixed(1)}%); and P10 integrates ASU heat to reach ${p10.grossMW.toFixed(1)} MW and ${p10.eff.toFixed(1)}% efficiency.`,
@@ -276,8 +301,13 @@
           ext_o2:     { title: 'Stored / Backup O₂', sub: `LOX/Storage (${p1.o2.toFixed(1)}–${p9.o2.toFixed(1)} kg/s)` },
           ext_asu:    { title: 'ASU Thermal & Online O₂', sub: `+${dTdil} °C T_dil · ${p10.o2.toFixed(1)} kg/s O₂` }
         }
-      }
-    });
+      };
+    }
+    return applyPublishedOverrides(view);
+  }
+
+  function buildPresets(phases) {
+    return { single: buildSingleView(phases, getDefaultVisibility()) };
   }
 
   const _mCanvas = (typeof document !== 'undefined' && document.createElement) ? document.createElement('canvas') : null;
@@ -323,6 +353,8 @@
   function computeFlowchartGeometry(state, includeFrame = false) {
     const th = THEMES[state.theme] || THEMES.web;
     const fs = (state.fontScale / 100) * th.fontBump, r = state.cornerRadius, gap = state.verticalGap, vis = state.vis, nd = state.nodes;
+    const showBullets = vis.phaseBullets !== false;
+    const showCardSubs = vis.cardSubtitles !== false;
     const sz = { colHead: 10.5 * fs, term: 12.2 * fs, phaseT: 12.2 * fs, bullet: 10.8 * fs, gate: 10.8 * fs, pill: 9.6 * fs, bTag: 9.4 * fs, bObj: 11.4 * fs, bSub: 9.9 * fs, extT: 11.3 * fs, extSub: 10.0 * fs, optLbl: 9.5 * fs, constT: 10.2 * fs };
 
     const padX = 28, basisW = 216, loopGutter = vis.noLoops ? 168 : 44, centerW = 392, extGutter = 78, extW = 224;
@@ -351,19 +383,23 @@
       const bw = Math.max(240, centerW * bMult), bx = centerCx - bw / 2, inW = bw - 30;
       const pTitleSz = sz.phaseT * tMult, pBulletSz = sz.bullet * tMult;
       const titleLines = wrapLines(it.title, inW, pTitleSz, 700, false);
-      const bulletBlocks = (it.bullets || []).map(b => wrapLines(b, inW - 14, pBulletSz, 500, false));
+      const activeBullets = showBullets ? (it.bullets || []).filter(b => String(b || '').trim().length > 0) : [];
+      const bulletBlocks = activeBullets.map(b => wrapLines(b, inW - 14, pBulletSz, 500, false));
       const titleLH = pTitleSz * 1.32, bulletLH = pBulletSz * 1.38;
       const bH = bulletBlocks.reduce((a, l) => a + l.length * bulletLH + 3, 0);
-      const contentH = Math.max(54, 12 + titleLines.length * titleLH + (bulletBlocks.length ? 6 + bH : 2) + 8);
-      return { id, styleKey, x: bx, w: bw, h: Math.max(44, contentH * bMult), titleLines, bulletBlocks, bulletLH, titleLH, pTitleSz, pBulletSz };
+      const minH = bulletBlocks.length ? 54 : 38;
+      const contentH = Math.max(minH, (bulletBlocks.length ? 12 : 10) + titleLines.length * titleLH + (bulletBlocks.length ? 6 + bH + 8 : 8));
+      return { id, styleKey, x: bx, w: bw, h: Math.max(36, contentH * bMult), titleLines, bulletBlocks, bulletLH, titleLH, pTitleSz, pBulletSz };
     };
     const measureBasis = (id, kind) => {
       const it = nd[id], { bMult, tMult } = getNodeSizeMults(nd, id);
       const bw = Math.max(150, basisW * bMult), bx = basisX + basisW - bw, inW = bw - 22;
       const bTagSz = sz.bTag * tMult, bObjSz = sz.bObj * tMult, bSubSz = sz.bSub * tMult, tagH = bTagSz + 9;
-      const objLines = wrapLines(it.obj, inW, bObjSz, 700, true), subLines = it.sub ? wrapLines(it.sub, inW, bSubSz, 400, false) : [];
-      const contentH = Math.max(56, 10 + tagH + 6 + objLines.length * bObjSz * 1.28 + (subLines.length ? subLines.length * bSubSz * 1.3 + 3 : 0) + 8);
-      return { id, kind, x: bx, w: bw, h: Math.max(46, contentH * bMult), tag: it.tag, objLines, subLines, tagH, bTagSz, bObjSz, bSubSz };
+      const objLines = wrapLines(it.obj, inW, bObjSz, 700, true);
+      const subLines = (showCardSubs && it.sub) ? wrapLines(it.sub, inW, bSubSz, 400, false) : [];
+      const minH = subLines.length ? 56 : 44;
+      const contentH = Math.max(minH, 10 + tagH + 6 + objLines.length * bObjSz * 1.28 + (subLines.length ? subLines.length * bSubSz * 1.3 + 3 : 0) + 8);
+      return { id, kind, x: bx, w: bw, h: Math.max(40, contentH * bMult), tag: it.tag, objLines, subLines, tagH, bTagSz, bObjSz, bSubSz };
     };
     const measureGate = id => {
       const it = nd[id], { bMult, tMult } = getNodeSizeMults(nd, id);
@@ -386,9 +422,11 @@
       const it = nd[id], { bMult, tMult } = getNodeSizeMults(nd, id);
       const bw = Math.max(160, extW * bMult), inW = bw - 24;
       const eTitleSz = sz.extT * tMult, eSubSz = sz.extSub * tMult;
-      const tLines = wrapLines(it.title, inW, eTitleSz, 700, false), sLines = it.sub ? wrapLines(it.sub, inW, eSubSz, 500, false) : [];
-      const contentH = Math.max(50, 12 + tLines.length * eTitleSz * 1.3 + (sLines.length ? 4 + sLines.length * eSubSz * 1.32 : 0) + 10);
-      return { id, styleKey, x: extX, w: bw, h: Math.max(44, contentH * bMult), tLines, sLines, eTitleSz, eSubSz };
+      const tLines = wrapLines(it.title, inW, eTitleSz, 700, false);
+      const sLines = (showCardSubs && it.sub) ? wrapLines(it.sub, inW, eSubSz, 500, false) : [];
+      const minH = sLines.length ? 50 : 38;
+      const contentH = Math.max(minH, (sLines.length ? 12 : 10) + tLines.length * eTitleSz * 1.3 + (sLines.length ? 4 + sLines.length * eSubSz * 1.32 + 10 : 8));
+      return { id, styleKey, x: extX, w: bw, h: Math.max(36, contentH * bMult), tLines, sLines, eTitleSz, eSubSz };
     };
 
     const start = measureTerm('start'), end = measureTerm('end');
@@ -540,10 +578,15 @@
       parts.push(`<rect x="${f2(ph.x)}" y="${f2(ph.y)}" width="${f2(ph.w)}" height="${f2(ph.h)}" rx="${f2(r)}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${f2(sw)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`);
       if (st.double) parts.push(`<rect x="${f2(ph.x + 3.5)}" y="${f2(ph.y + 3.5)}" width="${f2(ph.w - 7)}" height="${f2(ph.h - 7)}" rx="${f2(Math.max(0, r - 2.5))}" fill="none" stroke="${st.stroke}" stroke-width="1"/>`);
       else parts.push(`<rect x="${f2(ph.x)}" y="${f2(ph.y)}" width="5" height="${f2(ph.h)}" rx="${f2(Math.min(2.5, r))}" fill="${st.accent}"/>`);
-      let ty = ph.y + 12 + ph.pTitleSz * 0.85, tx = ph.x + (st.double ? 16 : 15);
+      const tx = ph.x + (st.double ? 16 : 15);
+      let ty = ph.bulletBlocks.length
+        ? (ph.y + 12 + ph.pTitleSz * 0.85)
+        : (ph.midY - ((ph.titleLines.length - 1) * ph.titleLH) / 2 + ph.pTitleSz * 0.35);
       ph.titleLines.forEach(ln => { parts.push(`<text x="${f2(tx)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(ph.pTitleSz)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += ph.titleLH; });
-      ty += 4;
-      ph.bulletBlocks.forEach(lns => { lns.forEach((ln, li) => { if (li === 0) parts.push(`<circle cx="${f2(tx + 3)}" cy="${f2(ty - ph.pBulletSz * 0.34)}" r="2.1" fill="${st.accent}"/>`); parts.push(`<text x="${f2(tx + 12)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(ph.pBulletSz)}" font-weight="500" fill="${st.text}">${escXml(ln)}</text>`); ty += ph.bulletLH; }); ty += 3; });
+      if (ph.bulletBlocks.length) {
+        ty += 4;
+        ph.bulletBlocks.forEach(lns => { lns.forEach((ln, li) => { if (li === 0) parts.push(`<circle cx="${f2(tx + 3)}" cy="${f2(ty - ph.pBulletSz * 0.34)}" r="2.1" fill="${st.accent}"/>`); parts.push(`<text x="${f2(tx + 12)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(ph.pBulletSz)}" font-weight="500" fill="${st.text}">${escXml(ln)}</text>`); ty += ph.bulletLH; }); ty += 3; });
+      }
       out.push(wrapNode(ph.id, ph.x, ph.y, ph.w, ph.h, parts.join('')));
     });
 
@@ -565,7 +608,9 @@
 
     if (vis.extCol) [g.eHeat, g.eO2, g.eAsu].forEach(ex => {
       const st = th[ex.styleKey], parts = [`<rect x="${f2(ex.x)}" y="${f2(ex.y)}" width="${f2(ex.w)}" height="${f2(ex.h)}" rx="${f2(r)}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${f2(sw)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`];
-      let ty = ex.y + 12 + ex.eTitleSz * 0.85;
+      let ty = ex.sLines.length
+        ? (ex.y + 12 + ex.eTitleSz * 0.85)
+        : (ex.midY - ((ex.tLines.length - 1) * ex.eTitleSz * 1.3) / 2 + ex.eTitleSz * 0.35);
       ex.tLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${sans}" font-size="${f2(ex.eTitleSz)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += ex.eTitleSz * 1.3; });
       if (ex.sLines.length) { ty += 3; ex.sLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${mono}" font-size="${f2(ex.eSubSz)}" font-weight="500" fill="${st.sub}">${escXml(ln)}</text>`); ty += ex.eSubSz * 1.32; }); }
       out.push(wrapNode(ex.id, ex.x, ex.y, ex.w, ex.h, parts.join('')));
@@ -598,9 +643,11 @@
 
   function generateTikZCode(state) {
     const nd = state.nodes, vis = state.vis, isBW = state.theme === 'bw';
-    const phB = ph => [`\\textbf{${texEsc(ph.title)}}`, ...(ph.bullets || []).map(b => `\\scriptsize $\\bullet$ ${texEsc(b)}`)].join(' \\\\ ');
-    const bsB = b => [`{\\scriptsize\\textbf{${texEsc(b.tag)}}}`, `\\texttt{\\textbf{${texEsc(b.obj)}}}`, ...(b.sub ? [`{\\scriptsize ${texEsc(b.sub)}}`] : [])].join(' \\\\ ');
-    const exB = e => [`\\textbf{${texEsc(e.title)}}`, ...(e.sub ? [`{\\scriptsize\\texttt{${texEsc(e.sub)}}}`] : [])].join(' \\\\ ');
+    const showBullets = vis.phaseBullets !== false;
+    const showCardSubs = vis.cardSubtitles !== false;
+    const phB = ph => [`\\textbf{${texEsc(ph.title)}}`, ...(showBullets ? (ph.bullets || []).filter(b => String(b || '').trim()).map(b => `\\scriptsize $\\bullet$ ${texEsc(b)}`) : [])].join(' \\\\ ');
+    const bsB = b => [`{\\scriptsize\\textbf{${texEsc(b.tag)}}}`, `\\texttt{\\textbf{${texEsc(b.obj)}}}`, ...(showCardSubs && b.sub ? [`{\\scriptsize ${texEsc(b.sub)}}`] : [])].join(' \\\\ ');
+    const exB = e => [`\\textbf{${texEsc(e.title)}}`, ...(showCardSubs && e.sub ? [`{\\scriptsize\\texttt{${texEsc(e.sub)}}}`] : [])].join(' \\\\ ');
     const L = [
       '% \\usepackage{tikz} + \\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc}',
       '\\begin{figure*}[htbp]', '  \\centering', '  \\resizebox{\\textwidth}{!}{%',
@@ -643,21 +690,24 @@
     return L.join('\n');
   }
 
-  function generatePublishedEngineJS(overridesByPreset) {
-    const cleanOverrides = JSON.stringify(overridesByPreset || {}, null, 2);
+  function generatePublishedEngineJS(publishedConfig) {
+    const cleanOverrides = JSON.stringify(publishedConfig || {}, null, 2);
     const src = initAllamFlowchart.toString().replace(
       /\/\*__OVERRIDES_START__\*\/[\s\S]*?\/\*__OVERRIDES_END__\*\//,
       () => `/*__OVERRIDES_START__*/${cleanOverrides}/*__OVERRIDES_END__*/`
     );
-    return `/**\n * Allam Cycle Suite — Studio 06 Flowchart SVG Layout, Rev3 Presets & TikZ Engine\n * Used by 06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html\n */\n(${src})(window);\n`;
+    return `/**\n * Allam Cycle Suite — Studio 06 Flowchart SVG Layout, Single-View Feature Engine & TikZ Generator\n * Used by 06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html\n */\n(${src})(window);\n`;
   }
 
   global.ALLAM_FLOWCHART = {
     THEMES,
     NODE_CATALOG,
+    FEATURE_ITEMS,
     SHOW_HIDE_ITEMS,
     EXPORT_PRESETS,
     DEFAULT_PUBLISHED_OVERRIDES,
+    getDefaultVisibility,
+    buildSingleView,
     buildPresets,
     computeFlowchartGeometry,
     buildSVGString,

@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
-  <script src="./06_flowchart_engine.js?v=4"></script>
+  <script src="./06_flowchart_engine.js?v=5"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,7 +32,7 @@
     body.viva-mode #mainWorkspace { max-width: 100% !important; padding: 10px 18px !important; }
     @media print {
       body { background: #fff !important; margin: 0 !important; }
-      .no-print, .showhide-popover { display: none !important; }
+      .no-print { display: none !important; }
       #mainWorkspace { max-width: 100% !important; padding: 0 !important; }
       #primaryCard { border: none !important; box-shadow: none !important; }
       .fc-selection-box, .fc-hover-ring { display: none !important; }
@@ -50,16 +50,12 @@
           <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
           06 &middot; Startup Control Flowchart
         </span>
-        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Text Presets">
-          <button type="button" data-preset="concept" class="preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Ultra-Clean Concept</button>
-          <button type="button" data-preset="balanced" class="preset-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Balanced Publication</button>
-          <button type="button" data-preset="thesis" class="preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Full Thesis Telemetry</button>
-        </div>
+        <span class="hidden md:inline-block text-[11px] text-slate-500 font-medium">Single-View Studio &middot; Toggle features with checkboxes below</span>
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5">
         <span id="autoSaveBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-semibold">Auto-Saved</span>
-        <button id="btnPublishEngineJS" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Download updated 06_flowchart_engine.js with your edits baked in for all GitHub Pages users">Publish JS</button>
+        <button id="btnPublishEngineJS" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Download updated 06_flowchart_engine.js with your selected features and edits baked in for all GitHub Pages users">Publish JS</button>
         <button id="btnExportPNG" type="button" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">PNG</button>
         <button id="btnExportSVG" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">SVG</button>
         <button id="btnOpenTikz" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer">TikZ</button>
@@ -166,21 +162,25 @@
               <button id="btnZoomIn" type="button" class="px-2 py-0.5 rounded hover:bg-white cursor-pointer font-bold">+</button>
               <button id="btnZoomFit" type="button" class="px-2 py-0.5 rounded hover:bg-white cursor-pointer text-blue-700 font-semibold border-l border-slate-200 ml-0.5">Fit</button>
             </div>
+          </div>
+        </div>
 
-            <!-- Show / Hide Elements Dropdown -->
-            <div class="relative">
-              <button id="btnShowHideToggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer transition">
-                <span id="showHideLabel">Show / Hide</span><span class="text-[9px]">&#9662;</span>
-              </button>
-              <div id="showHidePopover" class="showhide-popover hidden absolute right-0 mt-1.5 w-[250px] bg-white rounded-xl shadow-xl border border-slate-200 z-50 p-3 text-xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Flowchart Layers</div>
-                <div id="showHideList" class="space-y-1.5 mb-3"></div>
-                <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                  <button id="btnResetShowHide" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Show All</button>
-                  <button id="btnCloseShowHide" type="button" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Done</button>
-                </div>
-              </div>
+        <!-- Inline Single-View Feature Checkboxes Bar -->
+        <div id="featureCheckboxesBar" class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200/80 space-y-1.5 viva-hide no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Layers:</span>
+              <div id="layoutCheckboxes" class="flex flex-wrap items-center gap-1.5"></div>
             </div>
+            <div class="flex items-center gap-2.5 text-[11px] shrink-0">
+              <button id="btnCheckAllFeatures" type="button" class="font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Show All</button>
+              <span class="text-slate-300">|</span>
+              <button id="btnResetFeatures" type="button" class="font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Defaults</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/60">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Detail:</span>
+            <div id="detailCheckboxes" class="flex flex-wrap items-center gap-1.5"></div>
           </div>
         </div>
 
@@ -213,7 +213,7 @@
             <h2 class="text-xs font-bold text-slate-900">Live Node Text Editor</h2>
             <p class="text-[10.5px] text-slate-500">Click any element on the flowchart or pick below</p>
           </div>
-          <button id="btnResetPresetAll" type="button" class="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[10.5px] font-semibold cursor-pointer">Reset All</button>
+          <button id="btnResetAllEdits" type="button" class="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[10.5px] font-semibold cursor-pointer">Reset All</button>
         </div>
 
         <div class="p-3.5 space-y-3 text-xs">
@@ -239,7 +239,7 @@
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
         <div>
           <h3 class="text-sm font-bold text-slate-900">LaTeX / TikZ Flowchart Export</h3>
-          <p class="text-[11px] text-slate-500">Reflects your live text edits, visible layers &amp; active print theme</p>
+          <p class="text-[11px] text-slate-500">Reflects your live text edits, checked features &amp; active print theme</p>
         </div>
         <button id="btnCloseTikz" type="button" class="px-2 py-1 rounded-lg text-slate-500 hover:bg-slate-200 cursor-pointer font-bold">&times;</button>
       </div>
@@ -343,22 +343,49 @@
         return;
       }
 
+      const FEATURES = FC.FEATURE_ITEMS || FC.SHOW_HIDE_ITEMS;
+      const deepClone = o => JSON.parse(JSON.stringify(o));
+      const STORAGE_S06_KEY = 'allam_s06_single_v2';
+      const LEGACY_S06_KEY = 'allam_s06_autosave_v1';
+
       const _initialSuite = UI.getSuiteData();
       let PHASES = (_initialSuite && Array.isArray(_initialSuite.phases)) ? _initialSuite.phases : [];
-      let PRESETS = FC.buildPresets(PHASES);
-      const deepClone = o => JSON.parse(JSON.stringify(o));
-
-      const STORAGE_S06_KEY = 'allam_s06_autosave_v1';
+      let BASE_VIEW = null;
 
       function loadSavedS06() {
         try {
           const raw = localStorage.getItem(STORAGE_S06_KEY);
-          return raw ? JSON.parse(raw) : null;
+          if (raw) return JSON.parse(raw);
+          const legacyRaw = localStorage.getItem(LEGACY_S06_KEY);
+          if (legacyRaw) {
+            const leg = JSON.parse(legacyRaw);
+            if (leg && typeof leg === 'object') {
+              const pKey = leg.preset || 'balanced';
+              const legData = (leg.savedByPreset && leg.savedByPreset[pKey]) || {};
+              return {
+                theme: leg.theme,
+                fontScale: leg.fontScale,
+                cornerRadius: leg.cornerRadius,
+                verticalGap: leg.verticalGap,
+                vis: {
+                  ...(leg.vis || {}),
+                  keyNumbers: pKey !== 'concept',
+                  fullTelemetry: pKey === 'thesis'
+                },
+                customNodes: legData.nodes || {},
+                customMeta: {}
+              };
+            }
+          }
+          return null;
         } catch (_) { return null; }
       }
 
+      const defaultVis = typeof FC.getDefaultVisibility === 'function'
+        ? FC.getDefaultVisibility()
+        : Object.fromEntries(FEATURES.map(i => [i.key, i.def]));
+
       const state = {
-        preset: 'balanced',
         theme: 'web',
         fontScale: 100,
         cornerRadius: 8,
@@ -368,31 +395,25 @@
         journalClean: true,
         exportPreset: 'exact-3x',
         vivaMode: false,
-        vis: Object.fromEntries(FC.SHOW_HIDE_ITEMS.map(i => [i.key, i.def])),
+        vis: deepClone(defaultVis),
         exportTitle: '',
         exportSubtitle: '',
         takeaway: '',
         nodes: {},
         customNodes: {},
-        savedByPreset: {}
+        customMeta: {}
       };
 
       function persistS06AutoSave() {
-        state.savedByPreset[state.preset] = {
-          nodes: deepClone(state.customNodes),
-          takeaway: state.takeaway,
-          exportTitle: state.exportTitle,
-          exportSubtitle: state.exportSubtitle
-        };
         try {
           localStorage.setItem(STORAGE_S06_KEY, JSON.stringify({
-            preset: state.preset,
             theme: state.theme,
             fontScale: state.fontScale,
             cornerRadius: state.cornerRadius,
             verticalGap: state.verticalGap,
             vis: state.vis,
-            savedByPreset: state.savedByPreset
+            customNodes: state.customNodes,
+            customMeta: state.customMeta
           }));
           const b = document.getElementById('autoSaveBadge');
           if (b) {
@@ -409,7 +430,14 @@
           UI.showToast('Engine generator unavailable');
           return;
         }
-        const jsContent = FC.generatePublishedEngineJS(state.savedByPreset);
+        const payload = {
+          vis: deepClone(state.vis),
+          nodes: deepClone(state.customNodes)
+        };
+        if (state.customMeta.takeaway) payload.takeaway = state.takeaway;
+        if (state.customMeta.exportTitle) payload.exportTitle = state.exportTitle;
+        if (state.customMeta.exportSubtitle) payload.exportSubtitle = state.exportSubtitle;
+        const jsContent = FC.generatePublishedEngineJS(payload);
         UI.downloadFile(jsContent, '06_flowchart_engine.js', 'application/javascript;charset=utf-8');
         UI.showToast('Downloaded 06_flowchart_engine.js — upload to GitHub to publish for all users');
       }
@@ -424,33 +452,63 @@
         return merged;
       }
 
-      function applyPreset(presetKey, silent = false, keepCustomEdits = false, resetSavedForPreset = false) {
-        const pr = PRESETS[presetKey] || PRESETS.balanced;
-        state.preset = presetKey;
-        if (resetSavedForPreset) {
-          delete state.savedByPreset[presetKey];
+      function syncViewFromFeatures(resetCustom = false) {
+        if (resetCustom) {
           state.customNodes = {};
-        } else if (!keepCustomEdits) {
-          const saved = state.savedByPreset[presetKey];
-          state.customNodes = saved && saved.nodes ? deepClone(saved.nodes) : {};
+          state.customMeta = {};
         }
-        const savedMeta = resetSavedForPreset ? null : state.savedByPreset[presetKey];
-        state.nodes = mergeCustomNodes(pr.nodes);
-        state.exportTitle = (savedMeta && savedMeta.exportTitle) ? savedMeta.exportTitle : pr.exportTitle;
-        state.exportSubtitle = (savedMeta && savedMeta.exportSubtitle) ? savedMeta.exportSubtitle : pr.exportSubtitle;
-        state.takeaway = (savedMeta && savedMeta.takeaway) ? savedMeta.takeaway : pr.takeaway;
-
-        UI.syncPillGroup('.preset-btn', 'preset', state.preset,
-          'preset-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition',
-          'preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
+        BASE_VIEW = FC.buildSingleView(PHASES, state.vis);
+        state.nodes = mergeCustomNodes(BASE_VIEW.nodes);
+        state.exportTitle = state.customMeta.exportTitle ? state.customMeta.exportTitle : BASE_VIEW.exportTitle;
+        state.exportSubtitle = state.customMeta.exportSubtitle ? state.customMeta.exportSubtitle : BASE_VIEW.exportSubtitle;
+        state.takeaway = state.customMeta.takeaway ? state.customMeta.takeaway : BASE_VIEW.takeaway;
 
         document.getElementById('inputExportTitle').value = state.exportTitle;
         document.getElementById('inputExportSubtitle').value = state.exportSubtitle;
         const ta = document.getElementById('takeawayInput');
-        ta.value = state.takeaway; UI.autoResize(ta);
+        ta.value = state.takeaway;
+        UI.autoResize(ta);
+        renderFeatureCheckboxes();
         renderEditorFields();
         renderFlowchart();
-        if (!silent) UI.showToast(`Loaded "${presetKey}" Rev3 preset`);
+      }
+
+      function renderFeatureCheckboxes() {
+        const layoutHost = document.getElementById('layoutCheckboxes');
+        const detailHost = document.getElementById('detailCheckboxes');
+        const mkChip = item => {
+          const checked = Boolean(state.vis[item.key]);
+          const cls = checked
+            ? 'border-blue-300 bg-blue-50/90 text-blue-950 font-semibold'
+            : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300 font-medium';
+          return `
+            <label title="${UI.escapeHtml(item.label)}" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] cursor-pointer select-none transition ${cls}">
+              <input type="checkbox" data-viskey="${item.key}" ${checked ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 accent-blue-600 cursor-pointer shrink-0" />
+              <span>${UI.escapeHtml(item.shortLabel || item.label)}</span>
+            </label>`;
+        };
+        layoutHost.innerHTML = FEATURES.filter(i => i.group !== 'detail').map(mkChip).join('');
+        detailHost.innerHTML = FEATURES.filter(i => i.group === 'detail').map(mkChip).join('');
+
+        const bindHost = host => {
+          host.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.addEventListener('change', () => {
+              const key = cb.dataset.viskey;
+              state.vis[key] = cb.checked;
+              if (key === 'fullTelemetry' && cb.checked) state.vis.keyNumbers = true;
+              if (key === 'keyNumbers' && !cb.checked) state.vis.fullTelemetry = false;
+              persistS06AutoSave();
+              if (key === 'keyNumbers' || key === 'fullTelemetry') {
+                syncViewFromFeatures(false);
+              } else {
+                renderFeatureCheckboxes();
+                renderFlowchart();
+              }
+            });
+          });
+        };
+        bindHost(layoutHost);
+        bindHost(detailHost);
       }
 
       function renderFlowchart() {
@@ -699,21 +757,6 @@
         });
       }
 
-      function renderShowHideList() {
-        const list = document.getElementById('showHideList');
-        const hiddenCount = FC.SHOW_HIDE_ITEMS.filter(i => !state.vis[i.key]).length;
-        document.getElementById('showHideLabel').textContent = hiddenCount > 0 ? `Show / Hide (${hiddenCount} hidden)` : 'Show / Hide';
-        list.innerHTML = FC.SHOW_HIDE_ITEMS.map(item => `
-          <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 hover:text-slate-950">
-            <input type="checkbox" data-viskey="${item.key}" ${state.vis[item.key] ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer shrink-0" />
-            <span class="text-[11.5px]">${item.label}</span>
-          </label>
-        `).join('');
-        list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-          cb.addEventListener('change', () => { state.vis[cb.dataset.viskey] = cb.checked; renderShowHideList(); renderFlowchart(); });
-        });
-      }
-
       function setTheme(theme, skipRender = false) {
         state.theme = FC.THEMES[theme] ? theme : 'web';
         UI.syncPillGroup('.theme-pill', 'theme', state.theme,
@@ -726,7 +769,7 @@
 
       function exportSVG() {
         const res = FC.buildSVGString(state, { exportMode: true, includeFrame: !state.journalClean });
-        const fname = `Allam_Startup_Flowchart_${state.preset}_${state.journalClean ? 'JournalClean' : 'Framed'}.svg`;
+        const fname = `Allam_Startup_Flowchart_${state.journalClean ? 'JournalClean' : 'Framed'}.svg`;
         UI.downloadFile(`<?xml version="1.0" encoding="UTF-8"?>\n${res.svg}`, fname, 'image/svg+xml;charset=utf-8');
       }
 
@@ -753,7 +796,7 @@
           ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, outW, outH);
           ctx.drawImage(img, dx, dy, dw, dh);
           URL.revokeObjectURL(url);
-          const fname = `Allam_Startup_Flowchart_${state.preset}_${preset.tag}.png`;
+          const fname = `Allam_Startup_Flowchart_${preset.tag}.png`;
           const a = document.createElement('a'); a.download = fname; a.href = cv.toDataURL('image/png', 1.0);
           document.body.appendChild(a); a.click(); document.body.removeChild(a);
           UI.showToast(`Exported ${fname}`);
@@ -768,37 +811,48 @@
       }
 
       function bindEvents() {
-        document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
-        document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+        document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => { setTheme(b.dataset.theme); persistS06AutoSave(); }));
         document.getElementById('selectEditNode').addEventListener('change', e => selectNode(e.target.value));
         document.getElementById('btnClearSelection').addEventListener('click', () => { state.selectedNodeId = null; renderEditorFields(); renderFlowchart(); });
         document.getElementById('btnResetNode').addEventListener('click', () => {
           const id = state.selectedNodeId;
-          if (!id || !PRESETS[state.preset].nodes[id]) return;
-          state.nodes[id] = deepClone(PRESETS[state.preset].nodes[id]);
+          if (!id || !BASE_VIEW || !BASE_VIEW.nodes[id]) return;
+          state.nodes[id] = deepClone(BASE_VIEW.nodes[id]);
           delete state.customNodes[id];
           persistS06AutoSave();
           renderEditorFields(); renderFlowchart(); UI.showToast('Node text restored');
         });
-        document.getElementById('btnResetPresetAll').addEventListener('click', () => { applyPreset(state.preset, false, false, true); persistS06AutoSave(); });
+        document.getElementById('btnResetAllEdits').addEventListener('click', () => {
+          syncViewFromFeatures(true);
+          persistS06AutoSave();
+          UI.showToast('All custom edits restored');
+        });
 
-        document.getElementById('rangeFontScale').addEventListener('input', e => { state.fontScale = Number(e.target.value); document.getElementById('lblFontScale').textContent = `${state.fontScale}%`; renderFlowchart(); });
-        document.getElementById('rangeCornerRadius').addEventListener('input', e => { state.cornerRadius = Number(e.target.value); document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`; renderFlowchart(); });
-        document.getElementById('rangeVerticalGap').addEventListener('input', e => { state.verticalGap = Number(e.target.value); document.getElementById('lblVerticalGap').textContent = `${state.verticalGap} px`; renderFlowchart(); });
+        document.getElementById('btnCheckAllFeatures').addEventListener('click', () => {
+          FEATURES.forEach(i => { state.vis[i.key] = true; });
+          persistS06AutoSave();
+          syncViewFromFeatures(false);
+          UI.showToast('All features enabled');
+        });
+        document.getElementById('btnResetFeatures').addEventListener('click', () => {
+          state.vis = deepClone(defaultVis);
+          persistS06AutoSave();
+          syncViewFromFeatures(false);
+          UI.showToast('Default features restored');
+        });
+
+        document.getElementById('rangeFontScale').addEventListener('input', e => { state.fontScale = Number(e.target.value); document.getElementById('lblFontScale').textContent = `${state.fontScale}%`; persistS06AutoSave(); renderFlowchart(); });
+        document.getElementById('rangeCornerRadius').addEventListener('input', e => { state.cornerRadius = Number(e.target.value); document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`; persistS06AutoSave(); renderFlowchart(); });
+        document.getElementById('rangeVerticalGap').addEventListener('input', e => { state.verticalGap = Number(e.target.value); document.getElementById('lblVerticalGap').textContent = `${state.verticalGap} px`; persistS06AutoSave(); renderFlowchart(); });
 
         const updZoom = () => { document.getElementById('lblZoom').textContent = state.zoomPct === 0 ? 'Fit' : `${state.zoomPct}%`; renderFlowchart(); };
         document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoomPct = state.zoomPct === 0 ? 115 : Math.min(200, state.zoomPct + 15); updZoom(); });
         document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoomPct = state.zoomPct === 0 ? 85 : Math.max(55, state.zoomPct - 15); updZoom(); });
         document.getElementById('btnZoomFit').addEventListener('click', () => { state.zoomPct = 0; updZoom(); });
 
-        const pop = document.getElementById('showHidePopover');
-        document.getElementById('btnShowHideToggle').addEventListener('click', e => { e.stopPropagation(); pop.classList.toggle('hidden'); });
-        document.getElementById('btnCloseShowHide').addEventListener('click', () => pop.classList.add('hidden'));
-        document.getElementById('btnResetShowHide').addEventListener('click', () => { FC.SHOW_HIDE_ITEMS.forEach(i => { state.vis[i.key] = i.def; }); renderShowHideList(); renderFlowchart(); });
-        pop.addEventListener('click', e => e.stopPropagation());
         document.getElementById('btnInlineClose').addEventListener('click', closeInlineEditor);
         document.getElementById('inlineSvgEditor').addEventListener('click', e => e.stopPropagation());
-        document.addEventListener('click', () => { pop.classList.add('hidden'); closeInlineEditor(); });
+        document.addEventListener('click', () => { closeInlineEditor(); });
 
         document.getElementById('selectExportPreset').addEventListener('change', e => { state.exportPreset = e.target.value; });
         document.getElementById('toggleJournalClean').addEventListener('change', e => {
@@ -806,12 +860,19 @@
           b.textContent = state.journalClean ? 'ON' : 'OFF';
           b.className = state.journalClean ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white' : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
         });
-        document.getElementById('inputExportTitle').addEventListener('input', e => { state.exportTitle = e.target.value; persistS06AutoSave(); });
-        document.getElementById('inputExportSubtitle').addEventListener('input', e => { state.exportSubtitle = e.target.value; persistS06AutoSave(); });
+        document.getElementById('inputExportTitle').addEventListener('input', e => { state.exportTitle = e.target.value; state.customMeta.exportTitle = e.target.value; persistS06AutoSave(); });
+        document.getElementById('inputExportSubtitle').addEventListener('input', e => { state.exportSubtitle = e.target.value; state.customMeta.exportSubtitle = e.target.value; persistS06AutoSave(); });
 
         const ta = document.getElementById('takeawayInput');
-        ta.addEventListener('input', () => { state.takeaway = ta.value; UI.autoResize(ta); persistS06AutoSave(); });
-        document.getElementById('btnResetTakeaway').addEventListener('click', () => { state.takeaway = PRESETS[state.preset].takeaway; ta.value = state.takeaway; UI.autoResize(ta); UI.showToast('Takeaway restored'); });
+        ta.addEventListener('input', () => { state.takeaway = ta.value; state.customMeta.takeaway = ta.value; UI.autoResize(ta); persistS06AutoSave(); });
+        document.getElementById('btnResetTakeaway').addEventListener('click', () => {
+          delete state.customMeta.takeaway;
+          state.takeaway = BASE_VIEW ? BASE_VIEW.takeaway : '';
+          ta.value = state.takeaway;
+          UI.autoResize(ta);
+          persistS06AutoSave();
+          UI.showToast('Takeaway restored');
+        });
 
         document.getElementById('btnPublishEngineJS').addEventListener('click', publishUpdatedEngineJS);
         document.getElementById('btnDrawerPublishJS').addEventListener('click', () => { closeDrawerSafe(); publishUpdatedEngineJS(); });
@@ -823,24 +884,20 @@
         document.getElementById('btnCloseTikz').addEventListener('click', () => document.getElementById('tikzModalBackdrop').classList.add('hidden'));
         document.getElementById('tikzModalBackdrop').addEventListener('click', e => { if (e.target.id === 'tikzModalBackdrop') e.currentTarget.classList.add('hidden'); });
         document.getElementById('btnCopyTikz').addEventListener('click', () => UI.copyToClipboard(FC.generateTikZCode(state), 'Copied LaTeX TikZ code'));
-        document.getElementById('btnDownloadTikz').addEventListener('click', () => UI.downloadFile(FC.generateTikZCode(state), `Allam_Startup_Flowchart_${state.preset}.tex`, 'application/x-tex;charset=utf-8;'));
+        document.getElementById('btnDownloadTikz').addEventListener('click', () => UI.downloadFile(FC.generateTikZCode(state), 'Allam_Startup_Flowchart.tex', 'application/x-tex;charset=utf-8;'));
 
         document.getElementById('btnPrint').addEventListener('click', () => { state.selectedNodeId = null; renderFlowchart(); window.print(); });
         document.getElementById('btnVivaMode').addEventListener('click', () => { state.vivaMode = true; document.body.classList.add('viva-mode'); closeDrawerSafe(); });
         document.getElementById('vivaExitPill').addEventListener('click', () => { state.vivaMode = false; document.body.classList.remove('viva-mode'); });
         const openDrawerSafe = () => {
-          if (UI && typeof UI.openDrawer === 'function') {
-            UI.openDrawer();
-          }
+          if (UI && typeof UI.openDrawer === 'function') UI.openDrawer();
           const drw = document.getElementById('settingsDrawer');
           const bkd = document.getElementById('drawerBackdrop');
           if (drw) drw.classList.remove('translate-x-full');
           if (bkd) bkd.classList.remove('hidden');
         };
         const closeDrawerSafe = () => {
-          if (UI && typeof UI.closeDrawer === 'function') {
-            UI.closeDrawer();
-          }
+          if (UI && typeof UI.closeDrawer === 'function') UI.closeDrawer();
           const drw = document.getElementById('settingsDrawer');
           const bkd = document.getElementById('drawerBackdrop');
           if (drw) drw.classList.add('translate-x-full');
@@ -853,7 +910,6 @@
           if (e.key === 'Escape') {
             closeInlineEditor();
             document.getElementById('tikzModalBackdrop').classList.add('hidden');
-            pop.classList.add('hidden');
             if (state.vivaMode) { state.vivaMode = false; document.body.classList.remove('viva-mode'); }
             else closeDrawerSafe();
           }
@@ -864,12 +920,9 @@
         const freshSuite = UI.getSuiteData();
         if (freshSuite && Array.isArray(freshSuite.phases) && freshSuite.phases.length >= 11) {
           PHASES = freshSuite.phases;
-          PRESETS = FC.buildPresets(PHASES);
         }
         const saved = loadSavedS06();
         if (saved && typeof saved === 'object') {
-          if (saved.savedByPreset && typeof saved.savedByPreset === 'object') state.savedByPreset = saved.savedByPreset;
-          if (saved.preset && PRESETS[saved.preset]) state.preset = saved.preset;
           if (saved.theme && FC.THEMES[saved.theme]) state.theme = saved.theme;
           if (typeof saved.fontScale === 'number') {
             state.fontScale = saved.fontScale;
@@ -886,20 +939,20 @@
             document.getElementById('rangeVerticalGap').value = saved.verticalGap;
             document.getElementById('lblVerticalGap').textContent = `${saved.verticalGap} px`;
           }
-          if (saved.vis) state.vis = { ...state.vis, ...saved.vis };
+          if (saved.vis && typeof saved.vis === 'object') state.vis = { ...state.vis, ...saved.vis };
+          if (saved.customNodes && typeof saved.customNodes === 'object') state.customNodes = saved.customNodes;
+          if (saved.customMeta && typeof saved.customMeta === 'object') state.customMeta = saved.customMeta;
         }
         populateNodeSelector();
-        renderShowHideList();
         setTheme(state.theme, true);
-        applyPreset(state.preset, true);
+        syncViewFromFeatures(false);
         bindEvents();
 
         UI.initSync({
           onDataUpdate: sd => {
             if (!sd || !sd.phases) return;
             PHASES = sd.phases;
-            PRESETS = FC.buildPresets(PHASES);
-            applyPreset(state.preset, true, true);
+            syncViewFromFeatures(false);
           },
           onThemeSync: t => setTheme(t)
         });
