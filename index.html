@@ -123,13 +123,13 @@
 
     <!-- Sidebar Footer: Live JSON Import, Path Config & Shortcuts -->
     <div class="p-2 border-t border-slate-800 shrink-0 space-y-1.5">
-      <button id="btnImportJson" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-sky-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Import allam_dashboard_data.json to live-update all studios">
+      <button id="btnImportJson" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-sky-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Import structured dataset JSON to live-update all studios">
         <svg class="w-4 h-4 shrink-0 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"/></svg>
         <span class="sb-hide-collapsed truncate">Import JSON Data</span>
       </button>
       <input id="fileImportJson" type="file" accept=".json,application/json" class="hidden" />
 
-      <button id="btnOpenAdminModal" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Admin Panel: Configure Visible Studios &amp; Internal Panels">
+      <button id="btnOpenAdminModal" type="button" class="hidden flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Admin Panel: Configure Visible Studios &amp; Internal Panels">
         <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
         <span class="sb-hide-collapsed truncate flex-1 text-left">Admin Panel</span>
         <span id="adminBadgeCount" class="hidden">9/9</span>
@@ -207,7 +207,7 @@
 
         <!-- Studio Controls (hidden on Home) -->
         <div id="studioTopControls" class="hidden items-center gap-1.5 shrink-0">
-          <button id="btnStudioAdminPanel" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition cursor-pointer" title="Configure visible panels inside this studio">
+          <button id="btnStudioAdminPanel" type="button" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition cursor-pointer" title="Configure visible panels inside this studio">
             <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
             <span class="hidden sm:inline">Admin</span>
           </button>
@@ -235,7 +235,7 @@
 
         <!-- Home Quick Controls (shown only on Home) -->
         <div id="homeTopControls" class="flex items-center gap-1.5 shrink-0">
-          <button id="btnTopAdminPanel" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition cursor-pointer" title="Admin Panel: Select Active Studios &amp; Internal Components">
+          <button id="btnTopAdminPanel" type="button" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition cursor-pointer" title="Admin Panel: Select Active Studios &amp; Internal Components">
             <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             <span>Admin Panel</span>
           </button>
@@ -367,13 +367,28 @@
           <label for="adminPinInput" class="block font-bold text-slate-800 mb-1">Admin PIN (4–16 characters)</label>
           <input id="adminPinInput" type="password" autocomplete="off" required minlength="4" maxlength="16" placeholder="Enter PIN..." class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
         </div>
-        <div id="adminPinConfirmWrap" class="hidden">
-          <label for="adminPinConfirmInput" class="block font-bold text-slate-800 mb-1">Confirm New PIN</label>
-          <input id="adminPinConfirmInput" type="password" autocomplete="off" minlength="4" maxlength="16" placeholder="Re-enter PIN..." class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
+        <div id="adminPinConfirmWrap" class="hidden space-y-3">
+          <div>
+            <label for="adminPinConfirmInput" class="block font-bold text-slate-800 mb-1">Confirm New PIN</label>
+            <input id="adminPinConfirmInput" type="password" autocomplete="off" minlength="4" maxlength="16" placeholder="Re-enter PIN..." class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
+          </div>
+          <div>
+            <label for="adminRecoveryInput" class="block font-bold text-slate-800 mb-1">Personal Recovery Passphrase (6–32 characters, hashed locally)</label>
+            <input id="adminRecoveryInput" type="password" autocomplete="off" minlength="6" maxlength="32" placeholder="Enter a private recovery phrase..." class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
+            <p class="text-[10.5px] text-slate-500 mt-1">Stored only as a SHA-256 hash in your browser; required if you ever forget your PIN after 3 failed attempts.</p>
+          </div>
         </div>
         <p id="adminPinError" class="hidden text-rose-700 font-semibold"></p>
+        <div id="forgotPinRecoveryBox" class="hidden rounded-xl border border-amber-200 bg-amber-50/80 p-3 space-y-2 text-[11px] text-amber-950">
+          <div class="font-bold">Verify Personal Recovery Passphrase</div>
+          <p id="recoveryPromptText" class="leading-relaxed">Enter the personal recovery passphrase you configured during PIN setup to reset your PIN.</p>
+          <div class="flex items-center gap-2">
+            <input id="recoveryPhraseInput" type="password" autocomplete="off" placeholder="Enter recovery passphrase..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white font-mono text-xs text-slate-900" />
+            <button id="btnConfirmRecoveryReset" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">Verify &amp; Reset</button>
+          </div>
+        </div>
         <div class="pt-1 flex items-center justify-between gap-2">
-          <button id="btnResetPinHash" type="button" class="text-[11px] text-slate-500 hover:text-rose-700 underline cursor-pointer">Clear Saved PIN</button>
+          <button id="btnForgotPinTrigger" type="button" class="hidden text-[11px] text-slate-500 hover:text-slate-800 underline cursor-pointer">Forgot PIN?</button>
           <div class="flex items-center gap-2">
             <button id="btnCancelPinModal" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer">Cancel</button>
             <button id="btnSubmitPinModal" type="submit" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">Unlock</button>
@@ -481,6 +496,9 @@
       const STORAGE_PATHS_KEY = 'allam_suite_custom_paths_v1';
       const STORAGE_SIDEBAR_KEY = 'allam_suite_sidebar_collapsed_v1';
       const STORAGE_ADMIN_KEY = 'allam_suite_admin_visibility_v1';
+      const STORAGE_RECOVERY_HASH_KEY = 'allam_suite_admin_recovery_sha256_v1';
+      const STORAGE_LOCKOUT_UNTIL_KEY = 'allam_suite_admin_lockout_until_v1';
+      const STORAGE_FAILED_ATTEMPTS_KEY = 'allam_suite_admin_failed_attempts_v1';
       const STORAGE_PIN_HASH_KEY = 'allam_suite_admin_pin_sha256_v1';
       const STORAGE_PRESENTER_KEY = 'allam_suite_presenter_lock_v1';
       const SESSION_DATA_KEY = 'allam_suite_live_override_v1';
@@ -537,8 +555,8 @@
         },
         {
           id: '04', group: 'validation', groupLabel: 'Validation & Turbomachinery',
-          title: 'IEAGHG HBD Validation',
-          shortDesc: '1-Block HBD + 1200 MW 2-Block Calibration',
+          title: 'Benchmark & Calibration Studio',
+          shortDesc: 'Single-Unit & Multi-Unit Reference Comparison',
           leadDesc: 'Compares operating points against reference plant data',
           clauses: [ { featureKey: 'v1_parity', text: 'error and parity metrics' }, { featureKey: 'v2_subsystems', text: 'subsystem-level indicators' }, { featureKey: 'v3_1200mw', text: 'multi-unit net power scaling' }, { featureKey: 'v4_table', text: 'reference comparison tables' } ],
           defaultFile: './04_ieaghg_hbd_validation_studio_allam_cycle_model_benchmark.html',
@@ -575,7 +593,7 @@
           clauses: [ { featureKey: 'flowchart_canvas', text: 'sequential supervisory control transitions' }, { featureKey: 'editor_sidebar', text: 'interactive node editing and diagram export' } ],
           defaultFile: './06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html',
           dotClass: 'bg-sky-400', accentHex: '#0ea5e9', badgeBg: 'bg-sky-50 text-sky-900 border-sky-200',
-          tags: ['3-Col Transitions', 'Dynamic Presets', 'Pure SVG / PNG / TikZ'],
+          tags: ['3-Col Transitions', 'Sequential Presets', 'Pure SVG / PNG / TikZ'],
           features: [
             { key: 'flowchart_canvas', label: '3-Column Control Flowchart Canvas', defaultOn: true, selectors: ['#flowchartHost', '#svgStage'] },
             { key: 'editor_sidebar', label: 'Live Node Editor & TikZ/SVG Export', defaultOn: true, selectors: ['aside', '#editorPanel'] }
@@ -710,6 +728,7 @@
         customPaths: loadCustomPaths(),
         adminConfig: loadAdminConfig(),
         adminUnlocked: false,
+        adminRevealed: false,
         lastActivityAt: Date.now(),
         presenterLocked: loadPresenterPref(),
         mountedFrames: {}
@@ -842,6 +861,50 @@
         } catch (_) {}
       }
 
+      function getSavedRecoveryHash() {
+        try { return localStorage.getItem(STORAGE_RECOVERY_HASH_KEY) || ''; } catch (_) { return ''; }
+      }
+
+      function setSavedRecoveryHash(hash) {
+        try {
+          if (hash) localStorage.setItem(STORAGE_RECOVERY_HASH_KEY, hash);
+          else localStorage.removeItem(STORAGE_RECOVERY_HASH_KEY);
+        } catch (_) {}
+      }
+
+      function getFailedAttempts() {
+        try { return Number(localStorage.getItem(STORAGE_FAILED_ATTEMPTS_KEY) || '0') || 0; } catch (_) { return 0; }
+      }
+
+      function setFailedAttempts(n) {
+        try { localStorage.setItem(STORAGE_FAILED_ATTEMPTS_KEY, String(Math.max(0, n))); } catch (_) {}
+      }
+
+      function getLockoutRemainingSec() {
+        try {
+          const until = Number(localStorage.getItem(STORAGE_LOCKOUT_UNTIL_KEY) || '0') || 0;
+          return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+        } catch (_) { return 0; }
+      }
+
+      function triggerCooldown(seconds = 30) {
+        try { localStorage.setItem(STORAGE_LOCKOUT_UNTIL_KEY, String(Date.now() + seconds * 1000)); } catch (_) {}
+      }
+
+      function clearLockoutState() {
+        setFailedAttempts(0);
+        try { localStorage.removeItem(STORAGE_LOCKOUT_UNTIL_KEY); } catch (_) {}
+      }
+
+      function syncRecoveryVisibility() {
+        const forgotBtn = document.getElementById('btnForgotPinTrigger');
+        const hasRec = !!getSavedRecoveryHash();
+        const attempts = getFailedAttempts();
+        if (forgotBtn) {
+          forgotBtn.classList.toggle('hidden', pendingPinFirstTime || !hasRec || attempts < 3);
+        }
+      }
+
       function touchActivity() {
         state.lastActivityAt = Date.now();
       }
@@ -858,14 +921,17 @@
 
       function applyPresenterLockUI() {
         const locked = !!state.presenterLocked;
-        // Keep Admin Panel buttons ALWAYS visible; only hide File Paths & JSON Import when Presenter Lock is active
         ['btnOpenPathModal', 'btnTopPathConfig', 'btnImportJson'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.toggle('hidden', locked);
         });
         ['btnOpenAdminModal', 'btnTopAdminPanel', 'btnStudioAdminPanel'].forEach(id => {
           const el = document.getElementById(id);
-          if (el) el.classList.remove('hidden');
+          if (el) {
+            el.classList.toggle('hidden', !state.adminRevealed);
+            if (state.adminRevealed && id === 'btnOpenAdminModal') el.classList.add('flex');
+            if (state.adminRevealed && (id === 'btnTopAdminPanel' || id === 'btnStudioAdminPanel')) el.classList.add('inline-flex');
+          }
         });
         const chk = document.getElementById('chkPresenterLock');
         if (chk) chk.checked = locked;
@@ -1213,7 +1279,6 @@
         grid.innerHTML = filtered.map(s => {
           const isLoaded = !!state.mountedFrames[s.id];
           const url = getStudioUrl(s);
-          const cleanFile = url.replace(/^\.\//, '');
           return `
             <article class="bg-white rounded-xl border border-slate-200 shadow-2xs hover:shadow-md hover:border-slate-300 transition flex flex-col overflow-hidden">
               <div class="h-1.5 w-full" style="background:${s.accentHex}"></div>
@@ -1300,7 +1365,6 @@
           `;
         }).join('');
 
-        // Bind studio toggle checkboxes
         host.querySelectorAll('input[data-admin-studio]').forEach(cb => {
           cb.addEventListener('change', () => {
             const id = cb.dataset.adminStudio;
@@ -1310,7 +1374,6 @@
           });
         });
 
-        // Bind feature checkboxes
         host.querySelectorAll('input[data-admin-feat-studio]').forEach(cb => {
           cb.addEventListener('change', () => {
             const sid = cb.dataset.adminFeatStudio;
@@ -1321,7 +1384,6 @@
           });
         });
 
-        // Bind per-studio All / None feature helpers
         host.querySelectorAll('button[data-admin-all-feats]').forEach(btn => {
           btn.addEventListener('click', () => {
             const sid = btn.dataset.adminAllFeats;
@@ -1395,8 +1457,13 @@
           : 'Enter your Admin PIN to unlock studio & panel visibility controls. Sessions auto-lock after 10 minutes of inactivity.';
         document.getElementById('adminPinConfirmWrap').classList.toggle('hidden', !pendingPinFirstTime);
         document.getElementById('adminPinConfirmInput').required = pendingPinFirstTime;
+        document.getElementById('adminRecoveryInput').required = pendingPinFirstTime;
         document.getElementById('adminPinInput').value = '';
         document.getElementById('adminPinConfirmInput').value = '';
+        document.getElementById('adminRecoveryInput').value = '';
+        document.getElementById('forgotPinRecoveryBox').classList.add('hidden');
+        document.getElementById('recoveryPhraseInput').value = '';
+        syncRecoveryVisibility();
         const errEl = document.getElementById('adminPinError');
         errEl.classList.add('hidden');
         errEl.textContent = '';
@@ -1513,7 +1580,36 @@
         }, 2500);
       }
 
+      function checkSecretAdminTrigger() {
+        let triggered = false;
+        try {
+          const h = decodeURIComponent(window.location.hash || '');
+          if (h === '#Ameer' || h === '#ِAmeer' || h.endsWith('#Ameer') || h.endsWith('#ِAmeer')) {
+            triggered = true;
+          }
+          const qp = new URLSearchParams(window.location.search || '');
+          if (qp.get('admin') === 'Ameer' || qp.get('admin') === 'ِAmeer') {
+            triggered = true;
+          }
+        } catch (_) {}
+
+        if (triggered) {
+          state.adminRevealed = true;
+          applyPresenterLockUI();
+          try {
+            const cleanUrl = window.location.pathname + window.location.search + '#home';
+            window.history.replaceState(null, '', cleanUrl);
+          } catch (_) {
+            window.location.hash = '#home';
+          }
+          openAdminModal();
+          return true;
+        }
+        return false;
+      }
+
       function handleHashChange() {
+        if (checkSecretAdminTrigger()) return;
         const raw = (window.location.hash || '#home').replace(/^#/, '');
         if (raw === '' || raw === 'home') navigateTo('home', false);
         else if (getStudioById(raw)) navigateTo(raw, false);
@@ -1539,7 +1635,6 @@
         document.getElementById('btnZenMode').addEventListener('click', () => setZenMode(true));
         document.getElementById('btnZenExit').addEventListener('click', () => setZenMode(false));
 
-        // Global Phase & Theme Sync
         document.getElementById('globalPhaseSelect').addEventListener('change', e => {
           state.globalPhase = e.target.value === 'none' ? null : Number(e.target.value);
           broadcastSync();
@@ -1552,7 +1647,6 @@
           showToast(`Synced theme: ${e.target.options[e.target.selectedIndex].text}`);
         });
 
-        // Live JSON Import
         document.getElementById('btnImportJson').addEventListener('click', () => document.getElementById('fileImportJson').click());
         document.getElementById('fileImportJson').addEventListener('change', e => {
           const file = e.target.files && e.target.files[0];
@@ -1569,7 +1663,7 @@
               showToast(`Loaded ${file.name} and synced all studios`);
             } catch (err) {
               console.error('JSON import error:', err);
-              showToast('Could not parse JSON — use allam_dashboard_data.json');
+              showToast('Could not parse JSON dataset');
             } finally {
               e.target.value = '';
             }
@@ -1577,7 +1671,6 @@
           reader.readAsText(file);
         });
 
-        // Charts CSV Downloads
         document.getElementById('btnTopExportCsv').addEventListener('click', () => downloadCsv(false));
         document.getElementById('btnRoadmapCsvFull').addEventListener('click', () => downloadCsv(true));
 
@@ -1614,37 +1707,101 @@
         document.getElementById('adminPinBackdrop').addEventListener('click', e => {
           if (e.target.id === 'adminPinBackdrop') closePinModal();
         });
-        document.getElementById('btnResetPinHash').addEventListener('click', () => {
+        document.getElementById('btnForgotPinTrigger').addEventListener('click', () => {
+          const rem = getLockoutRemainingSec();
+          const errEl = document.getElementById('adminPinError');
+          if (rem > 0) {
+            errEl.textContent = `Too many failed attempts. Wait ${rem}s before attempting recovery.`;
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const box = document.getElementById('forgotPinRecoveryBox');
+          box.classList.toggle('hidden');
+          document.getElementById('recoveryPhraseInput').value = '';
+          errEl.classList.add('hidden');
+          if (!box.classList.contains('hidden')) {
+            setTimeout(() => document.getElementById('recoveryPhraseInput').focus(), 40);
+          }
+        });
+        document.getElementById('btnConfirmRecoveryReset').addEventListener('click', async () => {
+          const errEl = document.getElementById('adminPinError');
+          const rem = getLockoutRemainingSec();
+          if (rem > 0) {
+            errEl.textContent = `Cooldown active (${rem}s remaining).`;
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const phrase = (document.getElementById('recoveryPhraseInput').value || '').trim();
+          const savedRecHash = getSavedRecoveryHash();
+          if (!phrase || !savedRecHash) {
+            errEl.textContent = 'No recovery passphrase is configured or input is empty.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const recDigest = await sha256Hex(phrase);
+          if (recDigest !== savedRecHash) {
+            const nextFails = getFailedAttempts() + 1;
+            setFailedAttempts(nextFails);
+            if (nextFails >= 3) triggerCooldown(30);
+            errEl.textContent = 'Recovery passphrase did not match.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          errEl.classList.add('hidden');
+          clearLockoutState();
           setSavedPinHash('');
+          setSavedRecoveryHash('');
           state.adminUnlocked = false;
           openPinModal();
-          showToast('Saved PIN cleared — set a new PIN');
+          showToast('Recovery verified — set a new PIN and recovery passphrase');
         });
         document.getElementById('adminPinForm').addEventListener('submit', async e => {
           e.preventDefault();
+          const errEl = document.getElementById('adminPinError');
+          const rem = getLockoutRemainingSec();
+          if (rem > 0) {
+            errEl.textContent = `Too many failed attempts. Try again in ${rem}s.`;
+            errEl.classList.remove('hidden');
+            return;
+          }
           const pinVal = document.getElementById('adminPinInput').value;
           const confirmVal = document.getElementById('adminPinConfirmInput').value;
-          const errEl = document.getElementById('adminPinError');
+          const recVal = (document.getElementById('recoveryPhraseInput').value || '').trim();
           if (pendingPinFirstTime) {
             if (pinVal !== confirmVal) {
               errEl.textContent = 'PINs do not match.';
               errEl.classList.remove('hidden');
               return;
             }
-            const h = await sha256Hex(pinVal);
-            setSavedPinHash(h);
+            if (recVal.length < 6) {
+              errEl.textContent = 'Recovery passphrase must be at least 6 characters.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            const pinDigest = await sha256Hex(pinVal);
+            const recDigest = await sha256Hex(recVal);
+            setSavedPinHash(pinDigest);
+            setSavedRecoveryHash(recDigest);
+            clearLockoutState();
             state.adminUnlocked = true;
             touchActivity();
             closePinModal();
             openAdminModal();
-            showToast('Admin PIN set & session unlocked');
+            showToast('Admin PIN & recovery passphrase saved');
           } else {
             const h = await sha256Hex(pinVal);
             if (h !== getSavedPinHash()) {
-              errEl.textContent = 'Incorrect PIN. Please try again.';
+              const nextFails = getFailedAttempts() + 1;
+              setFailedAttempts(nextFails);
+              if (nextFails >= 3) triggerCooldown(30);
+              syncRecoveryVisibility();
+              errEl.textContent = nextFails >= 3
+                ? 'Incorrect PIN. 30-second cooldown started; "Forgot PIN?" is now available.'
+                : `Incorrect PIN (${nextFails}/3 attempts before recovery option).`;
               errEl.classList.remove('hidden');
               return;
             }
+            clearLockoutState();
             state.adminUnlocked = true;
             touchActivity();
             closePinModal();
