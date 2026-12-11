@@ -7,6 +7,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="./suite_config.js"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
   <script src="./allam_chart_engine.js"></script>
@@ -57,7 +58,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
           02 &middot; Pressure-Driven Studio
         </span>
-        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+        <div id="studioTabList" class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
           <button type="button" data-tab="tab1" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">P1+P2 &middot; Compression &amp; 80 bara</button>
           <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">P3 &middot; 80 bara Coupling</button>
           <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">P4 &middot; Expansion, Waterfall &amp; BWR</button>
@@ -85,7 +86,7 @@
     <section class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 no-print">
       <div id="phaseScrubber" class="flex flex-wrap items-center gap-1.5"></div>
       <div class="flex items-center gap-2 shrink-0 text-[11px] text-slate-500">
-        <span class="hidden sm:inline">Pin any phase to inspect across all charts &amp; P5 Stage Train</span>
+        <span id="scrubberHint" class="hidden sm:inline">Pin any phase to inspect across active charts</span>
         <button id="btnClearPin" type="button" class="hidden px-2 py-0.5 rounded-md font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer transition">Clear Pin &times;</button>
       </div>
     </section>
@@ -99,7 +100,7 @@
           <span id="telemetryNote" class="text-[11px] text-slate-600 font-medium"></span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-indigo-50 text-indigo-900 border border-indigo-200 text-[11px] font-mono font-semibold">
+          <span id="telemetryBasisBadge" class="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-indigo-50 text-indigo-900 border border-indigo-200 text-[11px] font-mono font-semibold">
             80.0 bar / 15 &deg;C Boundary &middot; 1–9 Comp Stages &middot; 0–3 Pump Stages (&eta;<sub>is</sub>=0.92)
           </span>
           <button id="btnToggleTelemetry" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded hover:bg-slate-200/70 cursor-pointer transition">Collapse</button>
@@ -315,6 +316,11 @@
         </div>
       </div>
 
+      <!-- Empty State (shown only if all subsections are hidden) -->
+      <div id="emptySubsectionState" class="hidden p-10 text-center text-xs text-slate-500">
+        No sections are currently enabled for display in this studio.
+      </div>
+
       <!-- Editable Takeaway -->
       <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
         <div class="flex items-center justify-between gap-2 mb-1 no-print">
@@ -396,8 +402,116 @@
         showRegimeShading: true, showCallouts: true, journalClean: true, exportPreset: 'thesis-4x3',
         vivaMode: false, telemetryCollapsed: false, hoveredP: null, pinnedP: null, openDropdown: null,
         vis: UI.buildDefaultVisibility(SHOW_HIDE_SCHEMA),
-        takeaways: buildDefaultTakeaways(), callouts: buildDefaultCallouts(), nextCalloutId: 60
+        takeaways: buildDefaultTakeaways(), callouts: buildDefaultCallouts(),
+        hiddenSubs: new Set(),
+        nextCalloutId: 60
       };
+
+      const SUBSECTION_TO_TAB = {
+        bara_split: 'tab1',
+        coupling: 'tab2',
+        waterfall_bwr: 'tab3',
+        stage_train: 'tab4'
+      };
+      const TAB_TO_SUBSECTION = {
+        tab1: 'bara_split',
+        tab2: 'coupling',
+        tab3: 'waterfall_bwr',
+        tab4: 'stage_train'
+      };
+      const STUDIO_SUBSECTIONS = [
+        { key: 'bara_split',    tabSelector: 'button.tab-btn[data-tab="tab1"]', panelSelector: '#viewTab1', optionValues: ['P2A', 'P1A'] },
+        { key: 'coupling',      tabSelector: 'button.tab-btn[data-tab="tab2"]', panelSelector: '#viewTab2', optionValues: ['P3A', 'P3B'] },
+        { key: 'waterfall_bwr', tabSelector: 'button.tab-btn[data-tab="tab3"]', panelSelector: '#viewTab3', optionValues: ['P4A', 'P4B'] },
+        { key: 'stage_train',   tabSelector: 'button.tab-btn[data-tab="tab4"]', panelSelector: '#viewTab4', optionValues: [] }
+      ];
+
+      function isSubHidden(key) {
+        return state.hiddenSubs.has(key);
+      }
+
+      function isTabHidden(tab) {
+        const subKey = TAB_TO_SUBSECTION[tab];
+        return subKey ? isSubHidden(subKey) : false;
+      }
+
+      function firstVisibleTab() {
+        for (const t of ['tab1', 'tab2', 'tab3', 'tab4']) {
+          if (!isTabHidden(t)) return t;
+        }
+        return null;
+      }
+
+      function syncCalloutChartOptions() {
+        const sel = document.getElementById('newCalloutChart');
+        if (!sel) return;
+        const validOpts = Array.from(sel.options).filter(o => !o.disabled && !o.hidden);
+        const curOpt = Array.from(sel.options).find(o => o.value === sel.value);
+        if ((!curOpt || curOpt.disabled || curOpt.hidden) && validOpts.length) {
+          sel.value = validOpts[0].value;
+        }
+        const addBtn = document.getElementById('btnAddCallout');
+        const addForm = document.getElementById('addCalloutForm');
+        if (addBtn) addBtn.classList.toggle('hidden', validOpts.length === 0);
+        if (addForm && validOpts.length === 0) addForm.classList.add('hidden');
+      }
+
+      function applyHiddenSubsections(hiddenSetOrMap, rebuild = true) {
+        const nextSet = (hiddenSetOrMap instanceof Set)
+          ? new Set(hiddenSetOrMap)
+          : UI.getHiddenSubsections('02', hiddenSetOrMap);
+        state.hiddenSubs = nextSet;
+
+        const res = UI.applySubsectionVisibility('02', STUDIO_SUBSECTIONS, nextSet, {
+          tabBarSelector: '#studioTabList',
+          hideTabBarIfSingle: true,
+          getActiveKey: () => TAB_TO_SUBSECTION[state.activeTab],
+          activate: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab) setActiveTab(targetTab, true, false);
+          }
+        });
+
+        const hasAny = res.visibleKeys.length > 0;
+        const emptyEl = document.getElementById('emptySubsectionState');
+        const taWrap = document.getElementById('takeawayWrap');
+        if (emptyEl) emptyEl.classList.toggle('hidden', hasAny);
+        if (taWrap) taWrap.classList.toggle('hidden', !hasAny);
+
+        // Adapt scrubber hint so hidden subsections are never mentioned
+        const hintEl = document.getElementById('scrubberHint');
+        if (hintEl) {
+          if (res.visibleKeys.length === 1 && res.visibleKeys[0] === 'stage_train') {
+            hintEl.textContent = 'Pin any phase to inspect the Stage Train';
+          } else if (!isSubHidden('stage_train')) {
+            hintEl.textContent = 'Pin any phase to inspect across active charts & P5 Stage Train';
+          } else {
+            hintEl.textContent = 'Pin any phase to inspect across active charts';
+          }
+        }
+
+        // Adapt telemetry basis badge cleanly
+        const basisEl = document.getElementById('telemetryBasisBadge');
+        if (basisEl) {
+          const parts = [];
+          if (!isSubHidden('bara_split') || !isSubHidden('coupling')) parts.push('80.0 bar / 15 &deg;C Boundary');
+          if (!isSubHidden('stage_train')) parts.push('1–9 Comp Stages &middot; 0–3 Pump Stages');
+          if (!parts.length && !isSubHidden('waterfall_bwr')) parts.push('Expansion Ratio &amp; Back-Work Ratio');
+          parts.push('&eta;<sub>is</sub>=0.92');
+          basisEl.innerHTML = parts.join(' &middot; ');
+        }
+
+        if (hasAny) {
+          const validTab = isTabHidden(state.activeTab) ? firstVisibleTab() : state.activeTab;
+          if (validTab) setActiveTab(validTab, true, false);
+        } else {
+          Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+        }
+
+        syncCalloutChartOptions();
+        updateTelemetry();
+        if (rebuild && hasAny) requestAnimationFrame(rebuildCharts);
+      }
 
       const charts = { P2A: null, P1A: null, P3A: null, P3B: null, P4A: null, P4B: null, P5A: null, P5B: null };
       const getTheme = () => UI.getTheme(state.theme);
@@ -439,7 +553,7 @@
             interaction: { mode: 'index', intersect: false }, ...inter,
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, afterBody: it => { const d = vis[it[0].dataIndex]; return `\nTotal: ${d.totalCompMW.toFixed(1)} MW (${d.activeCompStages} Comp + ${d.activePumpStages} Pump stages)\nMech Comp: ${d.compMW.toFixed(1)} MW (${d.compSharePct}%) · Elec Pump: ${d.pumpMW.toFixed(1)} MW (${d.pumpSharePct}%)`; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, afterBody: it => { const d = vis[it[0].dataIndex]; return `\nTotal: ${d.totalCompMW.toFixed(1)} MW${isSubHidden('stage_train') ? '' : ` (${d.activeCompStages} Comp + ${d.activePumpStages} Pump stages)`}\nMech Comp: ${d.compMW.toFixed(1)} MW (${d.compSharePct}%) · Elec Pump: ${d.pumpMW.toFixed(1)} MW (${d.pumpSharePct}%)`; } } },
               phaseDecor: { enabled: true, showRegimeShading: state.showRegimeShading, showTopStrip: showStrip, showDivider: showStrip, visibleData: vis, activeP: getActiveP(), pinnedP: state.pinnedP, scaleFactor: sf, theme: th, isExport, hRef: (isPct && cv.elements.refLines) ? { scaleId: 'y', value: 50, color: th.spine, label: '50% Handover (P6 → P7)', align: 'left' } : null },
               smartLabels: { enabled: true, labelMode: state.labelMode, visibleData: vis, scaleFactor: sf, theme: th, stackTotals: !isPct && cv.elements.refLines && datasets.length > 0 }
             },
@@ -504,7 +618,7 @@
             onClick: isExport ? undefined : (e, els) => { if (els && els.length && datasets[els[0].datasetIndex]._isTrajectory) togglePinPhase(vis[els[0].index].p); },
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return [` Pin: ${d.pin.toFixed(1)} bar (Pmax ${d.pMax.toFixed(1)} bar)`, ` Pump Lift ΔPp: ${d.dP_pump.toFixed(1)} bar (${d.activePumpStages} stages)`, ` Elec. Pump: ${d.pumpMW.toFixed(2)} MW (${d.pumpSharePct}% share)`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return [` Pin: ${d.pin.toFixed(1)} bar (Pmax ${d.pMax.toFixed(1)} bar)`, ` Pump Lift ΔPp: ${d.dP_pump.toFixed(1)} bar${isSubHidden('stage_train') ? '' : ` (${d.activePumpStages} stages)`}`, ` Elec. Pump: ${d.pumpMW.toFixed(2)} MW (${d.pumpSharePct}% share)`]; } } },
               scatterDecor: { enabled: true, labelMode: state.labelMode, showArrows: true, allArrows: true, activeP: getActiveP(), scaleFactor: sf, theme: th, isExport, vLineX: cv.elements.refLines ? (isRef ? P_MID / P_IN_REF : P_MID) : undefined, vLineLabel: isRef ? '80.0 bar Suction (0.267)' : '80.0 bar / 15 °C Suction' }
             },
             scales: {
@@ -533,7 +647,7 @@
             onClick: isExport ? undefined : (e, els) => { if (els && els.length && datasets[els[0].datasetIndex]._isTrajectory) togglePinPhase(vis[els[0].index].p); },
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return [` Diffuser Pexh: ${d.pexh.toFixed(2)} bar (PRc ${d.PR_comp.toFixed(2)})`, ` Active Comp Stages: ${d.activeCompStages}`, ` Mech Comp: ${d.compMW.toFixed(2)} MW (${d.compSharePct}% share)`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; const rows = [` Diffuser Pexh: ${d.pexh.toFixed(2)} bar (PRc ${d.PR_comp.toFixed(2)})`]; if (!isSubHidden('stage_train')) rows.push(` Active Comp Stages: ${d.activeCompStages}`); rows.push(` Mech Comp: ${d.compMW.toFixed(2)} MW (${d.compSharePct}% share)`); return rows; } } },
               scatterDecor: { enabled: true, labelMode: state.labelMode, showArrows: true, allArrows: true, clusterP1P5: true, activeP: getActiveP(), scaleFactor: sf, theme: th, isExport, vLineX: cv.elements.refLines ? (isPRc ? 1.308 : 61.15) : undefined, vLineLabel: isPRc ? 'P2–P5 Plateau 61.2 bar (PRc=1.31)' : 'P2–P5 Locked @ 61.2 bar' }
             },
             scales: {
@@ -751,6 +865,7 @@
 
       function rebuildCharts() {
         Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+        if (!state.activeTab || isTabHidden(state.activeTab)) return;
         if (state.activeTab === 'tab1') {
           if (state.tab1Layout !== 'p1a') charts.P2A = new Chart(document.getElementById('canvas-P2A'), buildP2AConfig(1, false));
           if (state.tab1Layout !== 'p2a') charts.P1A = new Chart(document.getElementById('canvas-P1A'), buildP1AConfig(1, false));
@@ -813,17 +928,28 @@
         badge.textContent = d.p === 9 ? 'P9 (ASU Decoupled)' : (d.p === 10 ? 'P10 (Reference Point)' : `P${d.p} · ${d.mode}`);
         document.getElementById('telemetryNote').textContent = state.hoveredP !== null ? 'Live hover preview' : (state.pinnedP !== null ? 'Pinned across suite' : 'Showing P10 (Reference Point)');
 
-        const tiles = [
-          { k: 'Pin / Diff. Pexh', v: `${d.pin.toFixed(1)} / ${d.pexh.toFixed(1)} bar`, sub: `S6 Exit: ${d.s6OutP.toFixed(1)} bar · Pmax ${d.pMax.toFixed(1)}`, accent: 'text-blue-900' },
-          { k: '80.0 bar Split',   v: `ΔPp ${d.dP_pump.toFixed(1)} / ΔPc ${d.dP_comp.toFixed(1)}`, sub: `PR_turb ${d.PR_turb.toFixed(2)} · PRc ${d.PR_comp.toFixed(2)}`, accent: 'text-slate-900' },
-          { k: 'Mech. Comp.',      v: `${d.compMW.toFixed(1)} MW (${d.compSharePct.toFixed(0)}%)`, sub: `${d.activeCompStages} stages · Qrej ${d.compQRejTotalMW.toFixed(1)} MW`, accent: 'text-indigo-700' },
-          { k: 'Elec. Pump',       v: `${d.pumpMW.toFixed(1)} MW (${d.pumpSharePct.toFixed(0)}%)`, sub: `${d.activePumpStages} stages · ${d.pumpPenalty > 0 ? d.pumpPenalty.toFixed(3) + ' MW/bar' : 'Idle'}`, accent: 'text-teal-700' },
-          { k: 'Total Comp.',      v: `${d.totalCompMW.toFixed(1)} MW`, sub: `Fuel Comp: ${d.wFuelCompMW.toFixed(2)} MW`, accent: 'text-slate-800' },
-          { k: 'Apparent Wexp',    v: `${d.wExpMW.toFixed(1)} MW`, sub: `Gross ${d.grossMW.toFixed(1)} + Comp ${d.compMW.toFixed(1)}`, accent: 'text-sky-800' },
-          { k: 'Back-Work BWR',    v: d.bwrPct !== null ? `${d.bwrPct.toFixed(1)}%` : 'N/A', sub: '(Comp+Pump)/Wexp', accent: 'text-rose-700' },
-          { k: 'Texh / Tdil',      v: `${d.texh.toFixed(1)} / ${d.tDil.toFixed(1)} °C`, sub: `S6: ${d.s6OutT.toFixed(1)} °C · ΔT ${d.deltaT.toFixed(1)}`, accent: 'text-amber-800' }
+        const hideStage = isSubHidden('stage_train');
+        const allTiles = [
+          { subKeys: ['bara_split', 'coupling', 'waterfall_bwr', 'stage_train'], k: 'Pin / Diff. Pexh', v: `${d.pin.toFixed(1)} / ${d.pexh.toFixed(1)} bar`, sub: `S6 Exit: ${d.s6OutP.toFixed(1)} bar · Pmax ${d.pMax.toFixed(1)}`, accent: 'text-blue-900' },
+          { subKeys: ['bara_split', 'coupling'],                                 k: '80.0 bar Split',   v: `ΔPp ${d.dP_pump.toFixed(1)} / ΔPc ${d.dP_comp.toFixed(1)}`, sub: `PR_turb ${d.PR_turb.toFixed(2)} · PRc ${d.PR_comp.toFixed(2)}`, accent: 'text-slate-900' },
+          { subKeys: ['bara_split', 'coupling', 'stage_train'],                  k: 'Mech. Comp.',      v: `${d.compMW.toFixed(1)} MW (${d.compSharePct.toFixed(0)}%)`, sub: hideStage ? `PRc ${d.PR_comp.toFixed(2)} · ΔPc ${d.dP_comp.toFixed(1)} bar` : `${d.activeCompStages} stages · Qrej ${d.compQRejTotalMW.toFixed(1)} MW`, accent: 'text-indigo-700' },
+          { subKeys: ['bara_split', 'coupling', 'stage_train'],                  k: 'Elec. Pump',       v: `${d.pumpMW.toFixed(1)} MW (${d.pumpSharePct.toFixed(0)}%)`, sub: hideStage ? (d.pumpPenalty > 0 ? `${d.pumpPenalty.toFixed(3)} MW/bar` : 'Idle') : `${d.activePumpStages} stages · ${d.pumpPenalty > 0 ? d.pumpPenalty.toFixed(3) + ' MW/bar' : 'Idle'}`, accent: 'text-teal-700' },
+          { subKeys: ['bara_split', 'coupling', 'stage_train'],                  k: 'Total Comp.',      v: `${d.totalCompMW.toFixed(1)} MW`, sub: `Fuel Comp: ${d.wFuelCompMW.toFixed(2)} MW`, accent: 'text-slate-800' },
+          { subKeys: ['waterfall_bwr'],                                          k: 'Apparent Wexp',    v: `${d.wExpMW.toFixed(1)} MW`, sub: `Gross ${d.grossMW.toFixed(1)} + Comp ${d.compMW.toFixed(1)}`, accent: 'text-sky-800' },
+          { subKeys: ['waterfall_bwr'],                                          k: 'Back-Work BWR',    v: d.bwrPct !== null ? `${d.bwrPct.toFixed(1)}%` : 'N/A', sub: '(Comp+Pump)/Wexp', accent: 'text-rose-700' },
+          { subKeys: ['waterfall_bwr'],                                          k: 'Texh / Tdil',      v: `${d.texh.toFixed(1)} / ${d.tDil.toFixed(1)} °C`, sub: `S6: ${d.s6OutT.toFixed(1)} °C · ΔT ${d.deltaT.toFixed(1)}`, accent: 'text-amber-800' }
         ];
-        document.getElementById('telemetryGrid').innerHTML = tiles.map(t => `<div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5"><div class="text-[10px] font-sans font-semibold uppercase tracking-wide text-slate-500">${t.k}</div><div class="text-xs sm:text-[13px] font-bold ${t.accent} mt-0.5 truncate">${t.v}</div><div class="text-[10px] font-sans text-slate-500 truncate">${t.sub}</div></div>`).join('');
+        const tiles = allTiles.filter(t => t.subKeys.some(k => !isSubHidden(k)));
+        const gridEl = document.getElementById('telemetryGrid');
+        const n = tiles.length;
+        const colCls = n <= 2 ? 'grid-cols-1 sm:grid-cols-2'
+          : (n === 3 ? 'grid-cols-1 sm:grid-cols-3'
+          : (n === 4 ? 'grid-cols-2 lg:grid-cols-4'
+          : (n === 5 ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+          : (n === 6 ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+          : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-8'))));
+        gridEl.className = `grid ${colCls} gap-2 text-xs font-mono tabular-nums`;
+        gridEl.innerHTML = tiles.map(t => `<div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5"><div class="text-[10px] font-sans font-semibold uppercase tracking-wide text-slate-500">${t.k}</div><div class="text-xs sm:text-[13px] font-bold ${t.accent} mt-0.5 truncate">${t.v}</div><div class="text-[10px] font-sans text-slate-500 truncate">${t.sub}</div></div>`).join('');
       }
 
       function syncActivePhaseUI() {
@@ -857,6 +983,7 @@
       }
 
       function runExport(kind) {
+        if (!state.activeTab || isTabHidden(state.activeTab)) { UI.showToast('No visible section to export'); return; }
         const opts = { presetKey: state.exportPreset, plan: getExportPlan(), builders: BUILDERS, journalClean: state.journalClean, takeawayText: state.takeaways[state.activeTab], theme: getTheme(), callouts: state.callouts, isCalloutVisible, getAnchor: getCalloutAnchor, accentBarColor: '#4338ca', filePrefix: 'sCO2_Studio2', syncStacked: true };
         if (kind === 'png') CH.exportPNG(opts); else CH.exportSVG(opts);
       }
@@ -885,12 +1012,22 @@
         UI.syncPillGroup('.t3layout-btn', 't3layout', l3, 't3layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 't3layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
       }
 
-      function setActiveTab(tab) {
-        if (tab === state.activeTab) return;
+      function setActiveTab(tab, force = false, triggerRebuild = true) {
+        if (!tab || isTabHidden(tab)) return;
+        if (tab === state.activeTab && !force) return;
         state.activeTab = tab; state.openDropdown = null; renderAllShowHide();
-        ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab));
+        ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => {
+          const el = document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`);
+          if (el) el.classList.toggle('hidden', t !== tab || isTabHidden(t));
+        });
         UI.syncPillGroup('.tab-btn', 'tab', tab, 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
-        syncTakeaway(); requestAnimationFrame(rebuildCharts);
+        const nc = document.getElementById('newCalloutChart');
+        if (nc) {
+          nc.value = tab === 'tab1' ? 'P2A' : (tab === 'tab2' ? 'P3A' : 'P4A');
+          syncCalloutChartOptions();
+        }
+        syncTakeaway();
+        if (triggerRebuild) requestAnimationFrame(rebuildCharts);
       }
 
       function setTheme(theme) {
@@ -959,6 +1096,7 @@
         document.getElementById('toggleCallouts').addEventListener('change', e => { state.showCallouts = e.target.checked; renderActiveCallouts(); });
         document.getElementById('btnAddCallout').addEventListener('click', () => {
           document.getElementById('newCalloutChart').value = state.activeTab === 'tab1' ? 'P2A' : (state.activeTab === 'tab2' ? 'P3A' : 'P4A');
+          syncCalloutChartOptions();
           document.getElementById('newCalloutTarget').value = String(state.pinnedP !== null ? state.pinnedP : 10);
           document.getElementById('addCalloutForm').classList.toggle('hidden');
         });
@@ -999,7 +1137,7 @@
         let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (state.activeTab === 'tab1' && charts.P2A && charts.P1A) CH.syncStackedAxisWidth(charts.P2A, charts.P1A, 1); renderActiveCallouts(); }, 110); });
       }
 
-      window.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('DOMContentLoaded', async () => {
         UI.mountSettingsDrawer(document.getElementById('drawerMount'), {
           showRange: true, showRegimeToggle: true, showCallouts: true,
           calloutCharts: [
@@ -1010,9 +1148,25 @@
         });
         document.getElementById('selectTrainPhase').innerHTML = DATA.slice().reverse().map(d => `<option value="${d.p}">P${d.p} · ${d.mode} (${d.activeCompStages}C + ${d.activePumpStages}P)</option>`).join('');
         document.getElementById('selectTrainPhase').value = '10';
-        renderKPIs(); renderAllShowHide(); renderScrubber(); updateTelemetry(); syncTakeaway(); applyLayouts(); rebuildCharts(); bindEvents();
+        renderKPIs(); renderAllShowHide(); renderScrubber(); applyLayouts(); bindEvents();
+
+        // Load published suite_config.js before first chart paint so hidden subsections never flash
+        const cfg = (typeof UI.loadSuiteConfig === 'function') ? await UI.loadSuiteConfig() : (window.ALLAM_SUITE_CONFIG || {});
+        applyHiddenSubsections(cfg, false);
+
+        // Support deep-linking directly to a visible subsection via ?sub=...
+        try {
+          const subParam = new URLSearchParams(window.location.search || '').get('sub');
+          if (subParam && SUBSECTION_TO_TAB[subParam] && !isSubHidden(subParam)) {
+            setActiveTab(SUBSECTION_TO_TAB[subParam], true, false);
+          }
+        } catch (_) {}
+
+        syncTakeaway();
+        rebuildCharts();
 
         UI.initSync({
+          studioId: '02',
           onDataUpdate: sd => {
             if (!sd || !sd.phases) return;
             DATA = sd.phases; recomputeFits();
@@ -1020,7 +1174,12 @@
             renderKPIs(); renderScrubber(); updateTelemetry(); syncTakeaway(); rebuildCharts();
           },
           onPhaseSync: p => { state.pinnedP = p; if (p !== null) { state.trainPhase = p; document.getElementById('selectTrainPhase').value = String(p); } renderScrubber(); syncActivePhaseUI(); if (state.activeTab === 'tab4') rebuildCharts(); },
-          onThemeSync: t => setTheme(t)
+          onThemeSync: t => setTheme(t),
+          onVisibilitySync: hSet => applyHiddenSubsections(hSet, true),
+          onFocusSubsection: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab && !isTabHidden(targetTab)) setActiveTab(targetTab);
+          }
         });
       });
     })();
