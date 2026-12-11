@@ -280,10 +280,13 @@
     });
   }
 
-  const mCtx = document.createElement('canvas').getContext('2d');
+  const _mCanvas = (typeof document !== 'undefined' && document.createElement) ? document.createElement('canvas') : null;
+  const mCtx = _mCanvas && _mCanvas.getContext ? _mCanvas.getContext('2d') : null;
   function measureTextWidth(text, fontSize, weight = 500, mono = false) {
+    const str = String(text || '');
+    if (!mCtx) return str.length * fontSize * (mono ? 0.62 : 0.54);
     mCtx.font = `${weight} ${fontSize}px ${mono ? "'JetBrains Mono', ui-monospace, monospace" : "'Inter', system-ui, sans-serif"}`;
-    return mCtx.measureText(String(text || '')).width;
+    return mCtx.measureText(str).width;
   }
 
   function wrapLines(text, maxWidth, fontSize, weight = 500, mono = false) {

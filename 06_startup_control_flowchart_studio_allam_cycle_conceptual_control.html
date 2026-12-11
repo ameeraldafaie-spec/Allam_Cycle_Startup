@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
-  <script src="./06_flowchart_engine.js?v=3"></script>
+  <script src="./06_flowchart_engine.js?v=4"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -417,7 +417,7 @@
       function mergeCustomNodes(baseNodes) {
         const merged = deepClone(baseNodes);
         Object.entries(state.customNodes || {}).forEach(([nid, patch]) => {
-          if (merged[nid]) {
+          if (merged[nid] && patch && typeof patch === 'object') {
             merged[nid] = { ...merged[nid], ...deepClone(patch) };
           }
         });
@@ -454,8 +454,18 @@
       }
 
       function renderFlowchart() {
-        const res = FC.buildSVGString(state, { exportMode: false, includeFrame: false });
+        if (!state.nodes || !state.nodes.start) return;
         const host = document.getElementById('svgCanvasHost');
+        let res;
+        try {
+          res = FC.buildSVGString(state, { exportMode: false, includeFrame: false });
+        } catch (err) {
+          console.error('Flowchart render error:', err);
+          if (host) {
+            host.innerHTML = `<div class="p-4 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs font-mono">Render error: ${UI.escapeHtml(err && err.message ? err.message : String(err))}</div>`;
+          }
+          return;
+        }
         host.innerHTML = res.svg;
         const svgEl = host.querySelector('svg');
         if (svgEl) {
@@ -704,12 +714,14 @@
         });
       }
 
-      function setTheme(theme) {
+      function setTheme(theme, skipRender = false) {
         state.theme = FC.THEMES[theme] ? theme : 'web';
         UI.syncPillGroup('.theme-pill', 'theme', state.theme,
           'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition',
           'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
-        renderFlowchart();
+        if (!skipRender && state.nodes && state.nodes.start) {
+          renderFlowchart();
+        }
       }
 
       function exportSVG() {
@@ -878,7 +890,7 @@
         }
         populateNodeSelector();
         renderShowHideList();
-        setTheme(state.theme);
+        setTheme(state.theme, true);
         applyPreset(state.preset, true);
         bindEvents();
 
