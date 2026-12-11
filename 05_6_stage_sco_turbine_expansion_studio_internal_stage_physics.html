@@ -7,6 +7,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="./suite_config.js"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
   <script src="./allam_chart_engine.js"></script>
@@ -56,7 +57,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>
           05 &middot; 6-Stage sCO₂ Turbine
         </span>
-        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+        <div id="studioTabList" class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
           <button type="button" data-tab="tab1" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">S1 &middot; P &amp; T + Diffuser</button>
           <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">S2 &middot; PR Shift, Work &amp; &Phi;</button>
           <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">S3 &middot; h–s &amp; T–s Mollier</button>
@@ -281,6 +282,11 @@
         </div>
       </div>
 
+      <!-- Empty State (shown only if all subsections are hidden) -->
+      <div id="emptySubsectionState" class="hidden p-10 text-center text-xs text-slate-500">
+        No sections are currently enabled for display in this studio.
+      </div>
+
       <!-- Editable Takeaway -->
       <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
         <div class="flex items-center justify-between gap-2 mb-1 no-print">
@@ -371,8 +377,109 @@
         theme: 'web', labelMode: 'milestones', showCallouts: true, journalClean: true, exportPreset: 'thesis-4x3',
         vivaMode: false, telemetryCollapsed: false, openDropdown: null,
         vis: UI.buildDefaultVisibility(SHOW_HIDE_SCHEMA),
-        takeaways: { ...DEFAULT_TAKEAWAYS }, callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })), nextCalloutId: 100
+        takeaways: { ...DEFAULT_TAKEAWAYS }, callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })),
+        hiddenSubs: new Set(),
+        nextCalloutId: 100
       };
+
+      const SUBSECTION_TO_TAB = {
+        pt_diffuser: 'tab1',
+        pr_work_phi: 'tab2',
+        mollier: 'tab3',
+        stage_table: 'tab4'
+      };
+      const TAB_TO_SUBSECTION = {
+        tab1: 'pt_diffuser',
+        tab2: 'pr_work_phi',
+        tab3: 'mollier',
+        tab4: 'stage_table'
+      };
+      const STUDIO_SUBSECTIONS = [
+        { key: 'pt_diffuser', tabSelector: 'button.tab-btn[data-tab="tab1"]', panelSelector: '#viewTab1', optionValues: ['S1A', 'S1B'] },
+        { key: 'pr_work_phi', tabSelector: 'button.tab-btn[data-tab="tab2"]', panelSelector: '#viewTab2', optionValues: ['S2A', 'S2B'] },
+        { key: 'mollier',     tabSelector: 'button.tab-btn[data-tab="tab3"]', panelSelector: '#viewTab3', optionValues: [] },
+        { key: 'stage_table', tabSelector: 'button.tab-btn[data-tab="tab4"]', panelSelector: '#viewTab4', optionValues: [] }
+      ];
+
+      function isSubHidden(key) {
+        return state.hiddenSubs.has(key);
+      }
+
+      function isTabHidden(tab) {
+        const subKey = TAB_TO_SUBSECTION[tab];
+        return subKey ? isSubHidden(subKey) : false;
+      }
+
+      function firstVisibleTab() {
+        for (const t of ['tab1', 'tab2', 'tab3', 'tab4']) {
+          if (!isTabHidden(t)) return t;
+        }
+        return null;
+      }
+
+      function syncCalloutChartOptions() {
+        const sel = document.getElementById('newCalloutChart');
+        if (!sel) return;
+        const validOpts = Array.from(sel.options).filter(o => !o.disabled && !o.hidden);
+        const curOpt = Array.from(sel.options).find(o => o.value === sel.value);
+        if ((!curOpt || curOpt.disabled || curOpt.hidden) && validOpts.length) {
+          sel.value = validOpts[0].value;
+        }
+        const addBtn = document.getElementById('btnAddCallout');
+        const calloutSec = addBtn ? addBtn.closest('.space-y-2') : null;
+        if (calloutSec) calloutSec.classList.toggle('hidden', validOpts.length === 0);
+        const addForm = document.getElementById('addCalloutForm');
+        if (addForm && validOpts.length === 0) addForm.classList.add('hidden');
+      }
+
+      function syncDrawerSubsectionControls() {
+        const dCsv = document.getElementById('btnDrawerCSV');
+        if (dCsv) dCsv.classList.toggle('hidden', isSubHidden('stage_table'));
+
+        syncCalloutChartOptions();
+
+        const hasChartTab = !isSubHidden('pt_diffuser') || !isSubHidden('pr_work_phi') || !isSubHidden('mollier');
+        ['btnExportPNG', 'btnExportSVG', 'btnDrawerPNG', 'btnDrawerSVG'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !hasChartTab);
+        });
+      }
+
+      function applyHiddenSubsections(hiddenSetOrMap, rebuild = true) {
+        const nextSet = (hiddenSetOrMap instanceof Set)
+          ? new Set(hiddenSetOrMap)
+          : UI.getHiddenSubsections('05', hiddenSetOrMap);
+        state.hiddenSubs = nextSet;
+
+        const res = UI.applySubsectionVisibility('05', STUDIO_SUBSECTIONS, nextSet, {
+          tabBarSelector: '#studioTabList',
+          hideTabBarIfSingle: true,
+          getActiveKey: () => TAB_TO_SUBSECTION[state.activeTab],
+          activate: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab) setActiveTab(targetTab, true, false);
+          }
+        });
+
+        const hasAny = res.visibleKeys.length > 0;
+        const emptyEl = document.getElementById('emptySubsectionState');
+        if (emptyEl) emptyEl.classList.toggle('hidden', hasAny);
+
+        syncDrawerSubsectionControls();
+
+        if (hasAny) {
+          const validTab = isTabHidden(state.activeTab) ? firstVisibleTab() : state.activeTab;
+          if (validTab) setActiveTab(validTab, true, false);
+        } else {
+          Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+          document.getElementById('takeawayWrap').classList.add('hidden');
+        }
+
+        if (rebuild && hasAny) {
+          if (state.activeTab === 'tab4') renderStageTable();
+          else requestAnimationFrame(rebuildCharts);
+        }
+      }
 
       const charts = { S1A: null, S1B: null, S2A: null, S2B: null, S3A: null, S3B: null };
       const getTheme = () => UI.getTheme(state.theme);
@@ -582,6 +689,7 @@
 
       function rebuildCharts() {
         Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+        if (!state.activeTab || isTabHidden(state.activeTab)) return;
         if (state.activeTab === 'tab1') {
           if (state.tab1Layout !== 's1b') charts.S1A = new Chart(document.getElementById('canvas-S1A'), buildCascadeConfig('S1A', 1, false));
           if (state.tab1Layout !== 's1a') charts.S1B = new Chart(document.getElementById('canvas-S1B'), buildCascadeConfig('S1B', 1, false));
@@ -648,6 +756,7 @@
       }
 
       function renderStageTable() {
+        if (isSubHidden('stage_table')) return;
         const ps = PHASES[state.inspectP] || PHASES[10];
         document.getElementById('stageTbody').innerHTML = STATIONS.map((st, idx) => {
           const isS6Ex = idx === 6, isDiff = idx === 7, stObj = idx < 6 ? ps.stages[idx] : null;
@@ -719,28 +828,38 @@
         setPair(state.tab3Layout, 'S3A', 'S3B', 'gridTab3', 't3layout-btn', 't3layout');
       }
 
-      function setActiveTab(tab) {
-        if (tab === state.activeTab) return;
+      function setActiveTab(tab, force = false, triggerRender = true) {
+        if (!tab || isTabHidden(tab)) return;
+        if (tab === state.activeTab && !force) return;
         state.activeTab = tab; state.openDropdown = null; renderAllShowHide();
-        ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab));
+        ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => {
+          const el = document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`);
+          if (el) el.classList.toggle('hidden', t !== tab || isTabHidden(t));
+        });
         UI.syncPillGroup('.tab-btn', 'tab', tab, 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
         syncTakeaway();
-        if (tab === 'tab4') renderStageTable(); else requestAnimationFrame(rebuildCharts);
+        if (triggerRender) {
+          if (tab === 'tab4') renderStageTable(); else requestAnimationFrame(rebuildCharts);
+        }
       }
 
       function setTheme(theme) {
-        state.theme = UI.THEMES[theme] ? theme : 'web';
+        const next = UI.THEMES[theme] ? theme : 'web';
+        const changed = next !== state.theme;
+        state.theme = next;
         UI.syncPillGroup('.theme-pill', 'theme', state.theme, 'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
-        renderOverlayBar(); if (state.activeTab !== 'tab4') rebuildCharts();
+        if (changed) { renderOverlayBar(); if (state.activeTab !== 'tab4') rebuildCharts(); }
       }
 
       function syncTakeaway() {
-        document.getElementById('takeawayWrap').classList.toggle('hidden', state.activeTab === 'tab4');
-        if (state.activeTab !== 'tab4') { const ta = document.getElementById('takeawayInput'); ta.value = state.takeaways[state.activeTab] || ''; UI.autoResize(ta); }
+        const hide = !state.activeTab || state.activeTab === 'tab4' || isTabHidden(state.activeTab);
+        document.getElementById('takeawayWrap').classList.toggle('hidden', hide);
+        if (!hide) { const ta = document.getElementById('takeawayInput'); ta.value = state.takeaways[state.activeTab] || ''; UI.autoResize(ta); }
       }
 
       function runExport(kind) {
-        if (state.activeTab === 'tab4') { UI.showToast('Switch to S1, S2, or S3 for PNG/SVG'); return; }
+        if (!state.activeTab || isTabHidden(state.activeTab)) { UI.showToast('No visible chart section to export'); return; }
+        if (state.activeTab === 'tab4') { UI.showToast('Use CSV or LaTeX export for the Stage Table'); return; }
         let plan;
         if (state.activeTab === 'tab1') plan = state.tab1Layout === 's1a' ? { keys: ['S1A'], mode: 'single', tag: 'S1A_Pressure_Diffuser', title: 'S1A. 6-Stage Pressure Cascade + Diffuser', sub: 'S1–S6 → S6 Exit → Diffuser Exit.' } : (state.tab1Layout === 's1b' ? { keys: ['S1B'], mode: 'single', tag: 'S1B_Temp_Diffuser', title: 'S1B. 6-Stage Temperature Cascade + Diffuser', sub: 'S1–S6 → S6 Exit → Diffuser Exit.' } : { keys: ['S1A', 'S1B'], mode: 'side', splitFrac: 0.5, tag: 'S1_Stage_PT_Diffuser', title: 'S1. 6-Stage Pressure & Temperature Cascades (+ Diffuser)', sub: '8-station expansion across overlaid startup phases.' });
         else if (state.activeTab === 'tab2') plan = state.tab2Layout === 's2a' ? { keys: ['S2A'], mode: 'single', tag: 'S2A_Stage_PR', title: 'S2A. Stage Pressure Ratio Redistribution', sub: 'Stages 1–6 loading shift.' } : (state.tab2Layout === 's2b' ? { keys: ['S2B'], mode: 'single', tag: `S2B_${state.s2bMode}`, title: `S2B. 6-Stage Turbine (${state.s2bMode})`, sub: 'Choking stability vs rear-stage unloading.' } : { keys: ['S2A', 'S2B'], mode: 'side', splitFrac: 0.5, tag: `S2_PR_Shift_${state.s2bMode}`, title: 'S2. 6-Stage Pressure-Ratio Shift, Shaft Work & Flow Coefficients', sub: 'Exact 6-decimal Stodola Φ across P0–P10.' });
@@ -776,14 +895,14 @@
         }));
 
         document.getElementById('selectTablePhase').addEventListener('change', e => setInspectPhase(Number(e.target.value), true));
-        document.getElementById('btnDownloadCSV').addEventListener('click', () => UI.downloadFile('\uFEFF' + genAllCSV(), 'sCO2_6Stage_Turbine_Rev3_AllPhases.csv', 'text/csv;charset=utf-8;'));
+        document.getElementById('btnDownloadCSV').addEventListener('click', () => UI.downloadFile('\uFEFF' + genAllCSV(), 'sCO2_6Stage_Turbine_AllPhases.csv', 'text/csv;charset=utf-8;'));
         document.getElementById('btnCopyCSV').addEventListener('click', () => UI.copyToClipboard(genActiveCSV(), `Copied P${state.inspectP} stage CSV`));
         document.getElementById('btnCopyLatex').addEventListener('click', () => UI.copyToClipboard(generateLatex(), `Copied P${state.inspectP} LaTeX table`));
         document.getElementById('btnDownloadTex').addEventListener('click', () => UI.downloadFile(generateLatex(), `sCO2_6Stage_Turbine_P${state.inspectP}.tex`, 'application/x-tex;charset=utf-8;'));
         document.getElementById('btnToggleLatexPreview').addEventListener('click', e => { state.latexPreviewOpen = !state.latexPreviewOpen; document.getElementById('latexPreview').classList.toggle('hidden', !state.latexPreviewOpen); e.currentTarget.textContent = state.latexPreviewOpen ? 'Hide Preview' : 'Show Preview'; });
 
         document.getElementById('toggleCallouts').addEventListener('change', e => { state.showCallouts = e.target.checked; renderActiveCallouts(); });
-        document.getElementById('btnAddCallout').addEventListener('click', () => { document.getElementById('newCalloutChart').value = state.activeTab === 'tab1' ? 'S1A' : 'S2A'; document.getElementById('addCalloutForm').classList.toggle('hidden'); });
+        document.getElementById('btnAddCallout').addEventListener('click', () => { document.getElementById('newCalloutChart').value = state.activeTab === 'tab1' ? 'S1A' : 'S2A'; syncCalloutChartOptions(); document.getElementById('addCalloutForm').classList.toggle('hidden'); });
         document.getElementById('btnCancelAddCallout').addEventListener('click', () => document.getElementById('addCalloutForm').classList.add('hidden'));
         document.getElementById('addCalloutForm').addEventListener('submit', e => {
           e.preventDefault();
@@ -810,7 +929,7 @@
         document.getElementById('btnExportSVG').addEventListener('click', () => runExport('svg'));
         document.getElementById('btnDrawerPNG').addEventListener('click', () => { UI.closeDrawer(); runExport('png'); });
         document.getElementById('btnDrawerSVG').addEventListener('click', () => { UI.closeDrawer(); runExport('svg'); });
-        const dCsv = document.getElementById('btnDrawerCSV'); if (dCsv) dCsv.addEventListener('click', () => { UI.closeDrawer(); UI.downloadFile('\uFEFF' + genAllCSV(), 'sCO2_6Stage_Turbine_Rev3_AllPhases.csv', 'text/csv;charset=utf-8;'); });
+        const dCsv = document.getElementById('btnDrawerCSV'); if (dCsv) dCsv.addEventListener('click', () => { if (isSubHidden('stage_table')) return; UI.closeDrawer(); UI.downloadFile('\uFEFF' + genAllCSV(), 'sCO2_6Stage_Turbine_AllPhases.csv', 'text/csv;charset=utf-8;'); });
         document.getElementById('btnToggleTelemetry').addEventListener('click', e => { state.telemetryCollapsed = !state.telemetryCollapsed; document.getElementById('telemetryBody').classList.toggle('hidden', state.telemetryCollapsed); e.currentTarget.textContent = state.telemetryCollapsed ? 'Expand' : 'Collapse'; });
         const ta = document.getElementById('takeawayInput'); ta.addEventListener('input', () => { state.takeaways[state.activeTab] = ta.value; UI.autoResize(ta); });
         document.getElementById('btnResetTakeaway').addEventListener('click', () => { state.takeaways[state.activeTab] = DEFAULT_TAKEAWAYS[state.activeTab]; syncTakeaway(); UI.showToast('Takeaway restored'); });
@@ -818,7 +937,7 @@
         let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderActiveCallouts, 110); });
       }
 
-      window.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('DOMContentLoaded', async () => {
         UI.mountSettingsDrawer(document.getElementById('drawerMount'), {
           showCallouts: true,
           calloutCharts: [{ value: 'S1A', label: 'S1A · Pressure Cascade' }, { value: 'S1B', label: 'S1B · Temp Cascade' }, { value: 'S2A', label: 'S2A · Stage PR' }, { value: 'S2B', label: 'S2B · Stage PR Trajectory' }],
@@ -828,12 +947,38 @@
         });
         document.getElementById('selectTablePhase').innerHTML = PHASES.slice().reverse().map(ps => `<option value="${ps.p}">${ps.label}</option>`).join('');
         document.getElementById('selectTablePhase').value = '10';
-        renderKPIsTab2(); renderOverlayBar(); renderAllShowHide(); renderTelemetry(); renderStageTable(); syncTakeaway(); applyLayouts(); rebuildCharts(); bindEvents();
+        renderKPIsTab2(); renderOverlayBar(); renderAllShowHide(); renderTelemetry(); applyLayouts(); bindEvents();
+
+        // Load published suite_config.js before first render so hidden subsections never flash
+        const cfg = (typeof UI.loadSuiteConfig === 'function') ? await UI.loadSuiteConfig() : (window.ALLAM_SUITE_CONFIG || {});
+        applyHiddenSubsections(cfg, false);
+
+        // Support deep-linking directly to a visible subsection via ?sub=...
+        try {
+          const subParam = new URLSearchParams(window.location.search || '').get('sub');
+          if (subParam && SUBSECTION_TO_TAB[subParam] && !isSubHidden(subParam)) {
+            setActiveTab(SUBSECTION_TO_TAB[subParam], true, false);
+          }
+        } catch (_) {}
+
+        syncTakeaway();
+        if (state.activeTab === 'tab4') renderStageTable();
+        else rebuildCharts();
 
         UI.initSync({
-          onDataUpdate: sd => { buildStageModel(sd); renderKPIsTab2(); renderOverlayBar(); renderTelemetry(); renderStageTable(); rebuildCharts(); },
+          studioId: '05',
+          onDataUpdate: sd => {
+            buildStageModel(sd); renderKPIsTab2(); renderOverlayBar(); renderTelemetry();
+            if (!isSubHidden('stage_table')) renderStageTable();
+            rebuildCharts();
+          },
           onPhaseSync: p => { if (p !== null) { state.activePhases.add(p); renderOverlayBar(); setInspectPhase(p, false); if (state.activeTab !== 'tab4') rebuildCharts(); } },
-          onThemeSync: t => setTheme(t)
+          onThemeSync: t => setTheme(t),
+          onVisibilitySync: hSet => applyHiddenSubsections(hSet, true),
+          onFocusSubsection: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab && !isTabHidden(targetTab)) setActiveTab(targetTab);
+          }
         });
       });
     })();
