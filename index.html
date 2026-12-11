@@ -445,6 +445,7 @@
           <button id="btnManagePinInAdmin" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer transition">PIN Settings</button>
           <button id="btnLockAdminNow" type="button" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold cursor-pointer transition">Lock Session</button>
           <button id="btnAdminReset" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer transition">Reset All Checked</button>
+          <button id="btnAdminHideAndClose" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer transition">Hide &amp; Close</button>
           <button id="btnAdminApplyClose" type="button" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs cursor-pointer transition">Apply &amp; Close</button>
         </div>
       </div>
@@ -729,7 +730,7 @@
         customPaths: loadCustomPaths(),
         adminConfig: loadAdminConfig(),
         adminUnlocked: false,
-        adminRevealed: (function(){ try { return sessionStorage.getItem('allam_admin_revealed_v1') === '1'; } catch(_) { return false; } })(),
+        adminRevealed: false,
         lastActivityAt: Date.now(),
         presenterLocked: loadPresenterPref(),
         mountedFrames: {}
@@ -1069,6 +1070,9 @@
       // NAVIGATION & EMBEDDED MULTI-VIEW STAGE
       // =========================================================================
       function navigateTo(viewId, updateHash = true) {
+        if (state.adminRevealed && document.getElementById('adminModalBackdrop').classList.contains('hidden')) {
+          hideAdminTrigger();
+        }
         const target = (viewId === 'home' || !getStudioById(viewId)) ? 'home' : viewId;
         state.activeView = target;
 
@@ -1488,6 +1492,7 @@
 
       function closeAdminModal() {
         document.getElementById('adminModalBackdrop').classList.add('hidden');
+        hideAdminTrigger();
       }
 
       // =========================================================================
@@ -1580,9 +1585,14 @@
         }, 2500);
       }
 
+      function hideAdminTrigger() {
+        state.adminRevealed = false;
+        try { sessionStorage.removeItem('allam_admin_revealed_v1'); } catch (_) {}
+        applyPresenterLockUI();
+      }
+
       function revealAndOpenAdmin() {
         state.adminRevealed = true;
-        try { sessionStorage.setItem('allam_admin_revealed_v1', '1'); } catch (_) {}
         applyPresenterLockUI();
         openAdminModal();
       }
@@ -1850,6 +1860,7 @@
         document.getElementById('btnTopAdminPanel').addEventListener('click', openAdminModal);
         document.getElementById('btnStudioAdminPanel').addEventListener('click', openAdminModal);
         document.getElementById('btnCloseAdminModal').addEventListener('click', closeAdminModal);
+        document.getElementById('btnAdminHideAndClose').addEventListener('click', () => { closeAdminModal(); showToast('Admin hidden'); });
         document.getElementById('btnAdminApplyClose').addEventListener('click', () => { closeAdminModal(); showToast('Studio & panel visibility saved'); });
         document.getElementById('adminModalBackdrop').addEventListener('click', e => {
           if (e.target.id === 'adminModalBackdrop') closeAdminModal();
@@ -1940,6 +1951,7 @@
       }
 
       window.addEventListener('DOMContentLoaded', () => {
+        try { sessionStorage.removeItem('allam_admin_revealed_v1'); } catch (_) {}
         setSidebarCollapsed(state.sidebarCollapsed);
         applyPresenterLockUI();
         renderDynamicOverviewData();
