@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
-  <script src="./06_flowchart_engine.js?v=2"></script>
+  <script src="./06_flowchart_engine.js?v=3"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -258,9 +258,93 @@
   <script>
     (function () {
       'use strict';
-      const UI = window.ALLAM_UI, FC = window.ALLAM_FLOWCHART;
+      const _rawUI = () => window.ALLAM_UI || window.ALLAM_STUDIO_UI || null;
+      const UI = {
+        getSuiteData() {
+          const u = _rawUI();
+          if (u && typeof u.getSuiteData === 'function') {
+            try { const d = u.getSuiteData(); if (d) return d; } catch (_) {}
+          }
+          return window.ALLAM_SUITE || { phases: [] };
+        },
+        escapeHtml(s) {
+          const u = _rawUI();
+          if (u && typeof u.escapeHtml === 'function') return u.escapeHtml(s);
+          return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        },
+        autoResize(el) {
+          const u = _rawUI();
+          if (u && typeof u.autoResize === 'function') return u.autoResize(el);
+          if (!el) return;
+          el.style.height = 'auto';
+          el.style.height = `${el.scrollHeight}px`;
+        },
+        showToast(msg) {
+          const u = _rawUI();
+          if (u && typeof u.showToast === 'function') return u.showToast(msg);
+          const t = document.getElementById('toast'), tx = document.getElementById('toastText');
+          if (!t || !tx) return;
+          tx.textContent = String(msg || 'Done');
+          t.classList.remove('opacity-0', 'translate-y-2');
+          clearTimeout(t._timer);
+          t._timer = setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), 2400);
+        },
+        downloadFile(content, filename, mime = 'text/plain;charset=utf-8') {
+          const u = _rawUI();
+          if (u && typeof u.downloadFile === 'function') return u.downloadFile(content, filename, mime);
+          const blob = new Blob([content], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
+        copyToClipboard(text, msg = 'Copied') {
+          const u = _rawUI();
+          if (u && typeof u.copyToClipboard === 'function') return u.copyToClipboard(text, msg);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => UI.showToast(msg)).catch(() => UI.showToast('Copy failed'));
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text; document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); UI.showToast(msg); } catch (_) { UI.showToast('Copy failed'); }
+            document.body.removeChild(ta);
+          }
+        },
+        syncPillGroup(selector, dataKey, activeVal, activeCls, inactiveCls) {
+          const u = _rawUI();
+          if (u && typeof u.syncPillGroup === 'function') return u.syncPillGroup(selector, dataKey, activeVal, activeCls, inactiveCls);
+          document.querySelectorAll(selector).forEach(btn => {
+            btn.className = (btn.dataset[dataKey] === activeVal) ? activeCls : inactiveCls;
+          });
+        },
+        openDrawer() {
+          const u = _rawUI();
+          if (u && typeof u.openDrawer === 'function') return u.openDrawer();
+        },
+        closeDrawer() {
+          const u = _rawUI();
+          if (u && typeof u.closeDrawer === 'function') return u.closeDrawer();
+        },
+        initSync(opts) {
+          const u = _rawUI();
+          if (u && typeof u.initSync === 'function') return u.initSync(opts);
+        }
+      };
 
-      let PHASES = (UI.getSuiteData() || window.ALLAM_SUITE).phases;
+      const FC = window.ALLAM_FLOWCHART;
+      if (!FC) {
+        const host = document.getElementById('svgCanvasHost');
+        if (host) {
+          host.innerHTML = '<div class="p-4 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium">Flowchart engine (<code>06_flowchart_engine.js</code>) did not load. Check the file path and browser console.</div>';
+        }
+        return;
+      }
+
+      const _initialSuite = UI.getSuiteData();
+      let PHASES = (_initialSuite && Array.isArray(_initialSuite.phases)) ? _initialSuite.phases : [];
       let PRESETS = FC.buildPresets(PHASES);
       const deepClone = o => JSON.parse(JSON.stringify(o));
 
@@ -764,10 +848,15 @@
         });
       }
 
-      window.addEventListener('DOMContentLoaded', () => {
+      function bootStudio06() {
+        const freshSuite = UI.getSuiteData();
+        if (freshSuite && Array.isArray(freshSuite.phases) && freshSuite.phases.length >= 11) {
+          PHASES = freshSuite.phases;
+          PRESETS = FC.buildPresets(PHASES);
+        }
         const saved = loadSavedS06();
-        if (saved) {
-          if (saved.savedByPreset) state.savedByPreset = saved.savedByPreset;
+        if (saved && typeof saved === 'object') {
+          if (saved.savedByPreset && typeof saved.savedByPreset === 'object') state.savedByPreset = saved.savedByPreset;
           if (saved.preset && PRESETS[saved.preset]) state.preset = saved.preset;
           if (saved.theme && FC.THEMES[saved.theme]) state.theme = saved.theme;
           if (typeof saved.fontScale === 'number') {
@@ -802,7 +891,13 @@
           },
           onThemeSync: t => setTheme(t)
         });
-      });
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootStudio06);
+      } else {
+        bootStudio06();
+      }
     })();
   </script>
 </body>
