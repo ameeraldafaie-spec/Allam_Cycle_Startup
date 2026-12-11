@@ -5,6 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Allam Cycle sCO₂ Startup &amp; ASU Integration Suite — Index Dashboard</title>
 
+  <!-- Published View & Lock Configuration (updated automatically by Publish & Lock index.html) -->
+  <script id="publishedViewConfigScript">
+    window.ALLAM_PUBLISHED_VIEW = /*__SUITE_LOCK_START__*/{
+      "configVersion": null,
+      "locked": false,
+      "hiddenStudios": [],
+      "defaultView": "home",
+      "defaultTheme": "web",
+      "defaultPhase": null,
+      "showTopSyncControls": true,
+      "showCsvExports": true,
+      "showRoadmap": true,
+      "showKpiStrip": true,
+      "showNewTabLink": true,
+      "customPaths": {}
+    }/*__SUITE_LOCK_END__*/;
+  </script>
+
   <!-- Shared Data Core (Works offline & on GitHub Pages) -->
   <script src="./allam_data.js"></script>
 
@@ -29,7 +47,7 @@
     };
   </script>
 
-  <style>
+  <style id="suiteCoreStyle">
     html, body {
       margin: 0;
       padding: 0;
@@ -52,6 +70,8 @@
       padding-left: 0 !important;
       padding-right: 0 !important;
     }
+
+    body.locked-view .admin-only { display: none !important; }
 
     body.zen-mode #sidebar,
     body.zen-mode #topBar { display: none !important; }
@@ -84,12 +104,12 @@
     <!-- Brand Header -->
     <div class="h-12 px-3 flex items-center justify-between border-b border-slate-800 shrink-0 sb-center-collapsed">
       <button id="btnBrandHome" type="button" class="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group" title="Allam Cycle Suite — Go to Overview">
-        <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-white font-extrabold text-xs shadow-sm shrink-0 group-hover:brightness-110 transition">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white font-extrabold text-xs shadow-sm shrink-0 group-hover:brightness-110 transition">
           sCO₂
         </div>
         <div class="min-w-0 sb-hide-collapsed">
           <div class="text-xs font-extrabold text-white tracking-tight truncate">Allam Cycle Suite</div>
-          <div id="sidebarDataTag" class="text-[10px] font-mono text-sky-400 truncate">Reference Model (P0–P10)</div>
+          <div id="sidebarDataTag" class="text-[10px] font-mono text-sky-400 truncate">Startup Model (P0–P10)</div>
         </div>
       </button>
 
@@ -114,34 +134,33 @@
       <button id="navHomeBtn" type="button" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer sb-center-collapsed" title="Suite Overview / Home (Alt+0)">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         <span class="sb-hide-collapsed flex-1 text-left truncate">Overview / Home</span>
-        <span class="sb-hide-collapsed text-[10px] font-mono text-slate-400">Alt+0</span>
+        <span class="admin-only sb-hide-collapsed text-[10px] font-mono text-slate-400">Alt+0</span>
       </button>
     </div>
 
-    <!-- Grouped 9-Studio Navigation List -->
+    <!-- Grouped Studio Navigation List -->
     <nav id="sidebarNav" class="flex-1 overflow-y-auto p-2 space-y-3 slim-scroll-dark"></nav>
 
-    <!-- Sidebar Footer: Live JSON Import, Path Config & Shortcuts -->
-    <div class="p-2 border-t border-slate-800 shrink-0 space-y-1.5">
+    <!-- Sidebar Footer: Admin Tools (hidden automatically in locked viewer mode) -->
+    <div id="sidebarAdminFooter" class="admin-only p-2 border-t border-slate-800 shrink-0 space-y-1.5">
+      <button id="btnSidebarViewLock" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Hide studios globally and publish locked index.html for all visitors">
+        <svg class="w-4 h-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        <span class="sb-hide-collapsed truncate">View Lock &amp; Studios</span>
+      </button>
+
       <button id="btnImportJson" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-sky-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Import allam_dashboard_data.json to live-update all studios">
         <svg class="w-4 h-4 shrink-0 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"/></svg>
         <span class="sb-hide-collapsed truncate">Import JSON Data</span>
       </button>
       <input id="fileImportJson" type="file" accept=".json,application/json" class="hidden" />
 
-      <button id="btnOpenAdminModal" type="button" class="hidden flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Admin Panel: Configure Visible Studios &amp; Internal Panels">
-        <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-        <span class="sb-hide-collapsed truncate flex-1 text-left">Admin Panel</span>
-        <span id="adminBadgeCount" class="hidden">9/9</span>
-      </button>
-
       <button id="btnOpenPathModal" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 text-slate-300 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Setup &amp; File Path Manager">
         <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         <span class="sb-hide-collapsed truncate">Path Config</span>
       </button>
-      <div id="sidebarFootnote" class="hidden px-2 items-center justify-between text-[10px] font-mono text-slate-500 sb-hide-collapsed">
-        <span>Alt+0..9 · [ Rail</span>
-        <span id="loadedCounter">0/9 loaded</span>
+      <div class="px-2 flex items-center justify-between text-[10px] font-mono text-slate-500 sb-hide-collapsed">
+        <span>Alt+0..7 · [ Rail</span>
+        <span id="loadedCounter">0/7 loaded</span>
       </div>
     </div>
   </aside>
@@ -164,19 +183,20 @@
 
         <div class="flex items-center gap-1.5 min-w-0 text-xs">
           <span id="crumbRoot" class="font-semibold text-slate-500 hidden sm:inline shrink-0">Suite Overview</span>
-          <span id="crumbSep" class="hidden text-slate-300 hidden sm:inline shrink-0">/</span>
+          <span id="crumbSep" class="hidden text-slate-300 sm:inline shrink-0">/</span>
           <span id="activeStudioPill" class="hidden items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-900 border border-slate-200 truncate">
             <span id="activeStudioDot" class="w-2 h-2 rounded-full bg-sky-500 shrink-0"></span>
             <span id="activeStudioName" class="truncate">01 · Fuel-Driven Studio</span>
           </span>
           <span id="homeTitleHint" class="text-xs font-bold text-slate-800 sm:hidden truncate">Allam Cycle Suite</span>
+          <span id="adminModeBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-[10.5px] font-bold shrink-0">Admin Mode</span>
         </div>
       </div>
 
       <!-- Center / Right: Global Phase & Theme Sync + Studio Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
         <!-- Global Phase Pin (syncs across all loaded studios) -->
-        <div class="hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px]">
+        <div id="globalPhaseWrap" class="hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px]">
           <span class="font-bold text-slate-500">Sync Phase:</span>
           <select id="globalPhaseSelect" class="bg-white border border-slate-300 rounded px-1.5 py-0.5 font-mono font-semibold text-slate-800 text-[11px] cursor-pointer">
             <option value="none">Unpinned</option>
@@ -195,7 +215,7 @@
         </div>
 
         <!-- Global Theme Sync -->
-        <div class="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px]">
+        <div id="globalThemeWrap" class="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px]">
           <span class="font-bold text-slate-500">Theme:</span>
           <select id="globalThemeSelect" class="bg-white border border-slate-300 rounded px-1.5 py-0.5 font-semibold text-slate-800 text-[11px] cursor-pointer">
             <option value="web" selected>Web</option>
@@ -205,13 +225,15 @@
           </select>
         </div>
 
+        <!-- Admin Quick Lock & Publish Button (hidden for normal visitors when locked) -->
+        <button id="btnTopViewLock" type="button" class="admin-only inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer shrink-0" title="Configure hidden studios &amp; publish locked index.html for all visitors">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <span class="hidden sm:inline">View Lock</span>
+        </button>
+
         <!-- Studio Controls (hidden on Home) -->
         <div id="studioTopControls" class="hidden items-center gap-1.5 shrink-0">
-          <button id="btnStudioAdminPanel" type="button" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition cursor-pointer" title="Configure visible panels inside this studio">
-            <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-            <span class="hidden sm:inline">Admin</span>
-          </button>
-          <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+          <div id="studioStepControls" class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             <button id="btnPrevStudio" type="button" class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition cursor-pointer" title="Previous Studio">&larr; 07</button>
             <span class="w-px h-3.5 bg-slate-200 mx-0.5"></span>
             <button id="btnNextStudio" type="button" class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition cursor-pointer" title="Next Studio">02 &rarr;</button>
@@ -235,15 +257,11 @@
 
         <!-- Home Quick Controls (shown only on Home) -->
         <div id="homeTopControls" class="flex items-center gap-1.5 shrink-0">
-          <button id="btnTopAdminPanel" type="button" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition cursor-pointer" title="Admin Panel: Select Active Studios &amp; Internal Components">
-            <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-            <span>Admin Panel</span>
-          </button>
           <button id="btnTopExportCsv" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold transition cursor-pointer" title="Download filled P0-P10 Charts CSV">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
             <span>Charts CSV</span>
           </button>
-          <button id="btnTopPathConfig" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+          <button id="btnTopPathConfig" type="button" class="admin-only inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
             <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
             <span class="hidden sm:inline">File Paths</span>
           </button>
@@ -275,29 +293,16 @@
               <div class="space-y-1.5 max-w-3xl">
                 <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-mono font-semibold">
                   <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
-                  <span id="heroDataBadge">Thermodynamic Reference Dataset &middot; Coupled Cycle Core (P0–P10)</span>
+                  <span id="heroDataBadge">Allam Cycle Model &middot; Shared Data Core (P0–P10)</span>
                 </div>
                 <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
                   Allam Cycle sCO₂ Cold-Startup &amp; ASU Integration Suite
                 </h1>
-                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Interactive thermodynamic analysis suite covering zero-fuel motoring (<span class="font-mono text-white">P0, &eta;<sub>is</sub>=0</span>), full-speed no-load operation (<span class="font-mono text-white">P1</span>), part-load ramping (<span class="font-mono text-white">P2–P8</span>), decoupled base load (<span class="font-mono text-white">P9</span>), and the reference design operating point (<span class="font-mono text-white">P10</span>). Phase selection, visual themes, and dataset updates synchronize across active modules.
+                <p id="heroDescText" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Unified interactive doctoral suite spanning zero-fuel motoring (<span class="font-mono text-white">P0, &eta;<sub>is</sub>=0</span>), FSNL ignition (<span class="font-mono text-white">P1</span>), fired part-load ramp (<span class="font-mono text-white">P2–P8</span>), ASU-decoupled base load (<span class="font-mono text-white">P9</span>), and the IEAGHG HBD-validated design point (<span class="font-mono text-white">P10</span>).
                 </p>
               </div>
-              <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <button type="button" data-launch="09" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-xs font-bold shadow-xs transition cursor-pointer">
-                  Startup Calculator (09) &rarr;
-                </button>
-                <button type="button" data-launch="08" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-xs font-bold shadow-xs transition cursor-pointer">
-                  HMB Movie (08)
-                </button>
-                <button type="button" data-launch="07" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-xs font-bold shadow-xs transition cursor-pointer">
-                  PFD Studio (07)
-                </button>
-                <button type="button" data-launch="01" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold transition cursor-pointer">
-                  Start at Studio 01
-                </button>
-              </div>
+              <div id="heroLaunchWrap" class="flex flex-wrap items-center gap-2 shrink-0"></div>
             </div>
           </section>
 
@@ -305,13 +310,8 @@
           <section id="executiveKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></section>
 
           <!-- Interactive Search & Category Filter Bar -->
-          <section class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter Studios">
-              <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white cursor-pointer transition">All (9)</button>
-              <button type="button" data-filter="analysis" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Analysis (01–03)</button>
-              <button type="button" data-filter="validation" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Validation &amp; Stages (04–05)</button>
-              <button type="button" data-filter="control" class="filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">Control, PFD, Movie &amp; Calc (06–09)</button>
-            </div>
+          <section id="filterBarSection" class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div id="categoryFilterGroup" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter Studios"></div>
 
             <div class="relative w-full sm:w-72">
               <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -319,20 +319,20 @@
             </div>
           </section>
 
-          <!-- 9 Rich Studio Launch Cards -->
+          <!-- Studio Launch Cards -->
           <section id="studioCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
 
           <!-- Dynamic P0–P10 Startup Roadmap Strip -->
-          <section class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <section id="roadmapSection" class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">P0–P10 Cold-Startup Operating Roadmap (Verified Dataset)</h2>
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">P0–P10 Cold-Startup Operating Roadmap</h2>
                 <p class="text-[11px] text-slate-500">Five sequential regimes from zero-fuel motoring (&eta;<sub>is</sub>=0) to ASU-integrated design point</p>
               </div>
-              <div class="flex items-center gap-1.5">
+              <div id="roadmapActionBtns" class="flex items-center gap-1.5">
                 <button id="btnRoadmapCsvFull" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-semibold cursor-pointer transition">CSV (S6 + Diffuser)</button>
-                <button type="button" data-launch="06" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-[11px] font-semibold cursor-pointer transition">Flowchart (06)</button>
-                <button type="button" data-launch="07" class="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-[11px] font-semibold cursor-pointer transition">PFD (07)</button>
+                <button id="btnRoadmapLaunch06" type="button" data-launch="06" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-[11px] font-semibold cursor-pointer transition">Flowchart (06)</button>
+                <button id="btnRoadmapLaunch07" type="button" data-launch="07" class="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-[11px] font-semibold cursor-pointer transition">PFD (07)</button>
               </div>
             </div>
             <div id="roadmapGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs"></div>
@@ -347,118 +347,130 @@
     </main>
   </div>
 
-  <!-- ==================== ADMIN PIN AUTHENTICATION MODAL ==================== -->
-  <div id="adminPinBackdrop" class="hidden fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4 backdrop-blur-2xs">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-mono text-[10.5px] font-extrabold">PIN GATE</span>
-          <h3 id="pinModalTitle" class="text-sm font-extrabold">Unlock Admin Panel</h3>
-        </div>
-        <button id="btnClosePinModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer" aria-label="Close PIN dialog">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <form id="adminPinForm" class="p-5 space-y-3.5 text-xs">
-        <p id="pinModalDesc" class="text-slate-600 leading-relaxed">
-          Enter your Admin PIN to unlock studio &amp; panel visibility controls. Sessions auto-lock after 10 minutes of inactivity.
-        </p>
+  <!-- ==================== VIEW LOCK & STUDIO VISIBILITY MODAL (ADMIN ONLY) ==================== -->
+  <div id="viewLockModalBackdrop" class="admin-only hidden fixed inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
         <div>
-          <label for="adminPinInput" class="block font-bold text-slate-800 mb-1">Admin PIN (4–16 characters)</label>
-          <input id="adminPinInput" type="password" autocomplete="off" required minlength="4" maxlength="16" placeholder="Enter PIN..." class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
+          <h3 class="text-sm font-bold text-slate-900">Global View Lock &amp; Studio Visibility</h3>
+          <p class="text-[11px] text-slate-500">Choose what all visitors see across every browser, then publish <span class="font-mono">index.html</span> to GitHub</p>
         </div>
-        <div id="adminPinConfirmWrap" class="hidden space-y-3">
-          <div>
-            <label for="adminPinConfirmInput" class="block font-bold text-slate-800 mb-1">Confirm New PIN</label>
-            <input id="adminPinConfirmInput" type="password" autocomplete="off" minlength="4" maxlength="16" placeholder="Re-enter PIN..." class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
-          </div>
-          <div>
-            <label for="adminRecoveryInput" class="block font-bold text-slate-800 mb-1">Personal Recovery Passphrase (6–32 characters, hashed locally)</label>
-            <input id="adminRecoveryInput" type="password" autocomplete="off" minlength="6" maxlength="32" placeholder="Enter a private recovery phrase..." class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
-            <p class="text-[10.5px] text-slate-500 mt-1">Stored only as a SHA-256 hash in your browser; required if you ever forget your PIN after 3 failed attempts.</p>
-          </div>
-        </div>
-        <p id="adminPinError" class="hidden text-rose-700 font-semibold"></p>
-        <div id="forgotPinRecoveryBox" class="hidden rounded-xl border border-amber-200 bg-amber-50/80 p-3 space-y-2 text-[11px] text-amber-950">
-          <div class="font-bold">Verify Personal Recovery Passphrase</div>
-          <p id="recoveryPromptText" class="leading-relaxed">Enter the personal recovery passphrase you configured during PIN setup to reset your PIN.</p>
-          <div class="flex items-center gap-2">
-            <input id="recoveryPhraseInput" type="password" autocomplete="off" placeholder="Enter recovery passphrase..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white font-mono text-xs text-slate-900" />
-            <button id="btnConfirmRecoveryReset" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">Verify &amp; Reset</button>
-          </div>
-        </div>
-        <div class="pt-1 flex items-center justify-between gap-2">
-          <button id="btnForgotPinTrigger" type="button" class="hidden text-[11px] text-slate-500 hover:text-slate-800 underline cursor-pointer">Forgot PIN?</button>
-          <div class="flex items-center gap-2">
-            <button id="btnCancelPinModal" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer">Cancel</button>
-            <button id="btnSubmitPinModal" type="submit" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">Unlock</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== ADMIN PANEL: STUDIO & FEATURE VISIBILITY MODAL ==================== -->
-  <div id="adminModalBackdrop" class="hidden fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-3 sm:p-5 backdrop-blur-2xs">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-mono text-[10.5px] font-extrabold">ADMIN</span>
-          <div>
-            <h3 class="text-sm font-extrabold tracking-tight">Suite Visibility &amp; Feature Configuration Panel</h3>
-            <p class="text-[11px] text-slate-300">Select which Studios appear in the suite and check/uncheck specific panels &amp; charts inside each studio</p>
-          </div>
-        </div>
-        <button id="btnCloseAdminModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer transition" aria-label="Close Admin Panel">
+        <button id="btnCloseViewLockModal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer transition" aria-label="Close modal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <!-- Preset Profiles & Bulk Actions Bar -->
-      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mr-1">Quick Presets:</span>
-          <button type="button" data-admin-preset="all" class="admin-preset-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold text-[11px] cursor-pointer transition">Full Suite (All 9)</button>
-          <button type="button" data-admin-preset="viva" class="admin-preset-btn px-2.5 py-1 rounded-lg bg-white hover:bg-violet-50 text-violet-900 border border-violet-200 font-semibold text-[11px] cursor-pointer transition">Viva Defense Core</button>
-          <button type="button" data-admin-preset="asu_focus" class="admin-preset-btn px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-sky-900 border border-sky-200 font-semibold text-[11px] cursor-pointer transition">ASU &amp; Startup Focus</button>
-          <button type="button" data-admin-preset="minimal" class="admin-preset-btn px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-900 border border-amber-200 font-semibold text-[11px] cursor-pointer transition">Executive Clean</button>
+      <div class="p-4 space-y-4 overflow-y-auto flex-1 slim-scroll text-xs">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-emerald-950 leading-relaxed">
+          <strong class="font-bold">How Global Locking Works:</strong> Toggling checkboxes here previews immediately in your browser. To force this exact view for <strong>everyone on every browser/device</strong>, click <strong>Publish &amp; Lock index.html</strong> below and replace <code class="font-mono font-bold">index.html</code> in your GitHub repository. Append <code class="font-mono font-bold">?admin=1</code> to the URL anytime to unlock editing for both <code class="font-mono">index.html</code> and Studio 06.
         </div>
-        <div class="flex items-center gap-1.5">
-          <button id="btnAdminExportConfig" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer transition">Export JSON</button>
-          <button id="btnAdminImportConfig" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer transition">Import JSON</button>
-          <input id="fileAdminConfig" type="file" accept=".json,application/json" class="hidden" />
+
+        <!-- Visible Studios Checklist -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Visible Studios for Visitors</label>
+            <div class="flex items-center gap-2 text-[11px]">
+              <button id="btnShowAllStudios" type="button" class="font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Show All</button>
+              <span class="text-slate-300">|</span>
+              <button id="btnHideAllBut06" type="button" class="font-medium text-slate-600 hover:text-slate-900 cursor-pointer">Only Studio 06</button>
+            </div>
+          </div>
+          <div id="viewLockStudiosList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Default Landing View, Theme & Phase -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+          <div>
+            <label for="selectDefaultView" class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">Default Landing View</label>
+            <select id="selectDefaultView" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer"></select>
+          </div>
+          <div>
+            <label for="selectDefaultTheme" class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">Forced Default Theme</label>
+            <select id="selectDefaultTheme" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
+              <option value="web">Web</option>
+              <option value="viva">Viva Slide</option>
+              <option value="journal">Journal Print</option>
+              <option value="bw">B&amp;W Print</option>
+            </select>
+          </div>
+          <div>
+            <label for="selectDefaultPhase" class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">Default Pinned Phase</label>
+            <select id="selectDefaultPhase" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono font-semibold text-slate-800 cursor-pointer">
+              <option value="none">Unpinned</option>
+              <option value="0">P0 · Zero Fuel</option>
+              <option value="1">P1 · FSNL</option>
+              <option value="2">P2 · 35%</option>
+              <option value="3">P3 · 45%</option>
+              <option value="4">P4 · 55%</option>
+              <option value="5">P5 · 65%</option>
+              <option value="6">P6 · 75%</option>
+              <option value="7">P7 · 85%</option>
+              <option value="8">P8 · 95%</option>
+              <option value="9">P9 · ASU Decoupled</option>
+              <option value="10">P10 · Reference</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Visitor UI Feature Toggles -->
+        <div class="space-y-2 pt-3 border-t border-slate-100">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Visitor Interface Elements</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+              <input id="chkShowTopSync" type="checkbox" checked class="w-3.5 h-3.5 rounded text-blue-600 accent-blue-600 cursor-pointer" />
+              <span class="font-medium text-slate-800">Show Phase &amp; Theme sync dropdowns</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+              <input id="chkShowCsv" type="checkbox" checked class="w-3.5 h-3.5 rounded text-blue-600 accent-blue-600 cursor-pointer" />
+              <span class="font-medium text-slate-800">Show Charts CSV export buttons</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+              <input id="chkShowKpi" type="checkbox" checked class="w-3.5 h-3.5 rounded text-blue-600 accent-blue-600 cursor-pointer" />
+              <span class="font-medium text-slate-800">Show Executive KPI tiles on Overview</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+              <input id="chkShowRoadmap" type="checkbox" checked class="w-3.5 h-3.5 rounded text-blue-600 accent-blue-600 cursor-pointer" />
+              <span class="font-medium text-slate-800">Show P0–P10 Operating Roadmap</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+              <input id="chkShowNewTab" type="checkbox" checked class="w-3.5 h-3.5 rounded text-blue-600 accent-blue-600 cursor-pointer" />
+              <span class="font-medium text-slate-800">Show "New Tab" standalone links</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Lock Toggle & Unlock URL -->
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/60 cursor-pointer select-none">
+            <input id="chkPublishSuiteLock" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-emerald-600 accent-emerald-600 cursor-pointer" />
+            <div>
+              <div class="font-semibold text-emerald-950 flex items-center gap-1.5">
+                <span>Lock published index.html for all visitors</span>
+                <span id="suiteLockBadge" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-600 text-white">LOCKED</span>
+              </div>
+              <div class="text-[10.5px] text-emerald-900/80 mt-0.5">Hides admin controls, raw filenames, and hidden studios from every visitor. Only <span class="font-mono font-semibold">?admin=1</span> unlocks editing.</div>
+            </div>
+          </label>
         </div>
       </div>
 
-      <!-- Scrollable Studio + Sub-Feature Checkboxes Matrix -->
-      <div id="adminStudiosList" class="p-4 space-y-3 overflow-y-auto flex-1 slim-scroll text-xs bg-slate-100/60"></div>
-
-      <div class="px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
-        <div class="text-[11px] text-slate-500">
-          Changes persist in <code class="font-mono text-slate-700">localStorage</code> and broadcast live to all open studio iframes via <code class="font-mono text-slate-700">ALLAM_SUITE_SYNC</code>.
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer select-none" title="Hide Path Config & JSON Import buttons during presentations while keeping Admin Panel accessible via PIN">
-            <input id="chkPresenterLock" type="checkbox" class="w-3.5 h-3.5 rounded text-violet-600 cursor-pointer" />
-            <span>Presenter Lock</span>
-          </label>
-          <button id="btnManagePinInAdmin" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer transition">PIN Settings</button>
-          <button id="btnLockAdminNow" type="button" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold cursor-pointer transition">Lock Session</button>
-          <button id="btnAdminReset" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer transition">Reset All Checked</button>
-          <button id="btnAdminHideAndClose" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer transition">Hide &amp; Close</button>
-          <button id="btnAdminApplyClose" type="button" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs cursor-pointer transition">Apply &amp; Close</button>
+      <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <button id="btnCopySuiteAdminUrl" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer transition">Copy ?admin=1 Unlock Link</button>
+        <div class="flex items-center gap-2">
+          <button id="btnCloseViewLockDone" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer transition">Done</button>
+          <button id="btnPublishIndexHtml" type="button" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer transition">Publish &amp; Lock index.html</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ==================== SETUP & FILE PATH MANAGER MODAL ==================== -->
-  <div id="pathModalBackdrop" class="hidden fixed inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-3 sm:p-5">
+  <div id="pathModalBackdrop" class="admin-only hidden fixed inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-3 sm:p-5">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
         <div>
           <h3 class="text-sm font-bold text-slate-900">Setup &amp; File Path Manager</h3>
-          <p class="text-[11px] text-slate-500">Customize relative paths if you rename any studio HTML file (saved in localStorage)</p>
+          <p class="text-[11px] text-slate-500">Customize relative paths if you rename any studio HTML file (included when you Publish index.html)</p>
         </div>
         <button id="btnClosePathModal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer transition" aria-label="Close modal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -467,7 +479,7 @@
 
       <div class="p-4 space-y-3 overflow-y-auto flex-1 slim-scroll text-xs">
         <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-sky-950 leading-relaxed">
-          <strong class="font-bold">Deployment Layout:</strong> Place <code class="font-mono font-bold">index.html</code>, <code class="font-mono font-bold">allam_data.js</code>, and the 9 studio HTML files (<code class="font-mono font-bold">01_...</code> to <code class="font-mono font-bold">09_...</code>) in the same folder or GitHub Pages root. Use <strong>Import JSON Data</strong> in the sidebar to load updated structured dataset JSON files across all studios.
+          <strong class="font-bold">Deployment Layout:</strong> Place <code class="font-mono font-bold">index.html</code>, <code class="font-mono font-bold">allam_data.js</code>, and the studio HTML files (<code class="font-mono font-bold">01_...</code> to <code class="font-mono font-bold">07_...</code>) in the same folder or GitHub Pages root. Use <strong>Import JSON Data</strong> in the sidebar anytime you run the extractor on a newer model.
         </div>
         <div id="pathInputsList" class="space-y-2"></div>
       </div>
@@ -476,7 +488,7 @@
         <button id="btnResetPaths" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer transition">Reset Defaults</button>
         <div class="flex items-center gap-2">
           <button id="btnCancelPaths" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition">Cancel</button>
-          <button id="btnSavePaths" type="button" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition">Save Paths</button>
+          <button id="btnSavePaths" type="button" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">Save Paths</button>
         </div>
       </div>
     </div>
@@ -497,276 +509,242 @@
 
       const STORAGE_PATHS_KEY = 'allam_suite_custom_paths_v1';
       const STORAGE_SIDEBAR_KEY = 'allam_suite_sidebar_collapsed_v1';
-      const STORAGE_ADMIN_KEY = 'allam_suite_admin_visibility_v1';
-      const STORAGE_RECOVERY_HASH_KEY = 'allam_suite_admin_recovery_sha256_v1';
-      const STORAGE_LOCKOUT_UNTIL_KEY = 'allam_suite_admin_lockout_until_v1';
-      const STORAGE_FAILED_ATTEMPTS_KEY = 'allam_suite_admin_failed_attempts_v1';
-      const STORAGE_PIN_HASH_KEY = 'allam_suite_admin_pin_sha256_v1';
-      const STORAGE_PRESENTER_KEY = 'allam_suite_presenter_lock_v1';
+      const STORAGE_VIEW_DRAFT_KEY = 'allam_suite_view_draft_v2';
+      const STORAGE_CONFIG_VER_KEY = 'allam_suite_config_version_v2';
       const SESSION_DATA_KEY = 'allam_suite_live_override_v1';
-      const AUTO_LOCK_MS = 10 * 60 * 1000; // 10 minutes inactivity auto-lock
 
       const STUDIOS = [
         {
           id: '01', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Fuel-Driven Studio',
           shortDesc: 'Output, Willans, Firing Temps, Loop Bleed',
-          leadDesc: 'Examines natural gas firing across P0–P10',
-          clauses: [ { featureKey: 'f2_willans', text: 'gross electrical output, turbine efficiency, and Willans trajectory' }, { featureKey: 'f3_temps', text: 'firing and diluent temperatures' }, { featureKey: 'f1_bleed', text: 'reactant demand and loop mass bleed closure' } ],
+          description: 'Connects natural gas firing rate (P0–P10) to gross electrical output, turbine efficiency, Willans trajectory, firing/diluent temperatures, and pure-CO₂ loop mass bleed closure.',
           defaultFile: './01_fuel_driven_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-amber-400', accentHex: '#f59e0b', badgeBg: 'bg-amber-50 text-amber-900 border-amber-200',
-          tags: ['F2 Output & Willans', 'F3 Firing & Diluent Temps', 'F1 Reactants & Loop Bleed'],
-          features: [
-            { key: 'kpi_strip', label: 'KPI Summary Cards', defaultOn: true, selectors: ['#kpiStrip', '.kpi-grid', '#summaryCards'] },
-            { key: 'f2_willans', label: 'F2: Output & Willans Chart', defaultOn: true, selectors: ['#chartF2Wrap', '[data-chart="f2"]', '#f2Card'] },
-            { key: 'f3_temps', label: 'F3: Firing & Diluent Temps Chart', defaultOn: true, selectors: ['#chartF3Wrap', '[data-chart="f3"]', '#f3Card'] },
-            { key: 'f1_bleed', label: 'F1: Reactants & Loop Bleed Chart', defaultOn: true, selectors: ['#chartF1Wrap', '[data-chart="f1"]', '#f1Card'] },
-            { key: 'data_table', label: 'Phase Data Table & Notes', defaultOn: true, selectors: ['#phaseTableCard', '#takeawayCard', 'table'] }
-          ]
+          tags: ['F2 Output & Willans', 'F3 Firing & Diluent Temps', 'F1 Reactants & Loop Bleed']
         },
         {
           id: '02', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Pressure-Driven Studio',
           shortDesc: '80 bara Split, Coupling, BWR, Stage Train',
-          leadDesc: 'Analyzes pressure boundaries across the cycle',
-          clauses: [ { featureKey: 'p1_p2_split', text: 'the 80.0 bar / 15 °C pump suction boundary' }, { featureKey: 'p3_coupling', text: 'compression-work coupling' }, { featureKey: 'p4_bwr', text: 'expansion work distribution and back-work ratio' }, { featureKey: 'p5_stages', text: 'the multi-stage compressor and intercooler train' } ],
+          description: 'Isolates the 80.0 bar / 15 °C 3-stage sCO₂ pump suction boundary, compression-work coupling, expansion waterfall & BWR, plus the full 1–9 stage CO₂ compressor & pump intercooler train.',
           defaultFile: './02_pressure_driven_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-indigo-400', accentHex: '#6366f1', badgeBg: 'bg-indigo-50 text-indigo-900 border-indigo-200',
-          tags: ['P1+P2 80 bara Split', 'P3 Coupling', 'P4 Waterfall & BWR', 'P5 Stage Train'],
-          features: [
-            { key: 'p1_p2_split', label: 'P1+P2: 80 bara Pressure Split', defaultOn: true, selectors: ['#cardP1P2', '[data-panel="p1p2"]'] },
-            { key: 'p3_coupling', label: 'P3: Compression Coupling Plot', defaultOn: true, selectors: ['#cardP3', '[data-panel="p3"]'] },
-            { key: 'p4_bwr', label: 'P4: Waterfall & BWR Chart', defaultOn: true, selectors: ['#cardP4', '[data-panel="p4"]'] },
-            { key: 'p5_stages', label: 'P5: 1–9 Stage Compressor Train', defaultOn: true, selectors: ['#cardP5', '[data-panel="p5"]'] }
-          ]
+          tags: ['P1+P2 80 bara Split', 'P3 Coupling', 'P4 Waterfall & BWR', 'P5 Stage Train']
         },
         {
           id: '03', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Comparison & Workbench',
           shortDesc: 'Phase A→B Delta, Multi-Y XY, Master Table',
-          leadDesc: 'Provides comparative operating diagnostics',
-          clauses: [ { featureKey: 'c1_delta', text: 'phase-to-phase deltas and milestone comparison' }, { featureKey: 'c2_sandbox', text: 'multi-series XY cross-plotting' }, { featureKey: 'c3_master', text: 'tabular data and structured export' } ],
+          description: 'Interactive phase-to-phase delta analyzer (P9→P10 ASU integration), 6-axis milestone radar, multi-series XY cross-plot sandbox (dual Y-axes), and LaTeX/CSV master data export with S6 & Diffuser exit.',
           defaultFile: './03_comparison_workbench_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-emerald-400', accentHex: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-900 border-emerald-200',
-          tags: ['C1 Phase A→B & Radar', 'C2 Multi-Y XY Sandbox', 'C3 Master Data & LaTeX'],
-          features: [
-            { key: 'c1_delta', label: 'C1: Phase A→B Delta & Radar', defaultOn: true, selectors: ['#secC1', '[data-section="c1"]'] },
-            { key: 'c2_sandbox', label: 'C2: Multi-Y XY Cross-Plot Sandbox', defaultOn: true, selectors: ['#secC2', '[data-section="c2"]'] },
-            { key: 'c3_master', label: 'C3: Master Data Table & LaTeX Export', defaultOn: true, selectors: ['#secC3', '[data-section="c3"]'] }
-          ]
+          tags: ['C1 Phase A→B & Radar', 'C2 Multi-Y XY Sandbox', 'C3 Master Data & LaTeX']
         },
         {
           id: '04', group: 'validation', groupLabel: 'Validation & Turbomachinery',
           title: 'IEAGHG HBD Validation',
           shortDesc: '1-Block HBD + 1200 MW 2-Block Calibration',
-          leadDesc: 'Compares operating points against reference plant data',
-          clauses: [ { featureKey: 'v1_parity', text: 'error and parity metrics' }, { featureKey: 'v2_subsystems', text: 'subsystem-level indicators' }, { featureKey: 'v3_1200mw', text: 'multi-unit net power scaling' }, { featureKey: 'v4_table', text: 'reference comparison tables' } ],
+          description: 'Benchmarks the 1-block design point (P10) against IEAGHG HBD across 16 parameters AND calibrates the 2-block 1200 MW plant against Net Power in IEAGHG and IEAGHG AmecFWI models.',
           defaultFile: './04_ieaghg_hbd_validation_studio_allam_cycle_model_benchmark.html',
           dotClass: 'bg-teal-400', accentHex: '#14b8a6', badgeBg: 'bg-teal-50 text-teal-900 border-teal-200',
-          tags: ['V1 Error & Parity', 'V2 Subsystems', 'V3 1200 MW Calibration', 'V4 LaTeX Table'],
-          features: [
-            { key: 'v1_parity', label: 'V1: 1-Block Error & Parity Chart', defaultOn: true, selectors: ['#secV1', '[data-section="v1"]'] },
-            { key: 'v2_subsystems', label: 'V2: Subsystem Benchmark Cards', defaultOn: true, selectors: ['#secV2', '[data-section="v2"]'] },
-            { key: 'v3_1200mw', label: 'V3: 1200 MW 2-Block Calibration', defaultOn: true, selectors: ['#secV3', '[data-section="v3"]'] },
-            { key: 'v4_table', label: 'V4: Validation Table & LaTeX', defaultOn: true, selectors: ['#secV4', '[data-section="v4"]'] }
-          ]
+          tags: ['V1 Error & Parity', 'V2 Subsystems', 'V3 1200 MW Calibration', 'V4 LaTeX Table']
         },
         {
           id: '05', group: 'validation', groupLabel: 'Validation & Turbomachinery',
           title: '6-Stage sCO₂ Turbine',
           shortDesc: 'P/T + S6/Diffuser, PR Shift, h–s / T–s Mollier',
-          leadDesc: 'Models internal multi-stage turbine expansion',
-          clauses: [ { featureKey: 's1_cascade', text: 'pressure, temperature, and diffuser recovery cascades' }, { featureKey: 's2_pr_phi', text: 'stage pressure ratios, work, and flow coefficients' }, { featureKey: 's3_mollier', text: 'enthalpy–entropy and temperature–entropy diagrams' }, { featureKey: 's4_table', text: 'stage-by-stage numerical tables' } ],
+          description: 'Reveals internal 6-stage expansion physics (η_is = 0.92 fired, 0.00 motoring at P0): S1–S6 → S6 Exit → Diffuser Exit cascades, exact 6-decimal Φ choking, stage work, and h–s / T–s Mollier plots.',
           defaultFile: './05_6_stage_sco_turbine_expansion_studio_internal_stage_physics.html',
           dotClass: 'bg-violet-400', accentHex: '#8b5cf6', badgeBg: 'bg-violet-50 text-violet-900 border-violet-200',
-          tags: ['S1 P & T + Diffuser', 'S2 PR, Work & Φ', 'S3 h–s / T–s Mollier', 'S4 Stage Table'],
-          features: [
-            { key: 's1_cascade', label: 'S1: P & T + Diffuser Cascade', defaultOn: true, selectors: ['#secS1', '[data-section="s1"]'] },
-            { key: 's2_pr_phi', label: 'S2: Stage PR, Work & Φ Choking', defaultOn: true, selectors: ['#secS2', '[data-section="s2"]'] },
-            { key: 's3_mollier', label: 'S3: h–s & T–s Mollier Diagram', defaultOn: true, selectors: ['#secS3', '[data-section="s3"]'] },
-            { key: 's4_table', label: 'S4: Detailed Stage Data Table', defaultOn: true, selectors: ['#secS4', '[data-section="s4"]'] }
-          ]
+          tags: ['S1 P & T + Diffuser', 'S2 PR, Work & Φ', 'S3 h–s / T–s Mollier', 'S4 Stage Table']
         },
         {
           id: '06', group: 'control', groupLabel: 'Control Logic & Process Schematics',
           title: 'Startup Control Flowchart',
-          shortDesc: '3-Col State Transitions, Live Editor, TikZ',
-          leadDesc: 'Maps startup operating gates from P0 to P10',
-          clauses: [ { featureKey: 'flowchart_canvas', text: 'sequential supervisory control transitions' }, { featureKey: 'editor_sidebar', text: 'interactive node editing and diagram export' } ],
+          shortDesc: 'Supervisory State Transitions, SVG/PNG & TikZ',
+          description: 'Publication-grade supervisory startup control flowchart translating optimization objectives (P0–P8) and steady-state benchmarks (P9–P10) into sequential gates, with high-DPI PNG, SVG, and TikZ export.',
           defaultFile: './06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html',
           dotClass: 'bg-sky-400', accentHex: '#0ea5e9', badgeBg: 'bg-sky-50 text-sky-900 border-sky-200',
-          tags: ['3-Col Transitions', 'Dynamic Presets', 'Pure SVG / PNG / TikZ'],
-          features: [
-            { key: 'flowchart_canvas', label: '3-Column Control Flowchart Canvas', defaultOn: true, selectors: ['#flowchartHost', '#svgStage'] },
-            { key: 'editor_sidebar', label: 'Live Node Editor & TikZ/SVG Export', defaultOn: true, selectors: ['aside', '#editorPanel'] }
-          ]
+          tags: ['Supervisory Gates', 'Feature Toggles', 'Pure SVG / PNG / TikZ']
         },
         {
           id: '07', group: 'control', groupLabel: 'Control Logic & Process Schematics',
           title: 'Phase Schematics & PFD',
           shortDesc: 'Planar PFD + Diffuser, Editable Labels, CV',
-          leadDesc: 'Illustrates cycle flow paths and ASU thermal integration',
-          clauses: [ { featureKey: 'pfd_diagram', text: 'process flow diagram with diffuser recovery' }, { featureKey: 'matrix_2x2', text: 'multi-phase comparison matrix' }, { featureKey: 'label_editor', text: 'editable stream and component labels' } ],
+          description: 'Zero-crossing planar PFD with Turbine Diffuser, exclusive ASU/compressor thermal integration, 100% CO₂ lumped flow basis, 2×2 progression matrix, recuperator CV, and editable stream & box labels.',
           defaultFile: './07_phase_schematics_pfd_studio_allam_cycle_startup_asu_integration.html',
           dotClass: 'bg-cyan-400', accentHex: '#06b6d4', badgeBg: 'bg-cyan-50 text-cyan-900 border-cyan-200',
-          tags: ['PFD + Diffuser', '4-Panel Matrix (2×2)', 'Fully Editable Labels'],
-          features: [
-            { key: 'pfd_diagram', label: 'Planar PFD + Diffuser Schematic', defaultOn: true, selectors: ['#pfdStage', '#diagramHost'] },
-            { key: 'matrix_2x2', label: '2×2 Progression Matrix View', defaultOn: true, selectors: ['#matrixView', '#grid2x2'] },
-            { key: 'label_editor', label: 'Editable Box & Stream Label Inspector', defaultOn: true, selectors: ['aside', '#labelEditorPanel'] }
-          ]
-        },
-        {
-          id: '08', group: 'control', groupLabel: 'Control Logic & Process Schematics',
-          title: 'Moving HMB Movie',
-          shortDesc: 'P0→P10 Animated Flow, Live Mass/Energy Ledger',
-          leadDesc: 'Interpolates operating states across P0–P10',
-          clauses: [ { featureKey: 'cinema_transport', text: 'timeline playback controls' }, { featureKey: 'live_delta_strip', text: 'step-to-step state deltas' }, { featureKey: 'movie_stage', text: 'animated flow and balance schematic' }, { featureKey: 'side_ledgers', text: 'mass and energy balance ledgers' } ],
-          defaultFile: './08_hmb_movie_studio_allam_cycle_startup.html',
-          dotClass: 'bg-rose-400', accentHex: '#f43f5e', badgeBg: 'bg-rose-50 text-rose-900 border-rose-200',
-          tags: ['P0→P10 Startup Movie', 'Moving Flow Particles', 'Live HMB Ledger'],
-          features: [
-            { key: 'cinema_transport', label: 'Timeline Scrubber & Play Controls', defaultOn: true, selectors: ['section.bg-slate-900'] },
-            { key: 'live_delta_strip', label: 'Live Phase-to-Phase Delta Readout', defaultOn: true, selectors: ['#liveDeltaGrid'] },
-            { key: 'movie_stage', label: 'Animated HMB Diagram & Particles', defaultOn: true, selectors: ['#movieStageHost'] },
-            { key: 'side_ledgers', label: 'Right Sidebar: Labels, Mass & Energy Ledgers', defaultOn: true, selectors: ['aside'] }
-          ]
-        },
-        {
-          id: '09', group: 'control', groupLabel: 'Control Logic & Process Schematics',
-          title: 'Startup & ASU Calculator',
-          shortDesc: 'What-If ASU Coupling (α), Fixed Fuel vs TIT',
-          leadDesc: 'Evaluates what-if ASU coupling and control modes',
-          clauses: [ { featureKey: 'live_power_bars', text: 'real-time power indicators' }, { featureKey: 'math_tab', text: 'governing equations' }, { featureKey: 'kpi_cards', text: 'key performance tiles' }, { featureKey: 'sweep_chart', text: 'part-load sweep curves' }, { featureKey: 'power_table', text: 'phase power balance tables' } ],
-          defaultFile: './09_startup_calculator_studio_allam_cycle.html',
-          dotClass: 'bg-emerald-400', accentHex: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-900 border-emerald-200',
-          tags: ['ASU Coupling (0–100%)', 'Fixed Fuel vs TIT', 'Math Principles Tab'],
-          features: [
-            { key: 'live_power_bars', label: 'Live Output Header & Power Bars', defaultOn: true, selectors: ['header'] },
-            { key: 'math_tab', label: 'Mathematical Principles Tab', defaultOn: true, selectors: ['#tabBtnMath', '#panelMath'] },
-            { key: 'kpi_cards', label: '6 KPI Summary Tiles', defaultOn: true, selectors: ['#kpiRow09', '#kpiGrid'] },
-            { key: 'sweep_chart', label: 'P2–P8 ASU Sweep Chart', defaultOn: true, selectors: ['#sweepSvgHost', '#sweepChartHost'] },
-            { key: 'power_table', label: 'P0–P10 Power & ASU Breakdown Table', defaultOn: true, selectors: ['#tbody09', '#fullPowerBreakdownTbody'] }
-          ]
+          tags: ['PFD + Diffuser', '4-Panel Matrix (2×2)', 'Editable Labels']
         }
       ];
 
       const GROUPS = [
-        { key: 'analysis',   label: 'Thermodynamic & Parametric Analysis' },
-        { key: 'validation', label: 'Validation & Turbomachinery' },
-        { key: 'control',    label: 'Control Logic & Process Schematics' }
+        { key: 'analysis',   label: 'Thermodynamic & Parametric Analysis', filterLabel: 'Analysis' },
+        { key: 'validation', label: 'Validation & Turbomachinery',         filterLabel: 'Validation & Stages' },
+        { key: 'control',    label: 'Control Logic & Process Schematics',  filterLabel: 'Control & PFD' }
       ];
 
-      const FALLBACK_SUITE = {
-        meta: { revision: 'Reference', workbook: 'Coupled Cycle Model' },
-        phases: [
-          { p: 0, pin: 75.0, tin: 223.4, exhFlow: 224.4, qPreheatMW: 0.0, fuelRatio: 0.0, eff: 0.0, grossMW: -0.9, pumpMW: 0.0, compMW: 0.9, turbMechMW: 0.0, tDil: 223.4, pexh: 74.6, extraction: 0, bwrPct: 0, turbineStages: [{ work: 0, pr: 1 }, { work: 0, pr: 1 }, { work: 0, pr: 1 }, { work: 0, pr: 1 }, { work: 0, pr: 1 }, { work: 0.0, pr: 1.0 }] },
-          { p: 1, pin: 147.5, tin: 131.9, exhFlow: 1135.4, qPreheatMW: 189.6, fuelRatio: 0.247, eff: 0.0, grossMW: 0.0, pumpMW: 10.3, compMW: 15.4, turbMechMW: 15.4, tDil: 57.3, pexh: 63.2, extraction: 0, bwrPct: 0, turbineStages: [{ work: 2.6, pr: 1.15 }, { work: 2.6, pr: 1.15 }, { work: 2.6, pr: 1.15 }, { work: 2.6, pr: 1.15 }, { work: 2.5, pr: 1.15 }, { work: 2.5, pr: 1.15 }] },
-          { p: 2, pin: 174.1, tin: 272.8, exhFlow: 1195.1, qPreheatMW: 268.7, fuelRatio: 0.35, eff: 23.8, grossMW: 63.9, pumpMW: 14.6, compMW: 18.5, turbMechMW: 83.6, tDil: 107.0, pexh: 61.2, extraction: 0, bwrPct: 22.1, turbineStages: [{ work: 14, pr: 1.2 }, { work: 14, pr: 1.2 }, { work: 14, pr: 1.2 }, { work: 14, pr: 1.2 }, { work: 14, pr: 1.2 }, { work: 13.6, pr: 1.18 }] },
-          { p: 3, pin: 203.3, tin: 486.2, exhFlow: 1202.8, qPreheatMW: 345.5, fuelRatio: 0.45, eff: 41.9, grossMW: 144.6, pumpMW: 18.9, compMW: 18.6, turbMechMW: 166.1, tDil: 242.4, pexh: 61.2, extraction: 0, bwrPct: 11.2, turbineStages: [{ work: 28, pr: 1.22 }, { work: 28, pr: 1.22 }, { work: 28, pr: 1.22 }, { work: 28, pr: 1.22 }, { work: 27, pr: 1.22 }, { work: 27.1, pr: 1.21 }] },
-          { p: 4, pin: 230.7, tin: 649.9, exhFlow: 1249.2, qPreheatMW: 422.3, fuelRatio: 0.55, eff: 51.7, grossMW: 218.3, pumpMW: 23.6, compMW: 19.3, turbMechMW: 242.1, tDil: 369.1, pexh: 61.2, extraction: 0, bwrPct: 8.0, turbineStages: [{ work: 40, pr: 1.25 }, { work: 40, pr: 1.25 }, { work: 40, pr: 1.25 }, { work: 41, pr: 1.25 }, { work: 41, pr: 1.25 }, { work: 41.1, pr: 1.24 }] },
-          { p: 5, pin: 260.5, tin: 903.6, exhFlow: 1256.9, qPreheatMW: 499.1, fuelRatio: 0.65, eff: 64.7, grossMW: 322.8, pumpMW: 28.0, compMW: 19.4, turbMechMW: 348.8, tDil: 592.9, pexh: 61.2, extraction: 0, bwrPct: 5.6, turbineStages: [{ work: 58, pr: 1.28 }, { work: 58, pr: 1.28 }, { work: 58, pr: 1.28 }, { work: 58, pr: 1.28 }, { work: 58, pr: 1.28 }, { work: 58.8, pr: 1.27 }] },
-          { p: 6, pin: 277.1, tin: 1022.4, exhFlow: 1281.6, qPreheatMW: 575.8, fuelRatio: 0.75, eff: 68.7, grossMW: 395.4, pumpMW: 31.0, compMW: 26.1, turbMechMW: 429.5, tDil: 679.5, pexh: 56.0, extraction: 0, bwrPct: 6.1, turbineStages: [{ work: 71, pr: 1.31 }, { work: 71, pr: 1.31 }, { work: 72, pr: 1.31 }, { work: 72, pr: 1.31 }, { work: 72, pr: 1.31 }, { work: 72.5, pr: 1.30 }] },
-          { p: 7, pin: 281.7, tin: 1064.6, exhFlow: 1289.3, qPreheatMW: 652.6, fuelRatio: 0.85, eff: 67.9, grossMW: 443.2, pumpMW: 31.8, compMW: 38.5, turbMechMW: 490.8, tDil: 679.5, pexh: 47.1, extraction: 0, bwrPct: 7.8, turbineStages: [{ work: 81, pr: 1.35 }, { work: 81, pr: 1.35 }, { work: 82, pr: 1.35 }, { work: 82, pr: 1.35 }, { work: 83, pr: 1.35 }, { work: 82.8, pr: 1.34 }] },
-          { p: 8, pin: 286.7, tin: 1106.1, exhFlow: 1297.0, qPreheatMW: 729.4, fuelRatio: 0.95, eff: 67.4, grossMW: 491.9, pumpMW: 32.7, compMW: 50.5, turbMechMW: 552.5, tDil: 679.5, pexh: 40.0, extraction: 0, bwrPct: 9.1, turbineStages: [{ work: 92, pr: 1.39 }, { work: 92, pr: 1.39 }, { work: 92, pr: 1.39 }, { work: 92, pr: 1.39 }, { work: 92, pr: 1.39 }, { work: 92.5, pr: 1.38 }] },
-          { p: 9, pin: 293.1, tin: 1150.0, exhFlow: 1308.9, qPreheatMW: 811.9, fuelRatio: 1.057, eff: 65.3, grossMW: 530.4, pumpMW: 31.9, compMW: 50.8, turbMechMW: 592.0, tDil: 679.5, pexh: 38.3, extraction: 81.2, bwrPct: 9.6, turbineStages: [{ work: 98, pr: 1.41 }, { work: 98, pr: 1.41 }, { work: 99, pr: 1.41 }, { work: 99, pr: 1.41 }, { work: 99, pr: 1.41 }, { work: 99.0, pr: 1.40 }] },
-          { p: 10, pin: 300.0, tin: 1149.5, exhFlow: 1341.5, qPreheatMW: 767.8, fuelRatio: 1.0, eff: 76.0, grossMW: 583.2, pumpMW: 33.8, compMW: 66.5, turbMechMW: 661.6, tDil: 720.0, pexh: 31.2, extraction: 76.8, bwrPct: 10.1, turbineStages: [{ work: 110, pr: 1.46 }, { work: 110, pr: 1.46 }, { work: 110, pr: 1.46 }, { work: 110, pr: 1.46 }, { work: 111, pr: 1.46 }, { work: 110.6, pr: 1.456 }] }
-        ],
-        plantCalibration1200: { summary: { plantNetMW: 930.8, plantNetEffPct: 58.9 } }
-      };
-
-      let activeSuite = loadInitialSuite();
-
-      function loadInitialSuite() {
+      function detectAdminMode() {
         try {
-          const cached = sessionStorage.getItem(SESSION_DATA_KEY);
-          if (cached) return JSON.parse(cached);
+          const p = new URLSearchParams(window.location.search || '');
+          const v = (p.get('admin') || '').toLowerCase();
+          if (v === '1' || v === 'true') return true;
         } catch (_) {}
-        return window.ALLAM_SUITE || FALLBACK_SUITE;
+        if (typeof window.location.hash === 'string' && /(?:^|[#&?])admin=(?:1|true)(?:&|$)/i.test(window.location.hash)) return true;
+        return false;
       }
 
-      function buildDefaultAdminConfig() {
-        const cfg = {};
-        STUDIOS.forEach(s => {
-          cfg[s.id] = {
-            enabled: true,
-            features: Object.fromEntries((s.features || []).map(f => [f.key, f.defaultOn !== false]))
-          };
-        });
-        return cfg;
-      }
+      const PUB = (window.ALLAM_PUBLISHED_VIEW && typeof window.ALLAM_PUBLISHED_VIEW === 'object')
+        ? window.ALLAM_PUBLISHED_VIEW
+        : {};
+      const IS_ADMIN = detectAdminMode();
+      const IS_LOCKED_VIEW = Boolean(PUB.locked) && !IS_ADMIN;
 
-      function loadAdminConfig() {
-        const def = buildDefaultAdminConfig();
+      // Clear stale browser storage whenever a new published configVersion is deployed
+      (function syncPublishedConfigVersion() {
+        if (!PUB.configVersion) return;
         try {
-          const raw = localStorage.getItem(STORAGE_ADMIN_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            STUDIOS.forEach(s => {
-              if (parsed[s.id]) {
-                def[s.id].enabled = parsed[s.id].enabled !== false;
-                if (parsed[s.id].features) {
-                  def[s.id].features = { ...def[s.id].features, ...parsed[s.id].features };
-                }
-              }
-            });
+          const prev = localStorage.getItem(STORAGE_CONFIG_VER_KEY);
+          if (prev !== PUB.configVersion) {
+            localStorage.removeItem(STORAGE_VIEW_DRAFT_KEY);
+            localStorage.removeItem(STORAGE_PATHS_KEY);
+            localStorage.setItem(STORAGE_CONFIG_VER_KEY, PUB.configVersion);
           }
         } catch (_) {}
-        return def;
+      })();
+
+      function loadDraftConfig() {
+        if (IS_LOCKED_VIEW) return null;
+        try {
+          const raw = localStorage.getItem(STORAGE_VIEW_DRAFT_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return null;
+          if (PUB.configVersion && parsed.configVersion !== PUB.configVersion) return null;
+          return parsed;
+        } catch (_) { return null; }
       }
 
-      function saveAdminConfig() {
-        try { localStorage.setItem(STORAGE_ADMIN_KEY, JSON.stringify(state.adminConfig)); } catch (_) {}
+      function loadCustomPaths() {
+        const pubPaths = (PUB.customPaths && typeof PUB.customPaths === 'object') ? { ...PUB.customPaths } : {};
+        if (IS_LOCKED_VIEW) return pubPaths;
+        try {
+          const r = localStorage.getItem(STORAGE_PATHS_KEY);
+          return r ? { ...pubPaths, ...JSON.parse(r) } : pubPaths;
+        } catch (_) { return pubPaths; }
       }
+
+      function saveCustomPaths() {
+        if (IS_LOCKED_VIEW) return;
+        try { localStorage.setItem(STORAGE_PATHS_KEY, JSON.stringify(state.customPaths)); } catch (_) {}
+      }
+
+      function loadSidebarPref() {
+        try { return localStorage.getItem(STORAGE_SIDEBAR_KEY) === '1'; } catch (_) { return false; }
+      }
+
+      let activeSuite = loadInitialSuite();
+      function loadInitialSuite() {
+        try {
+          if (!IS_LOCKED_VIEW) {
+            const cached = sessionStorage.getItem(SESSION_DATA_KEY);
+            if (cached) return JSON.parse(cached);
+          }
+        } catch (_) {}
+        return window.ALLAM_SUITE || null;
+      }
+
+      const draft = loadDraftConfig();
+      const initialHiddenArr = (draft && Array.isArray(draft.hiddenStudios))
+        ? draft.hiddenStudios
+        : (Array.isArray(PUB.hiddenStudios) ? PUB.hiddenStudios : []);
 
       const state = {
         activeView: 'home',
         filter: 'all',
         search: '',
-        globalPhase: null,
-        globalTheme: 'web',
+        globalPhase: (draft && draft.defaultPhase !== undefined)
+          ? draft.defaultPhase
+          : (PUB.defaultPhase !== undefined ? PUB.defaultPhase : null),
+        globalTheme: (draft && draft.defaultTheme)
+          ? draft.defaultTheme
+          : (PUB.defaultTheme || 'web'),
+        defaultView: (draft && draft.defaultView)
+          ? draft.defaultView
+          : (PUB.defaultView || 'home'),
+        hiddenStudios: new Set(initialHiddenArr.map(String)),
+        showTopSyncControls: (draft && typeof draft.showTopSyncControls === 'boolean')
+          ? draft.showTopSyncControls
+          : (PUB.showTopSyncControls !== false),
+        showCsvExports: (draft && typeof draft.showCsvExports === 'boolean')
+          ? draft.showCsvExports
+          : (PUB.showCsvExports !== false),
+        showRoadmap: (draft && typeof draft.showRoadmap === 'boolean')
+          ? draft.showRoadmap
+          : (PUB.showRoadmap !== false),
+        showKpiStrip: (draft && typeof draft.showKpiStrip === 'boolean')
+          ? draft.showKpiStrip
+          : (PUB.showKpiStrip !== false),
+        showNewTabLink: (draft && typeof draft.showNewTabLink === 'boolean')
+          ? draft.showNewTabLink
+          : (PUB.showNewTabLink !== false),
+        publishLock: true,
         sidebarCollapsed: loadSidebarPref(),
         zenMode: false,
         customPaths: loadCustomPaths(),
-        adminConfig: loadAdminConfig(),
-        adminUnlocked: false,
-        adminRevealed: false,
-        lastActivityAt: Date.now(),
-        presenterLocked: loadPresenterPref(),
         mountedFrames: {}
       };
 
-      function isStudioEnabled(id) {
-        return !state.adminConfig[id] || state.adminConfig[id].enabled !== false;
+      function persistViewDraft() {
+        if (IS_LOCKED_VIEW) return;
+        try {
+          localStorage.setItem(STORAGE_VIEW_DRAFT_KEY, JSON.stringify({
+            configVersion: PUB.configVersion || null,
+            hiddenStudios: Array.from(state.hiddenStudios),
+            defaultView: state.defaultView,
+            defaultTheme: state.globalTheme,
+            defaultPhase: state.globalPhase,
+            showTopSyncControls: state.showTopSyncControls,
+            showCsvExports: state.showCsvExports,
+            showRoadmap: state.showRoadmap,
+            showKpiStrip: state.showKpiStrip,
+            showNewTabLink: state.showNewTabLink
+          }));
+        } catch (_) {}
       }
 
-      function getEnabledStudios() {
-        return STUDIOS.filter(s => isStudioEnabled(s.id));
-      }
-
-      function loadCustomPaths() {
-        try { const r = localStorage.getItem(STORAGE_PATHS_KEY); return r ? JSON.parse(r) : {}; } catch (_) { return {}; }
-      }
-      function saveCustomPaths() {
-        try { localStorage.setItem(STORAGE_PATHS_KEY, JSON.stringify(state.customPaths)); } catch (_) {}
-      }
-      function loadSidebarPref() {
-        try { return localStorage.getItem(STORAGE_SIDEBAR_KEY) === '1'; } catch (_) { return false; }
-      }
       function getStudioById(id) { return STUDIOS.find(s => s.id === id) || null; }
-      function getStudioUrl(studio) { return (state.customPaths[studio.id] || '').trim() || studio.defaultFile; }
+      function isStudioHidden(id) { return state.hiddenStudios.has(String(id)); }
+      function getVisibleStudios() { return STUDIOS.filter(s => !isStudioHidden(s.id)); }
+      function getNavigableStudios() { return IS_LOCKED_VIEW ? getVisibleStudios() : STUDIOS; }
+
+      function getStudioUrl(studio, passAdmin = true) {
+        const base = (state.customPaths[studio.id] || '').trim() || studio.defaultFile;
+        if (!passAdmin || !IS_ADMIN) return base;
+        const [pathPart, hashPart] = base.split('#');
+        if (/[?&]admin=(?:1|true)(?:&|$)/i.test(pathPart)) return base;
+        const sep = pathPart.includes('?') ? '&' : '?';
+        return `${pathPart}${sep}admin=1${hashPart ? '#' + hashPart : ''}`;
+      }
+
+      function resolveDefaultLandingView() {
+        if (state.defaultView && state.defaultView !== 'home') {
+          const st = getStudioById(state.defaultView);
+          if (st && (!IS_LOCKED_VIEW || !isStudioHidden(st.id))) return st.id;
+        }
+        return 'home';
+      }
 
       // =========================================================================
       // GLOBAL SYNC BROADCAST (postMessage to all mounted studios)
       // =========================================================================
-      function buildSyncPayload(studioId = null) {
+      function buildSyncPayload() {
         if (!activeSuite) return null;
         return {
           type: 'ALLAM_SUITE_SYNC',
           phase: state.globalPhase,
           theme: state.globalTheme,
-          adminConfig: state.adminConfig,
-          studioFeatures: studioId && state.adminConfig[studioId] ? state.adminConfig[studioId].features : null,
           suiteData: {
             meta: activeSuite.meta,
             constants: activeSuite.constants,
@@ -778,54 +756,9 @@
         };
       }
 
-      function applyAdminFeaturesToFrame(studioId, iframe) {
-        const studio = getStudioById(studioId);
-        const cfg = state.adminConfig[studioId];
-        if (!studio || !cfg || !iframe) return;
-        try {
-          const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
-          if (!doc || !doc.body) return;
-          let styleTag = doc.getElementById('allamAdminVisibilityStyle');
-          if (!styleTag) {
-            styleTag = doc.createElement('style');
-            styleTag.id = 'allamAdminVisibilityStyle';
-            doc.head.appendChild(styleTag);
-          }
-          const hiddenRules = [];
-          (studio.features || []).forEach(feat => {
-            const visible = cfg.features[feat.key] !== false;
-            if (!visible) {
-              (feat.selectors || []).forEach(sel => {
-                hiddenRules.push(`${sel} { display: none !important; visibility: hidden !important; }`);
-                doc.querySelectorAll(sel).forEach(el => {
-                  const target = (sel === '#liveDeltaGrid' || sel === '#tbody09')
-                    ? (el.closest('div.rounded-xl') || el)
-                    : el;
-                  target.setAttribute('hidden', '');
-                  target.style.setProperty('display', 'none', 'important');
-                });
-              });
-            } else {
-              (feat.selectors || []).forEach(sel => {
-                doc.querySelectorAll(sel).forEach(el => {
-                  const target = (sel === '#liveDeltaGrid' || sel === '#tbody09')
-                    ? (el.closest('div.rounded-xl') || el)
-                    : el;
-                  target.removeAttribute('hidden');
-                  target.style.removeProperty('display');
-                });
-              });
-            }
-          });
-          styleTag.textContent = hiddenRules.join('\n');
-        } catch (_) {}
-      }
-
-      function syncFrame(iframe, studioId = null) {
+      function syncFrame(iframe) {
         if (!iframe || !iframe.contentWindow) return;
-        const resolvedId = studioId || Object.keys(state.mountedFrames).find(k => state.mountedFrames[k] === iframe) || null;
-        if (resolvedId) applyAdminFeaturesToFrame(resolvedId, iframe);
-        const payload = buildSyncPayload(resolvedId);
+        const payload = buildSyncPayload();
         if (!payload) return;
         try { iframe.contentWindow.postMessage(payload, '*'); } catch (_) {}
       }
@@ -834,142 +767,152 @@
         Object.values(state.mountedFrames).forEach(syncFrame);
       }
 
-      function loadPresenterPref() {
-        try {
-          const qp = new URLSearchParams(window.location.search);
-          if (qp.get('locked') === '1' || qp.get('view') === 'locked') return true;
-        } catch (_) {}
-        try { return localStorage.getItem(STORAGE_PRESENTER_KEY) === '1'; } catch (_) { return false; }
-      }
-
-      function savePresenterPref(val) {
-        try { localStorage.setItem(STORAGE_PRESENTER_KEY, val ? '1' : '0'); } catch (_) {}
-      }
-
-      async function sha256Hex(text) {
-        const enc = new TextEncoder().encode(String(text));
-        const buf = await crypto.subtle.digest('SHA-256', enc);
-        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-      }
-
-      function getSavedPinHash() {
-        try { return localStorage.getItem(STORAGE_PIN_HASH_KEY) || ''; } catch (_) { return ''; }
-      }
-
-      function setSavedPinHash(hash) {
-        try {
-          if (hash) localStorage.setItem(STORAGE_PIN_HASH_KEY, hash);
-          else localStorage.removeItem(STORAGE_PIN_HASH_KEY);
-        } catch (_) {}
-      }
-
-      function getSavedRecoveryHash() {
-        try { return localStorage.getItem(STORAGE_RECOVERY_HASH_KEY) || ''; } catch (_) { return ''; }
-      }
-
-      function setSavedRecoveryHash(hash) {
-        try {
-          if (hash) localStorage.setItem(STORAGE_RECOVERY_HASH_KEY, hash);
-          else localStorage.removeItem(STORAGE_RECOVERY_HASH_KEY);
-        } catch (_) {}
-      }
-
-      function getFailedAttempts() {
-        try { return Number(localStorage.getItem(STORAGE_FAILED_ATTEMPTS_KEY) || '0') || 0; } catch (_) { return 0; }
-      }
-
-      function setFailedAttempts(n) {
-        try { localStorage.setItem(STORAGE_FAILED_ATTEMPTS_KEY, String(Math.max(0, n))); } catch (_) {}
-      }
-
-      function getLockoutRemainingSec() {
-        try {
-          const until = Number(localStorage.getItem(STORAGE_LOCKOUT_UNTIL_KEY) || '0') || 0;
-          return Math.max(0, Math.ceil((until - Date.now()) / 1000));
-        } catch (_) { return 0; }
-      }
-
-      function triggerCooldown(seconds = 30) {
-        try { localStorage.setItem(STORAGE_LOCKOUT_UNTIL_KEY, String(Date.now() + seconds * 1000)); } catch (_) {}
-      }
-
-      function clearLockoutState() {
-        setFailedAttempts(0);
-        try { localStorage.removeItem(STORAGE_LOCKOUT_UNTIL_KEY); } catch (_) {}
-      }
-
-      function syncRecoveryVisibility() {
-        const forgotBtn = document.getElementById('btnForgotPinTrigger');
-        const hasRec = !!getSavedRecoveryHash();
-        const attempts = getFailedAttempts();
-        if (forgotBtn) {
-          forgotBtn.classList.toggle('hidden', pendingPinFirstTime || !hasRec || attempts < 3);
-        }
-      }
-
-      function touchActivity() {
-        state.lastActivityAt = Date.now();
-      }
-
-      function checkAutoLock() {
-        if (false && state.adminUnlocked && (Date.now() - state.lastActivityAt > AUTO_LOCK_MS)) {
-          state.adminUnlocked = false;
-          if (!document.getElementById('adminModalBackdrop').classList.contains('hidden')) {
-            closeAdminModal();
-            showToast('Admin session auto-locked after inactivity');
-          }
-        }
-      }
-
-      function applyPresenterLockUI() {
-        const locked = !!state.presenterLocked;
-        ['btnOpenPathModal', 'btnTopPathConfig', 'btnImportJson'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.classList.toggle('hidden', locked);
-        });
-        ['btnOpenAdminModal', 'btnTopAdminPanel', 'btnStudioAdminPanel'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) {
-            el.classList.toggle('hidden', !state.adminRevealed);
-            if (state.adminRevealed && id === 'btnOpenAdminModal') el.classList.add('flex');
-            if (state.adminRevealed && (id === 'btnTopAdminPanel' || id === 'btnStudioAdminPanel')) el.classList.add('inline-flex');
-          }
-        });
-        const chk = document.getElementById('chkPresenterLock');
-        if (chk) chk.checked = locked;
-      }
-
-      function isKnownChildSource(srcWin) {
-        if (!srcWin) return false;
-        return Object.values(state.mountedFrames).some(fr => fr && fr.contentWindow === srcWin);
-      }
-
       window.addEventListener('message', e => {
-        if (!isKnownChildSource(e.source)) return;
         const msg = e.data;
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'ALLAM_CHILD_READY') {
-          Object.entries(state.mountedFrames).forEach(([sid, fr]) => {
-            if (fr.contentWindow === e.source) syncFrame(fr, sid);
+          Object.values(state.mountedFrames).forEach(fr => {
+            if (fr.contentWindow === e.source) syncFrame(fr);
           });
         } else if (msg.type === 'ALLAM_PHASE_FROM_CHILD') {
-          const p = msg.phase;
-          if (p === null || (typeof p === 'number' && Number.isInteger(p) && p >= 0 && p <= 10)) {
-            state.globalPhase = p;
-            document.getElementById('globalPhaseSelect').value = p === null ? 'none' : String(p);
-            Object.entries(state.mountedFrames).forEach(([sid, fr]) => {
-              if (fr.contentWindow !== e.source) syncFrame(fr, sid);
-            });
-          }
+          state.globalPhase = msg.phase;
+          const phaseSel = document.getElementById('globalPhaseSelect');
+          if (phaseSel) phaseSel.value = msg.phase === null ? 'none' : String(msg.phase);
+          Object.values(state.mountedFrames).forEach(fr => {
+            if (fr.contentWindow !== e.source) syncFrame(fr);
+          });
         }
       });
 
       // =========================================================================
-      // DYNAMIC HOME KPIs & ROADMAP (FROM activeSuite)
+      // VISIBILITY & LOCKED UI APPLICATION
       // =========================================================================
+      function applyGlobalVisibilityFlags() {
+        if (IS_ADMIN) {
+          const b = document.getElementById('adminModeBadge');
+          if (b) {
+            b.classList.remove('hidden');
+            b.title = PUB.locked
+              ? 'Admin Mode (?admin=1) — visitors without ?admin=1 see the locked published view'
+              : 'Admin Mode (?admin=1)';
+          }
+        }
+        if (IS_LOCKED_VIEW) {
+          document.body.classList.add('locked-view');
+        }
+
+        const showSync = !IS_LOCKED_VIEW || state.showTopSyncControls;
+        const phaseWrap = document.getElementById('globalPhaseWrap');
+        const themeWrap = document.getElementById('globalThemeWrap');
+        if (phaseWrap) {
+          phaseWrap.classList.toggle('hidden', !showSync);
+          phaseWrap.classList.toggle('xl:inline-flex', showSync);
+        }
+        if (themeWrap) {
+          themeWrap.classList.toggle('hidden', !showSync);
+          themeWrap.classList.toggle('md:inline-flex', showSync);
+        }
+
+        const showCsv = !IS_LOCKED_VIEW || state.showCsvExports;
+        const topCsv = document.getElementById('btnTopExportCsv');
+        const rmCsv = document.getElementById('btnRoadmapCsvFull');
+        if (topCsv) topCsv.classList.toggle('hidden', !showCsv);
+        if (rmCsv) rmCsv.classList.toggle('hidden', !showCsv);
+
+        const showNewTab = !IS_LOCKED_VIEW || state.showNewTabLink;
+        const linkStandalone = document.getElementById('linkStandalone');
+        if (linkStandalone) linkStandalone.classList.toggle('hidden', !showNewTab);
+
+        const kpiEl = document.getElementById('executiveKpiGrid');
+        if (kpiEl) kpiEl.classList.toggle('hidden', !state.showKpiStrip);
+
+        const rmEl = document.getElementById('roadmapSection');
+        if (rmEl) rmEl.classList.toggle('hidden', !state.showRoadmap);
+
+        const btnRm06 = document.getElementById('btnRoadmapLaunch06');
+        const btnRm07 = document.getElementById('btnRoadmapLaunch07');
+        if (btnRm06) btnRm06.classList.toggle('hidden', isStudioHidden('06'));
+        if (btnRm07) btnRm07.classList.toggle('hidden', isStudioHidden('07'));
+
+        // Sync top-bar selects with current state
+        const phaseSel = document.getElementById('globalPhaseSelect');
+        const themeSel = document.getElementById('globalThemeSelect');
+        if (phaseSel) phaseSel.value = state.globalPhase === null ? 'none' : String(state.globalPhase);
+        if (themeSel) themeSel.value = state.globalTheme;
+      }
+
+      // =========================================================================
+      // DYNAMIC HOME HERO, KPIs, FILTER BAR & ROADMAP
+      // =========================================================================
+      function renderHeroDynamic() {
+        const visible = getVisibleStudios();
+        const wrap = document.getElementById('heroLaunchWrap');
+        const desc = document.getElementById('heroDescText');
+        if (desc) {
+          const studioWord = visible.length === 1 ? 'interactive studio' : `${visible.length} interactive studios`;
+          desc.innerHTML = `Unified interactive doctoral suite spanning zero-fuel motoring (<span class="font-mono text-white">P0, &eta;<sub>is</sub>=0</span>), FSNL ignition (<span class="font-mono text-white">P1</span>), fired part-load ramp (<span class="font-mono text-white">P2–P8</span>), ASU-decoupled base load (<span class="font-mono text-white">P9</span>), and the IEAGHG HBD-validated design point (<span class="font-mono text-white">P10</span>) across ${studioWord}.`;
+        }
+        if (!wrap) return;
+        const btns = [];
+        if (visible.length > 0) {
+          const primary = visible.find(s => s.id === '07') || visible.find(s => s.id === '06') || visible[0];
+          btns.push(`<button type="button" data-launch="${primary.id}" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer">Launch ${escapeHtml(primary.title)} (${primary.id}) &rarr;</button>`);
+          const secondary = visible.find(s => s.id !== primary.id && s.id === '01') || visible.find(s => s.id !== primary.id);
+          if (secondary) {
+            btns.push(`<button type="button" data-launch="${secondary.id}" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold transition cursor-pointer">Open Studio ${secondary.id}</button>`);
+          }
+        }
+        wrap.innerHTML = btns.join('');
+        wrap.querySelectorAll('button[data-launch]').forEach(btn => {
+          btn.addEventListener('click', () => navigateTo(btn.dataset.launch));
+        });
+      }
+
+      function renderCategoryFilters() {
+        const host = document.getElementById('categoryFilterGroup');
+        const section = document.getElementById('filterBarSection');
+        if (!host) return;
+        const list = getNavigableStudios();
+        if (IS_LOCKED_VIEW && list.length <= 1) {
+          if (section) section.classList.add('hidden');
+          return;
+        }
+        if (section) section.classList.remove('hidden');
+
+        const activeGroups = GROUPS.filter(g => list.some(s => s.group === g.key));
+        if (state.filter !== 'all' && !activeGroups.some(g => g.key === state.filter)) {
+          state.filter = 'all';
+        }
+
+        const mkBtn = (key, label) => {
+          const act = state.filter === key;
+          const cls = act
+            ? 'filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer transition'
+            : 'filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition';
+          return `<button type="button" data-filter="${key}" class="${cls}">${label}</button>`;
+        };
+
+        const parts = [mkBtn('all', `All (${list.length})`)];
+        activeGroups.forEach(g => {
+          const items = list.filter(s => s.group === g.key);
+          const ids = items.map(s => s.id);
+          const rangeTag = ids.length > 1 ? `${ids[0]}–${ids[ids.length - 1]}` : ids[0];
+          parts.push(mkBtn(g.key, `${g.filterLabel} (${rangeTag})`));
+        });
+
+        host.innerHTML = parts.join('');
+        host.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.filter = btn.dataset.filter;
+            renderCategoryFilters();
+            renderHomeCards();
+          });
+        });
+      }
+
       function renderDynamicOverviewData() {
         if (!activeSuite || !activeSuite.phases) {
-          document.getElementById('missingDataBanner').classList.add('hidden');
+          document.getElementById('missingDataBanner').classList.remove('hidden');
           return;
         }
         document.getElementById('missingDataBanner').classList.add('hidden');
@@ -983,8 +926,12 @@
         const p10S6 = p10.turbineStages[5];
         const cal = activeSuite.plantCalibration1200 && activeSuite.plantCalibration1200.summary;
 
-        document.getElementById('sidebarDataTag').textContent = `Reference Model (P0–P10)`;
-        document.getElementById('heroDataBadge').textContent = `Coupled Cycle Reference Dataset (P0–P10)`;
+        document.getElementById('sidebarDataTag').textContent = IS_LOCKED_VIEW
+          ? 'Startup Model (P0–P10)'
+          : `${activeSuite.meta.revision || 'Rev3'} (P0–P10)`;
+        document.getElementById('heroDataBadge').textContent = IS_LOCKED_VIEW
+          ? 'Allam Cycle Startup Model · Verified Operating Sequence (P0–P10)'
+          : `${activeSuite.meta.workbook} · Live Shared Data Core (P0–P10)`;
 
         document.getElementById('executiveKpiGrid').innerHTML = `
           <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
@@ -1003,9 +950,9 @@
             <div class="text-[11px] font-mono text-slate-600 mt-0.5">Pump ${p10.pumpMW.toFixed(1)} MW &middot; Comp ${p10.compMW.toFixed(1)} MW</div>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
-            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">1200 MW Two-Block Balance</div>
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">IEAGHG &amp; 1200 MW Calib.</div>
             <div class="text-xl font-extrabold font-mono text-teal-700 mt-1 tabular-nums">${cal ? `${cal.plantNetMW.toFixed(1)} MW / ${cal.plantNetEffPct.toFixed(1)}%` : '930.8 MW / 58.9%'}</div>
-            <div class="text-[11px] font-mono text-slate-600 mt-0.5">Reference Benchmark &middot; Net Output</div>
+            <div class="text-[11px] font-mono text-slate-600 mt-0.5">1-Blk HBD 12/16 &le; 5% &middot; 2-Blk Net</div>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
             <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">6-Stage Turbine (&eta;<sub>is</sub>=0.92)</div>
@@ -1014,52 +961,30 @@
           </div>
         `;
 
-        document.getElementById('roadmapGrid').innerHTML = `
-          <button type="button" data-launch="07" class="text-left p-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:border-slate-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-[10px] font-bold">P0</span>
-              <span class="text-[10px] font-mono text-slate-500">0% Fuel &middot; &eta;<sub>is</sub>=0</span>
-            </div>
-            <div class="font-bold text-slate-900 mt-1.5">Zero-Fuel Motoring</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">${p0.pin.toFixed(0)} bar / ${p0.tin.toFixed(1)} &deg;C &middot; ${p0.exhFlow.toFixed(1)} kg/s &middot; Q<sub>in</sub> ${p0.qPreheatMW.toFixed(2)} MW</div>
-          </button>
+        const roadmapItems = [
+          { launch: '07', badge: 'P0', badgeCls: 'bg-slate-200 text-slate-800', cardCls: 'border-slate-200 bg-slate-50/80 hover:border-slate-400', meta: '0% Fuel &middot; &eta;<sub>is</sub>=0', metaCls: 'text-slate-500', title: 'Zero-Fuel Motoring', detail: `${p0.pin.toFixed(0)} bar / ${p0.tin.toFixed(1)} &deg;C &middot; ${p0.exhFlow.toFixed(1)} kg/s &middot; Q<sub>in</sub> ${p0.qPreheatMW.toFixed(2)} MW` },
+          { launch: '01', badge: 'P1', badgeCls: 'bg-indigo-100 text-indigo-900', cardCls: 'border-indigo-200 bg-indigo-50/50 hover:border-indigo-400', meta: `${(p1.fuelRatio * 100).toFixed(1)}% Fuel`, metaCls: 'text-indigo-700', title: 'FSNL Ignition', detail: `LOX ON &middot; ${p1.tin.toFixed(1)} &deg;C / ${p1.pin.toFixed(1)} bar &middot; ${p1.exhFlow.toFixed(0)} kg/s` },
+          { launch: '02', badge: 'P2–P8', badgeCls: 'bg-blue-100 text-blue-900', cardCls: 'border-blue-200 bg-blue-50/50 hover:border-blue-400', meta: '35–95% Fuel', metaCls: 'text-blue-700', title: 'Part-Load Ramp', detail: `61.2 bar plateau (P2–P5) &middot; P6 peak ${p6.eff.toFixed(1)}% / BWR ${p6.bwrPct.toFixed(1)}%` },
+          { launch: '03', badge: 'P9', badgeCls: 'bg-amber-100 text-amber-900', cardCls: 'border-amber-200 bg-amber-50/60 hover:border-amber-400', meta: `${(p9.fuelRatio * 100).toFixed(1)}% Fuel`, metaCls: 'text-amber-800', title: 'Base Load (Decoupled)', detail: `1,150 &deg;C TIT &middot; V-CUS ${p9.extraction.toFixed(2)} kg/s &middot; ${p9.grossMW.toFixed(1)} MW` },
+          { launch: '04', badge: 'P10', badgeCls: 'bg-sky-100 text-sky-900', cardCls: 'border-sky-200 bg-sky-50/70 hover:border-sky-400', meta: '100% Fuel', metaCls: 'text-sky-800', title: 'Design Point (ASU ON)', detail: `T<sub>dil</sub> ${p10.tDil.toFixed(0)} &deg;C &middot; ${p10.grossMW.toFixed(1)} MW &middot; ${p10.eff.toFixed(1)}% &middot; Diffuser ${p10.pexh.toFixed(1)} bar` }
+        ];
 
-          <button type="button" data-launch="01" class="text-left p-3 rounded-xl border border-indigo-200 bg-indigo-50/50 hover:border-indigo-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-mono text-[10px] font-bold">P1</span>
-              <span class="text-[10px] font-mono text-indigo-700">${(p1.fuelRatio * 100).toFixed(1)}% Fuel</span>
-            </div>
-            <div class="font-bold text-slate-900 mt-1.5">FSNL Ignition</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">LOX ON &middot; ${p1.tin.toFixed(1)} &deg;C / ${p1.pin.toFixed(1)} bar &middot; ${p1.exhFlow.toFixed(0)} kg/s</div>
-          </button>
-
-          <button type="button" data-launch="02" class="text-left p-3 rounded-xl border border-blue-200 bg-blue-50/50 hover:border-blue-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 font-mono text-[10px] font-bold">P2–P8</span>
-              <span class="text-[10px] font-mono text-blue-700">35–95% Fuel</span>
-            </div>
-            <div class="font-bold text-slate-900 mt-1.5">Part-Load Ramp</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">61.2 bar plateau (P2–P5) &middot; P6 peak ${p6.eff.toFixed(1)}% / BWR ${p6.bwrPct.toFixed(1)}%</div>
-          </button>
-
-          <button type="button" data-launch="03" class="text-left p-3 rounded-xl border border-amber-200 bg-amber-50/60 hover:border-amber-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[10px] font-bold">P9</span>
-              <span class="text-[10px] font-mono text-amber-800">${(p9.fuelRatio * 100).toFixed(1)}% Fuel</span>
-            </div>
-            <div class="font-bold text-slate-900 mt-1.5">Base Load (Decoupled)</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">1,150 &deg;C TIT &middot; V-CUS ${p9.extraction.toFixed(2)} kg/s &middot; ${p9.grossMW.toFixed(1)} MW</div>
-          </button>
-
-          <button type="button" data-launch="04" class="text-left p-3 rounded-xl border border-sky-200 bg-sky-50/70 hover:border-sky-400 hover:bg-white transition cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 font-mono text-[10px] font-bold">P10</span>
-              <span class="text-[10px] font-mono text-sky-800">100% Fuel</span>
-            </div>
-            <div class="font-bold text-slate-900 mt-1.5">Design Point (ASU ON)</div>
-            <div class="text-[11px] text-slate-600 mt-0.5">T<sub>dil</sub> ${p10.tDil.toFixed(0)} &deg;C &middot; ${p10.grossMW.toFixed(1)} MW &middot; ${p10.eff.toFixed(1)}% &middot; Diffuser ${p10.pexh.toFixed(1)} bar</div>
-          </button>
-        `;
+        document.getElementById('roadmapGrid').innerHTML = roadmapItems.map(it => {
+          const canLaunch = !IS_LOCKED_VIEW || !isStudioHidden(it.launch);
+          const tag = canLaunch ? 'button' : 'div';
+          const extra = canLaunch ? `type="button" data-launch="${it.launch}"` : '';
+          const interactiveCls = canLaunch ? 'hover:bg-white cursor-pointer' : 'cursor-default';
+          return `
+            <${tag} ${extra} class="text-left p-3 rounded-xl border ${it.cardCls} ${interactiveCls} transition">
+              <div class="flex items-center justify-between">
+                <span class="px-1.5 py-0.5 rounded ${it.badgeCls} font-mono text-[10px] font-bold">${it.badge}</span>
+                <span class="text-[10px] font-mono ${it.metaCls}">${it.meta}</span>
+              </div>
+              <div class="font-bold text-slate-900 mt-1.5">${it.title}</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">${it.detail}</div>
+            </${tag}>
+          `;
+        }).join('');
 
         document.querySelectorAll('#roadmapGrid button[data-launch]').forEach(btn => {
           btn.addEventListener('click', () => navigateTo(btn.dataset.launch));
@@ -1070,10 +995,11 @@
       // NAVIGATION & EMBEDDED MULTI-VIEW STAGE
       // =========================================================================
       function navigateTo(viewId, updateHash = true) {
-        if (state.adminRevealed && document.getElementById('adminModalBackdrop').classList.contains('hidden')) {
-          hideAdminTrigger();
+        let target = (viewId === 'home' || !getStudioById(viewId)) ? 'home' : viewId;
+        if (target !== 'home' && IS_LOCKED_VIEW && isStudioHidden(target)) {
+          target = resolveDefaultLandingView();
+          if (target !== 'home' && isStudioHidden(target)) target = 'home';
         }
-        const target = (viewId === 'home' || !getStudioById(viewId)) ? 'home' : viewId;
         state.activeView = target;
 
         if (updateHash) {
@@ -1088,6 +1014,8 @@
           if (state.zenMode) setZenMode(false);
           homeView.classList.remove('hidden');
           iframeStage.classList.add('hidden');
+          renderHeroDynamic();
+          renderCategoryFilters();
           renderHomeCards();
         } else {
           homeView.classList.add('hidden');
@@ -1101,7 +1029,7 @@
             iframe.className = 'studio-frame';
             iframe.title = `${studio.id} · ${studio.title}`;
             iframe.addEventListener('load', () => syncFrame(iframe));
-            iframe.src = getStudioUrl(studio);
+            iframe.src = getStudioUrl(studio, true);
             iframeStage.appendChild(iframe);
             state.mountedFrames[target] = iframe;
           }
@@ -1124,17 +1052,17 @@
         if (!studio) return;
         const iframe = state.mountedFrames[studio.id];
         if (iframe) {
-          iframe.src = getStudioUrl(studio);
+          iframe.src = getStudioUrl(studio, true);
           showToast(`Reloaded ${studio.id} · ${studio.title}`);
         }
       }
 
       function stepStudio(delta) {
-        const enabled = getEnabledStudios();
-        if (!enabled.length) { navigateTo('home'); return; }
-        const idx = enabled.findIndex(s => s.id === state.activeView);
-        if (idx === -1) { navigateTo(enabled[0].id); return; }
-        navigateTo(enabled[(idx + delta + enabled.length) % enabled.length].id);
+        const navList = getNavigableStudios();
+        if (navList.length <= 1) return;
+        const idx = navList.findIndex(s => s.id === state.activeView);
+        if (idx === -1) return;
+        navigateTo(navList[(idx + delta + navList.length) % navList.length].id);
       }
 
       function setZenMode(on) {
@@ -1166,6 +1094,7 @@
       function syncShellUI() {
         const isHome = state.activeView === 'home';
         const studio = isHome ? null : getStudioById(state.activeView);
+        const navList = getNavigableStudios();
 
         document.getElementById('btnBackHome').classList.toggle('hidden', isHome);
         document.getElementById('btnBackHome').classList.toggle('inline-flex', !isHome);
@@ -1182,35 +1111,45 @@
         if (studio) {
           document.getElementById('activeStudioDot').className = `w-2 h-2 rounded-full shrink-0 ${studio.dotClass}`;
           document.getElementById('activeStudioName').textContent = `${studio.id} · ${studio.title}`;
-          document.getElementById('linkStandalone').href = getStudioUrl(studio);
+          document.getElementById('linkStandalone').href = getStudioUrl(studio, true);
 
-          const enabled = getEnabledStudios();
-          const pool = enabled.length ? enabled : STUDIOS;
-          const idx = Math.max(0, pool.findIndex(s => s.id === studio.id));
-          const prev = pool[(idx - 1 + pool.length) % pool.length];
-          const next = pool[(idx + 1) % pool.length];
-          document.getElementById('btnPrevStudio').innerHTML = `&larr; ${prev.id}`;
-          document.getElementById('btnPrevStudio').title = `Previous: ${prev.id} · ${prev.title}`;
-          document.getElementById('btnNextStudio').innerHTML = `${next.id} &rarr;`;
-          document.getElementById('btnNextStudio').title = `Next: ${next.id} · ${next.title}`;
+          const stepWrap = document.getElementById('studioStepControls');
+          if (navList.length <= 1) {
+            if (stepWrap) stepWrap.classList.add('hidden');
+          } else {
+            if (stepWrap) stepWrap.classList.remove('hidden');
+            const idx = navList.findIndex(s => s.id === studio.id);
+            if (idx !== -1) {
+              const prev = navList[(idx - 1 + navList.length) % navList.length];
+              const next = navList[(idx + 1) % navList.length];
+              document.getElementById('btnPrevStudio').innerHTML = `&larr; ${prev.id}`;
+              document.getElementById('btnPrevStudio').title = `Previous: ${prev.id} · ${prev.title}`;
+              document.getElementById('btnNextStudio').innerHTML = `${next.id} &rarr;`;
+              document.getElementById('btnNextStudio').title = `Next: ${next.id} · ${next.title}`;
+            }
+          }
         }
 
         const navHome = document.getElementById('navHomeBtn');
         navHome.className = isHome
-          ? 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow-xs transition cursor-pointer sb-center-collapsed'
+          ? 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-xs transition cursor-pointer sb-center-collapsed'
           : 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer sb-center-collapsed';
 
-        const enabledCount = getEnabledStudios().length;
-        document.getElementById('loadedCounter').textContent = `${Object.keys(state.mountedFrames).length}/${enabledCount} loaded`;
-        const adminBadge = document.getElementById('adminBadgeCount');
-        if (adminBadge) { adminBadge.textContent = `${enabledCount}/${STUDIOS.length}`; adminBadge.classList.add('hidden'); }
+        const visibleCount = getVisibleStudios().length;
+        const loadedCount = Object.keys(state.mountedFrames).filter(id => !IS_LOCKED_VIEW || !isStudioHidden(id)).length;
+        const lc = document.getElementById('loadedCounter');
+        if (lc) lc.textContent = `${loadedCount}/${IS_LOCKED_VIEW ? visibleCount : STUDIOS.length} loaded`;
+
+        applyGlobalVisibilityFlags();
         renderSidebarNav();
       }
 
       function renderSidebarNav() {
         const nav = document.getElementById('sidebarNav');
+        const navList = getNavigableStudios();
+
         nav.innerHTML = GROUPS.map(grp => {
-          const items = STUDIOS.filter(s => s.group === grp.key && isStudioEnabled(s.id));
+          const items = navList.filter(s => s.group === grp.key);
           if (!items.length) return '';
           return `
             <div class="space-y-1">
@@ -1218,11 +1157,12 @@
               ${items.map(s => {
                 const isAct = state.activeView === s.id;
                 const isLoaded = !!state.mountedFrames[s.id];
+                const hiddenForVisitors = isStudioHidden(s.id);
                 return `
-                  <button type="button" data-nav="${s.id}" title="${s.id} · ${s.title} — ${s.shortDesc} (Alt+${Number(s.id)})"
+                  <button type="button" data-nav="${s.id}" title="${s.id} · ${s.title}${hiddenForVisitors ? ' (Hidden from visitors)' : ''} — ${s.shortDesc}"
                     class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition cursor-pointer sb-center-collapsed ${
                       isAct ? 'bg-slate-800 text-white ring-1 ring-slate-700 shadow-xs' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
-                    }">
+                    } ${hiddenForVisitors ? 'opacity-50' : ''}">
                     <span class="relative inline-flex items-center justify-center w-7 h-7 rounded-md font-mono text-[11px] font-bold shrink-0 ${
                       isAct ? 'bg-slate-700 text-white' : 'bg-slate-800/90 text-slate-300'
                     }">
@@ -1232,7 +1172,9 @@
                     <div class="min-w-0 flex-1 sb-hide-collapsed">
                       <div class="flex items-center justify-between gap-1">
                         <span class="text-xs font-semibold truncate ${isAct ? 'text-white' : 'text-slate-200'}">${s.title}</span>
-                        ${isLoaded ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" title="Loaded in memory"></span>' : ''}
+                        ${hiddenForVisitors
+                          ? '<span class="px-1 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[9px] font-bold shrink-0">Hidden</span>'
+                          : (isLoaded ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" title="Loaded in memory"></span>' : '')}
                       </div>
                       <div class="text-[10px] text-slate-400 truncate mt-0.5">${s.shortDesc}</div>
                     </div>
@@ -1248,45 +1190,54 @@
         });
       }
 
-      function formatDynamicDescription(studio) {
-        const cfg = state.adminConfig[studio.id] || { enabled: true, features: {} };
-        const activeClauses = (studio.clauses || [])
-          .filter(c => cfg.features[c.featureKey] !== false)
-          .map(c => c.text);
-        if (!activeClauses.length) {
-          return `${studio.leadDesc}.`;
+      function toggleStudioHidden(id) {
+        if (IS_LOCKED_VIEW) return;
+        const sid = String(id);
+        if (state.hiddenStudios.has(sid)) {
+          state.hiddenStudios.delete(sid);
+          showToast(`Studio ${sid} set to Visible (click View Lock → Publish to apply for all visitors)`);
+        } else {
+          state.hiddenStudios.add(sid);
+          if (state.defaultView === sid) state.defaultView = 'home';
+          showToast(`Studio ${sid} set to Hidden (click View Lock → Publish to apply for all visitors)`);
         }
-        if (activeClauses.length === 1) {
-          return `${studio.leadDesc}, focusing on ${activeClauses[0]}.`;
+        persistViewDraft();
+        renderHeroDynamic();
+        renderCategoryFilters();
+        renderHomeCards();
+        renderDynamicOverviewData();
+        syncShellUI();
+        if (!document.getElementById('viewLockModalBackdrop').classList.contains('hidden')) {
+          renderViewLockModalContent();
         }
-        const head = activeClauses.slice(0, -1).join(', ');
-        const tail = activeClauses[activeClauses.length - 1];
-        return `${studio.leadDesc}, covering ${head}, and ${tail}.`;
       }
 
       function renderHomeCards() {
         const grid = document.getElementById('studioCardsGrid');
         const q = state.search.trim().toLowerCase();
+        const sourceList = getNavigableStudios();
 
-        const filtered = STUDIOS.filter(s => {
-          if (!isStudioEnabled(s.id)) return false;
+        const filtered = sourceList.filter(s => {
           if (state.filter !== 'all' && s.group !== state.filter) return false;
           if (!q) return true;
-          const hay = `${s.id} ${s.title} ${s.shortDesc} ${formatDynamicDescription(s)} ${(s.features || []).map(f => f.label).join(' ')}`.toLowerCase();
+          const hay = `${s.id} ${s.title} ${s.shortDesc} ${s.description} ${s.tags.join(' ')} ${IS_LOCKED_VIEW ? '' : getStudioUrl(s, false)}`.toLowerCase();
           return hay.includes(q);
         });
 
         if (!filtered.length) {
-          grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No studios match "<strong class="text-slate-800">${escapeHtml(state.search)}</strong>".</div>`;
+          grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No studios match${state.search ? ` "<strong class="text-slate-800">${escapeHtml(state.search)}</strong>"` : ''}.</div>`;
           return;
         }
 
+        const showNewTab = !IS_LOCKED_VIEW || state.showNewTabLink;
+
         grid.innerHTML = filtered.map(s => {
           const isLoaded = !!state.mountedFrames[s.id];
-          const url = getStudioUrl(s);
-          const cleanFile = url.replace(/^\.\//, '');
+          const hiddenForVisitors = isStudioHidden(s.id);
+          const url = getStudioUrl(s, true);
+          const cleanFile = getStudioUrl(s, false).replace(/^\.\//, '');
           return `
-            <article class="bg-white rounded-xl border border-slate-200 shadow-2xs hover:shadow-md hover:border-slate-300 transition flex flex-col overflow-hidden">
+            <article class="bg-white rounded-xl border ${hiddenForVisitors ? 'border-rose-200 bg-rose-50/20 opacity-75' : 'border-slate-200'} shadow-2xs hover:shadow-md hover:border-slate-300 transition flex flex-col overflow-hidden">
               <div class="h-1.5 w-full" style="background:${s.accentHex}"></div>
               <div class="p-4 flex-1 flex flex-col gap-3">
                 <div class="flex items-start justify-between gap-2">
@@ -1297,20 +1248,26 @@
                     </span>
                     <h3 class="text-sm font-bold text-slate-900 truncate">${s.title}</h3>
                   </div>
-                  ${isLoaded ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Loaded</span>' : ''}
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${hiddenForVisitors ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Hidden</span>' : ''}
+                    ${(!hiddenForVisitors && isLoaded) ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Loaded</span>' : ''}
+                    ${!IS_LOCKED_VIEW ? `<button type="button" data-toggle-hide="${s.id}" class="px-2 py-0.5 rounded-md border text-[10px] font-semibold cursor-pointer transition ${
+                      hiddenForVisitors
+                        ? 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
+                        : 'border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-200 text-slate-600 hover:text-rose-700'
+                    }" title="${hiddenForVisitors ? 'Show this studio to visitors' : 'Hide this studio from visitors'}">${hiddenForVisitors ? 'Show' : 'Hide'}</button>` : ''}
+                  </div>
                 </div>
-                <p class="text-xs text-slate-600 leading-relaxed flex-1">${formatDynamicDescription(s)}</p>
+                <p class="text-xs text-slate-600 leading-relaxed flex-1">${s.description}</p>
                 <div class="flex flex-wrap gap-1.5">
-                  ${(s.features || []).filter(f => !state.adminConfig[s.id] || state.adminConfig[s.id].features[f.key] !== false).map(f =>
-                    `<button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md text-[10.5px] font-medium cursor-pointer transition bg-slate-100 hover:bg-slate-200 text-slate-700">${f.label}</button>`
-                  ).join('')}
+                  ${s.tags.map(t => `<button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-medium cursor-pointer transition">${t}</button>`).join('')}
                 </div>
-
+                ${!IS_LOCKED_VIEW ? `<div class="text-[10.5px] font-mono text-slate-400 truncate bg-slate-50 border border-slate-100 rounded-md px-2 py-1" title="${escapeHtml(cleanFile)}">${escapeHtml(cleanFile)}</div>` : ''}
                 <div class="pt-1 flex items-center gap-2">
-                  <button type="button" data-launch="${s.id}" class="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">Open in Workspace &rarr;</button>
-                  <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition" title="Open standalone in new tab">
+                  <button type="button" data-launch="${s.id}" class="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition cursor-pointer">Open in Workspace &rarr;</button>
+                  ${showNewTab ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition" title="Open standalone in new tab">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                  </a>
+                  </a>` : ''}
                 </div>
               </div>
             </article>
@@ -1320,188 +1277,203 @@
         grid.querySelectorAll('button[data-launch]').forEach(btn => {
           btn.addEventListener('click', () => navigateTo(btn.dataset.launch));
         });
+        grid.querySelectorAll('button[data-toggle-hide]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            toggleStudioHidden(btn.dataset.toggleHide);
+          });
+        });
       }
 
       // =========================================================================
-      // ADMIN PANEL: STUDIO & INTERNAL COMPONENT CHECKBOX CONTROLLER
+      // VIEW LOCK & PUBLISH INDEX.HTML MODAL
       // =========================================================================
-      function renderAdminModalList() {
-        const host = document.getElementById('adminStudiosList');
-        if (!host) return;
+      function syncSuiteLockBadge() {
+        const locked = Boolean(state.publishLock);
+        const badge = document.getElementById('suiteLockBadge');
+        const btn = document.getElementById('btnPublishIndexHtml');
+        if (badge) {
+          badge.textContent = locked ? 'LOCKED' : 'OPEN';
+          badge.className = locked
+            ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-600 text-white'
+            : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
+        }
+        if (btn) btn.textContent = locked ? 'Publish & Lock index.html' : 'Publish index.html (Open)';
+      }
 
-        host.innerHTML = STUDIOS.map(s => {
-          const cfg = state.adminConfig[s.id] || { enabled: true, features: {} };
-          const stEnabled = cfg.enabled !== false;
-          const feats = s.features || [];
-          const activeFeatCount = feats.filter(f => cfg.features[f.key] !== false).length;
-
-          return `
-            <div class="rounded-xl border ${stEnabled ? 'border-slate-200 bg-white' : 'border-slate-200/80 bg-slate-50 opacity-75'} p-3.5 shadow-2xs transition">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                  <input type="checkbox" data-admin-studio="${s.id}" ${stEnabled ? 'checked' : ''} class="w-4 h-4 rounded text-blue-600 cursor-pointer" />
-                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border font-mono text-[11px] font-bold ${s.badgeBg}">
-                    <span class="w-1.5 h-1.5 rounded-full ${s.dotClass}"></span>
-                    ${s.id}
-                  </span>
-                  <span class="text-xs font-extrabold text-slate-900">${s.title}</span>
-                  <span class="text-[11px] text-slate-500 hidden sm:inline">&mdash; ${s.shortDesc}</span>
-                </label>
-
-                <div class="flex items-center gap-2 text-[10.5px] font-mono">
-                  <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">${activeFeatCount}/${feats.length} panels</span>
-                  <button type="button" data-admin-all-feats="${s.id}" class="text-blue-600 hover:text-blue-800 font-sans font-semibold cursor-pointer">All</button>
-                  <span class="text-slate-300">|</span>
-                  <button type="button" data-admin-none-feats="${s.id}" class="text-slate-500 hover:text-slate-800 font-sans font-semibold cursor-pointer">None</button>
+      function renderViewLockModalContent() {
+        const list = document.getElementById('viewLockStudiosList');
+        if (list) {
+          list.innerHTML = STUDIOS.map(s => {
+            const visible = !isStudioHidden(s.id);
+            return `
+              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer select-none transition ${
+                visible ? 'border-blue-200 bg-blue-50/50' : 'border-slate-200 bg-slate-50 opacity-70'
+              }">
+                <input type="checkbox" data-vis-studio="${s.id}" ${visible ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full ${s.dotClass} shrink-0"></span>
+                    <span class="font-mono font-bold text-slate-800">${s.id}</span>
+                    <span class="font-semibold text-slate-900 truncate">${s.title}</span>
+                  </div>
+                  <div class="text-[10.5px] text-slate-500 truncate mt-0.5">${s.shortDesc}</div>
                 </div>
-              </div>
+              </label>
+            `;
+          }).join('');
 
-              <div class="pt-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                ${feats.map(f => {
-                  const checked = cfg.features[f.key] !== false;
-                  return `
-                    <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border ${checked && stEnabled ? 'border-sky-200/80 bg-sky-50/40 text-slate-800' : 'border-slate-200/70 bg-slate-50 text-slate-400'} cursor-pointer select-none transition">
-                      <input type="checkbox" data-admin-feat-studio="${s.id}" data-admin-feat-key="${f.key}" ${checked ? 'checked' : ''} ${stEnabled ? '' : 'disabled'} class="w-3.5 h-3.5 rounded text-sky-600 cursor-pointer" />
-                      <span class="text-[11px] font-medium leading-tight">${f.label}</span>
-                    </label>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        // Bind studio toggle checkboxes
-        host.querySelectorAll('input[data-admin-studio]').forEach(cb => {
-          cb.addEventListener('change', () => {
-            const id = cb.dataset.adminStudio;
-            state.adminConfig[id].enabled = cb.checked;
-            applyAdminChangesLive();
-            renderAdminModalList();
-          });
-        });
-
-        // Bind feature checkboxes
-        host.querySelectorAll('input[data-admin-feat-studio]').forEach(cb => {
-          cb.addEventListener('change', () => {
-            const sid = cb.dataset.adminFeatStudio;
-            const fkey = cb.dataset.adminFeatKey;
-            state.adminConfig[sid].features[fkey] = cb.checked;
-            applyAdminChangesLive();
-            renderAdminModalList();
-          });
-        });
-
-        // Bind per-studio All / None feature helpers
-        host.querySelectorAll('button[data-admin-all-feats]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const sid = btn.dataset.adminAllFeats;
-            const stObj = getStudioById(sid);
-            state.adminConfig[sid].enabled = true;
-            (stObj.features || []).forEach(f => { state.adminConfig[sid].features[f.key] = true; });
-            applyAdminChangesLive();
-            renderAdminModalList();
-          });
-        });
-        host.querySelectorAll('button[data-admin-none-feats]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const sid = btn.dataset.adminNoneFeats;
-            const stObj = getStudioById(sid);
-            (stObj.features || []).forEach(f => { state.adminConfig[sid].features[f.key] = false; });
-            applyAdminChangesLive();
-            renderAdminModalList();
-          });
-        });
-      }
-
-      function applyAdminChangesLive() {
-        saveAdminConfig();
-        if (state.activeView !== 'home' && !isStudioEnabled(state.activeView)) {
-          navigateTo('home');
-        } else {
-          syncShellUI();
-          renderHomeCards();
-        }
-        broadcastSync();
-      }
-
-      function applyAdminPreset(presetName) {
-        if (presetName === 'all') {
-          state.adminConfig = buildDefaultAdminConfig();
-        } else if (presetName === 'viva') {
-          STUDIOS.forEach(s => {
-            const keep = ['04', '05', '06', '07', '08', '09'].includes(s.id);
-            state.adminConfig[s.id].enabled = keep;
-            (s.features || []).forEach(f => {
-              state.adminConfig[s.id].features[f.key] = !['data_table', 's4_table', 'editor_sidebar', 'label_editor'].includes(f.key);
-            });
-          });
-        } else if (presetName === 'asu_focus') {
-          STUDIOS.forEach(s => {
-            const keep = ['01', '03', '07', '08', '09'].includes(s.id);
-            state.adminConfig[s.id].enabled = keep;
-            (s.features || []).forEach(f => { state.adminConfig[s.id].features[f.key] = true; });
-          });
-        } else if (presetName === 'minimal') {
-          STUDIOS.forEach(s => {
-            state.adminConfig[s.id].enabled = true;
-            (s.features || []).forEach(f => {
-              state.adminConfig[s.id].features[f.key] = !['data_table', 's4_table', 'editor_sidebar', 'label_editor', 'side_ledgers'].includes(f.key);
+          list.querySelectorAll('input[data-vis-studio]').forEach(cb => {
+            cb.addEventListener('change', () => {
+              const sid = cb.dataset.visStudio;
+              if (cb.checked) state.hiddenStudios.delete(sid);
+              else {
+                state.hiddenStudios.add(sid);
+                if (state.defaultView === sid) state.defaultView = 'home';
+              }
+              persistViewDraft();
+              renderViewLockModalContent();
+              renderHeroDynamic();
+              renderCategoryFilters();
+              renderHomeCards();
+              renderDynamicOverviewData();
+              syncShellUI();
             });
           });
         }
-        applyAdminChangesLive();
-        renderAdminModalList();
-        showToast(`Applied "${presetName}" visibility preset`);
+
+        const selView = document.getElementById('selectDefaultView');
+        if (selView) {
+          const visStudios = getVisibleStudios();
+          selView.innerHTML = `<option value="home">Overview / Home</option>` +
+            visStudios.map(s => `<option value="${s.id}">${s.id} · ${escapeHtml(s.title)}</option>`).join('');
+          if (state.defaultView !== 'home' && !visStudios.some(s => s.id === state.defaultView)) {
+            state.defaultView = 'home';
+          }
+          selView.value = state.defaultView;
+        }
+
+        const selTheme = document.getElementById('selectDefaultTheme');
+        if (selTheme) selTheme.value = state.globalTheme;
+        const selPhase = document.getElementById('selectDefaultPhase');
+        if (selPhase) selPhase.value = state.globalPhase === null ? 'none' : String(state.globalPhase);
+
+        document.getElementById('chkShowTopSync').checked = state.showTopSyncControls;
+        document.getElementById('chkShowCsv').checked = state.showCsvExports;
+        document.getElementById('chkShowKpi').checked = state.showKpiStrip;
+        document.getElementById('chkShowRoadmap').checked = state.showRoadmap;
+        document.getElementById('chkShowNewTab').checked = state.showNewTabLink;
+        document.getElementById('chkPublishSuiteLock').checked = state.publishLock;
+        syncSuiteLockBadge();
       }
 
-      let pendingPinFirstTime = false;
-
-      function openPinModal() {
-        const savedHash = getSavedPinHash();
-        pendingPinFirstTime = !savedHash;
-        document.getElementById('pinModalTitle').textContent = pendingPinFirstTime ? 'Set Admin PIN (First-Time Setup)' : 'Unlock Admin Panel';
-        document.getElementById('pinModalDesc').textContent = pendingPinFirstTime
-          ? 'No PIN is set yet. Create a 4–16 character PIN (stored locally as a SHA-256 hash) to protect Admin visibility settings.'
-          : 'Enter your Admin PIN to unlock studio & panel visibility controls. Sessions auto-lock after 10 minutes of inactivity.';
-        document.getElementById('adminPinConfirmWrap').classList.toggle('hidden', !pendingPinFirstTime);
-        document.getElementById('adminPinConfirmInput').required = pendingPinFirstTime;
-        document.getElementById('adminRecoveryInput').required = pendingPinFirstTime;
-        document.getElementById('adminPinInput').value = '';
-        document.getElementById('adminPinConfirmInput').value = '';
-        document.getElementById('adminRecoveryInput').value = '';
-        document.getElementById('forgotPinRecoveryBox').classList.add('hidden');
-        document.getElementById('recoveryPhraseInput').value = '';
-        syncRecoveryVisibility();
-        const errEl = document.getElementById('adminPinError');
-        errEl.classList.add('hidden');
-        errEl.textContent = '';
-        document.getElementById('adminPinBackdrop').classList.remove('hidden');
-        setTimeout(() => document.getElementById('adminPinInput').focus(), 50);
+      function openViewLockModal() {
+        if (IS_LOCKED_VIEW) return;
+        renderViewLockModalContent();
+        document.getElementById('viewLockModalBackdrop').classList.remove('hidden');
       }
 
-      function closePinModal() {
-        document.getElementById('adminPinBackdrop').classList.add('hidden');
+      function closeViewLockModal() {
+        document.getElementById('viewLockModalBackdrop').classList.add('hidden');
       }
 
-      function openAdminModal() {
-        touchActivity();
-        renderAdminModalList();
-        document.getElementById('adminModalBackdrop').classList.remove('hidden');
-      }
+      async function publishLockedIndexHtml() {
+        if (IS_LOCKED_VIEW) return;
+        persistViewDraft();
 
-      function closeAdminModal() {
-        document.getElementById('adminModalBackdrop').classList.add('hidden');
-        hideAdminTrigger();
+        const payload = {
+          configVersion: new Date().toISOString(),
+          locked: Boolean(state.publishLock),
+          hiddenStudios: Array.from(state.hiddenStudios).sort(),
+          defaultView: state.defaultView || 'home',
+          defaultTheme: state.globalTheme || 'web',
+          defaultPhase: state.globalPhase,
+          showTopSyncControls: Boolean(state.showTopSyncControls),
+          showCsvExports: Boolean(state.showCsvExports),
+          showRoadmap: Boolean(state.showRoadmap),
+          showKpiStrip: Boolean(state.showKpiStrip),
+          showNewTabLink: Boolean(state.showNewTabLink),
+          customPaths: { ...state.customPaths }
+        };
+
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const START_M = '/*' + '__SUITE_LOCK_' + 'START__' + '*/';
+        const END_M = '/*' + '__SUITE_LOCK_' + 'END__' + '*/';
+        const markerRegex = new RegExp(
+          START_M.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\S]*?' + END_M.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        );
+        const replacement = `${START_M}${jsonStr}${END_M}`;
+
+        let outputHtml = null;
+
+        // 1. Prefer raw fetch on HTTP/HTTPS (GitHub Pages) for exact source fidelity
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          const candidates = [window.location.href.split('#')[0], './index.html'];
+          for (const url of candidates) {
+            try {
+              const resp = await fetch(url, { cache: 'no-store' });
+              if (!resp.ok) continue;
+              const rawText = await resp.text();
+              if (markerRegex.test(rawText)) {
+                outputHtml = rawText.replace(markerRegex, () => replacement);
+                break;
+              }
+            } catch (_) {}
+          }
+        }
+
+        // 2. Clean DOM clone fallback for offline file:// usage
+        if (!outputHtml) {
+          const clone = document.documentElement.cloneNode(true);
+          clone.querySelectorAll('style:not(#suiteCoreStyle)').forEach(el => el.remove());
+          const body = clone.querySelector('body');
+          if (body) body.className = 'h-screen overflow-hidden flex bg-slate-50 text-slate-900';
+
+          ['sidebarNav', 'executiveKpiGrid', 'studioCardsGrid', 'roadmapGrid', 'iframeStage', 'pathInputsList', 'viewLockStudiosList', 'heroLaunchWrap', 'categoryFilterGroup'].forEach(id => {
+            const el = clone.querySelector(`#${id}`);
+            if (el) el.innerHTML = '';
+          });
+          ['pathModalBackdrop', 'viewLockModalBackdrop', 'mobileBackdrop', 'missingDataBanner', 'iframeStage', 'zenFloatingBar', 'btnBackHome', 'crumbSep', 'activeStudioPill', 'studioTopControls', 'adminModeBadge'].forEach(id => {
+            const el = clone.querySelector(`#${id}`);
+            if (el) el.classList.add('hidden');
+          });
+          const hv = clone.querySelector('#homeView');
+          if (hv) hv.classList.remove('hidden');
+          const toast = clone.querySelector('#toast');
+          if (toast) { toast.classList.add('opacity-0', 'translate-y-2'); toast.classList.remove('opacity-100', 'translate-y-0'); }
+
+          const cfgScript = clone.querySelector('#publishedViewConfigScript');
+          if (cfgScript) {
+            cfgScript.textContent = `\n    window.ALLAM_PUBLISHED_VIEW = ${replacement};\n  `;
+          }
+          outputHtml = `<!DOCTYPE html>\n${clone.outerHTML}\n`;
+        }
+
+        const blob = new Blob([outputHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast(
+          payload.locked
+            ? 'Downloaded locked index.html — upload to GitHub to force this view for all visitors'
+            : 'Downloaded updated index.html — upload to GitHub to publish'
+        );
       }
 
       // =========================================================================
       // PATH MODAL & UTILITIES
       // =========================================================================
       function openPathModal() {
+        if (IS_LOCKED_VIEW) return;
         const list = document.getElementById('pathInputsList');
         list.innerHTML = STUDIOS.map(s => {
-          const val = getStudioUrl(s);
+          const val = getStudioUrl(s, false);
           return `
             <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 p-2 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center gap-2 sm:w-48 shrink-0">
@@ -1534,7 +1506,7 @@
           const id = inp.dataset.pathId, val = inp.value.trim(), studio = getStudioById(id);
           if (!val || val === studio.defaultFile) delete state.customPaths[id];
           else state.customPaths[id] = val;
-          if (state.mountedFrames[id]) state.mountedFrames[id].src = getStudioUrl(studio);
+          if (state.mountedFrames[id]) state.mountedFrames[id].src = getStudioUrl(studio, true);
         });
         saveCustomPaths();
         closePathModal();
@@ -1548,6 +1520,14 @@
       }
 
       function copyText(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+        } else {
+          fallbackCopy(text, msg);
+        }
+      }
+
+      function fallbackCopy(text, msg) {
         try {
           const ta = document.createElement('textarea');
           ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
@@ -1582,54 +1562,20 @@
         toastTimer = setTimeout(() => {
           el.classList.add('opacity-0', 'translate-y-2');
           el.classList.remove('opacity-100', 'translate-y-0');
-        }, 2500);
-      }
-
-      function hideAdminTrigger() {
-        state.adminRevealed = false;
-        try { sessionStorage.removeItem('allam_admin_revealed_v1'); } catch (_) {}
-        applyPresenterLockUI();
-      }
-
-      function revealAndOpenAdmin() {
-        state.adminRevealed = true;
-        applyPresenterLockUI();
-        openAdminModal();
-      }
-
-      function checkSecretAdminTrigger() {
-        let triggered = false;
-        try {
-          const h = decodeURIComponent(window.location.hash || '').trim().toLowerCase();
-          if (h === '#ameer' || h === '#ِameer' || h.endsWith('#ameer') || h.endsWith('#ِameer') || h === '#admin') {
-            triggered = true;
-          }
-          const qp = new URLSearchParams(window.location.search || '');
-          const adm = (qp.get('admin') || '').trim().toLowerCase();
-          if (adm === 'ameer' || adm === 'ِameer' || adm === '1' || adm === 'true') {
-            triggered = true;
-          }
-        } catch (_) {}
-
-        if (triggered) {
-          try {
-            const cleanUrl = window.location.pathname + '#home';
-            window.history.replaceState(null, '', cleanUrl);
-          } catch (_) {
-            window.location.hash = '#home';
-          }
-          revealAndOpenAdmin();
-          return true;
-        }
-        return false;
+        }, 2600);
       }
 
       function handleHashChange() {
-        if (checkSecretAdminTrigger()) return;
-        const raw = (window.location.hash || '#home').replace(/^#/, '');
-        if (raw === '' || raw === 'home') navigateTo('home', false);
-        else if (getStudioById(raw)) navigateTo(raw, false);
-        else navigateTo('home', false);
+        const raw = (window.location.hash || '').replace(/^#/, '').split('?')[0];
+        if (!raw) {
+          navigateTo(resolveDefaultLandingView(), false);
+        } else if (raw === 'home') {
+          navigateTo('home', false);
+        } else if (getStudioById(raw)) {
+          navigateTo(raw, false);
+        } else {
+          navigateTo(resolveDefaultLandingView(), false);
+        }
       }
 
       function bindEvents() {
@@ -1654,17 +1600,55 @@
         // Global Phase & Theme Sync
         document.getElementById('globalPhaseSelect').addEventListener('change', e => {
           state.globalPhase = e.target.value === 'none' ? null : Number(e.target.value);
+          persistViewDraft();
           broadcastSync();
           showToast(state.globalPhase === null ? 'Global phase unpinned' : `Synced all studios to P${state.globalPhase}`);
         });
 
         document.getElementById('globalThemeSelect').addEventListener('change', e => {
           state.globalTheme = e.target.value;
+          persistViewDraft();
           broadcastSync();
           showToast(`Synced theme: ${e.target.options[e.target.selectedIndex].text}`);
         });
 
-        // Live JSON Import
+        // Charts CSV Downloads
+        document.getElementById('btnTopExportCsv').addEventListener('click', () => downloadCsv(false));
+        document.getElementById('btnRoadmapCsvFull').addEventListener('click', () => downloadCsv(true));
+
+        document.getElementById('btnRoadmapLaunch06').addEventListener('click', () => navigateTo('06'));
+        document.getElementById('btnRoadmapLaunch07').addEventListener('click', () => navigateTo('07'));
+
+        document.getElementById('searchInput').addEventListener('input', e => {
+          state.search = e.target.value;
+          renderHomeCards();
+        });
+
+        window.addEventListener('hashchange', handleHashChange);
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            if (!document.getElementById('viewLockModalBackdrop').classList.contains('hidden')) closeViewLockModal();
+            else if (!document.getElementById('pathModalBackdrop').classList.contains('hidden')) closePathModal();
+            else if (state.zenMode) setZenMode(false);
+            else closeMobileNav();
+            return;
+          }
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea') return;
+          if (e.key === '[') setSidebarCollapsed(!state.sidebarCollapsed);
+          else if (e.altKey && e.key >= '0' && e.key <= '7') {
+            e.preventDefault();
+            if (e.key === '0') navigateTo('home');
+            else {
+              const targetId = `0${e.key}`;
+              if (!IS_LOCKED_VIEW || !isStudioHidden(targetId)) navigateTo(targetId);
+            }
+          }
+        });
+
+        if (IS_LOCKED_VIEW) return;
+
+        // Admin-only events
         document.getElementById('btnImportJson').addEventListener('click', () => document.getElementById('fileImportJson').click());
         document.getElementById('fileImportJson').addEventListener('change', e => {
           const file = e.target.files && e.target.files[0];
@@ -1689,219 +1673,6 @@
           reader.readAsText(file);
         });
 
-        // Charts CSV Downloads
-        document.getElementById('btnTopExportCsv').addEventListener('click', () => downloadCsv(false));
-        document.getElementById('btnRoadmapCsvFull').addEventListener('click', () => downloadCsv(true));
-
-        document.querySelectorAll('#homeView button[data-launch]').forEach(btn => {
-          btn.addEventListener('click', () => navigateTo(btn.dataset.launch));
-        });
-
-        document.querySelectorAll('.filter-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.filter = btn.dataset.filter;
-            document.querySelectorAll('.filter-btn').forEach(b => {
-              b.className = b.dataset.filter === state.filter
-                ? 'filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white cursor-pointer transition'
-                : 'filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition';
-            });
-            renderHomeCards();
-          });
-        });
-
-        document.getElementById('searchInput').addEventListener('input', e => {
-          state.search = e.target.value;
-          renderHomeCards();
-        });
-
-        ['pointerdown', 'keydown'].forEach(evName => {
-          window.addEventListener(evName, () => {
-            checkAutoLock();
-            touchActivity();
-          }, { passive: true });
-        });
-
-        document.getElementById('btnClosePinModal').addEventListener('click', closePinModal);
-        document.getElementById('btnCancelPinModal').addEventListener('click', closePinModal);
-        document.getElementById('adminPinBackdrop').addEventListener('click', e => {
-          if (e.target.id === 'adminPinBackdrop') closePinModal();
-        });
-        document.getElementById('btnForgotPinTrigger').addEventListener('click', () => {
-          const rem = getLockoutRemainingSec();
-          const errEl = document.getElementById('adminPinError');
-          if (rem > 0) {
-            errEl.textContent = `Too many failed attempts. Wait ${rem}s before attempting recovery.`;
-            errEl.classList.remove('hidden');
-            return;
-          }
-          const box = document.getElementById('forgotPinRecoveryBox');
-          box.classList.toggle('hidden');
-          document.getElementById('recoveryPhraseInput').value = '';
-          errEl.classList.add('hidden');
-          if (!box.classList.contains('hidden')) {
-            setTimeout(() => document.getElementById('recoveryPhraseInput').focus(), 40);
-          }
-        });
-        document.getElementById('btnConfirmRecoveryReset').addEventListener('click', async () => {
-          const errEl = document.getElementById('adminPinError');
-          const rem = getLockoutRemainingSec();
-          if (rem > 0) {
-            errEl.textContent = `Cooldown active (${rem}s remaining).`;
-            errEl.classList.remove('hidden');
-            return;
-          }
-          const phrase = (document.getElementById('recoveryPhraseInput').value || '').trim();
-          const savedRecHash = getSavedRecoveryHash();
-          if (!phrase || !savedRecHash) {
-            errEl.textContent = 'No recovery passphrase is configured or input is empty.';
-            errEl.classList.remove('hidden');
-            return;
-          }
-          const recDigest = await sha256Hex(phrase);
-          if (recDigest !== savedRecHash) {
-            const nextFails = getFailedAttempts() + 1;
-            setFailedAttempts(nextFails);
-            if (nextFails >= 3) triggerCooldown(30);
-            errEl.textContent = 'Recovery passphrase did not match.';
-            errEl.classList.remove('hidden');
-            return;
-          }
-          errEl.classList.add('hidden');
-          clearLockoutState();
-          setSavedPinHash('');
-          setSavedRecoveryHash('');
-          state.adminUnlocked = false;
-          openPinModal();
-          showToast('Recovery verified — set a new PIN and recovery passphrase');
-        });
-        document.getElementById('adminPinForm').addEventListener('submit', async e => {
-          e.preventDefault();
-          const errEl = document.getElementById('adminPinError');
-          const rem = getLockoutRemainingSec();
-          if (rem > 0) {
-            errEl.textContent = `Too many failed attempts. Try again in ${rem}s.`;
-            errEl.classList.remove('hidden');
-            return;
-          }
-          const pinVal = document.getElementById('adminPinInput').value;
-          const confirmVal = document.getElementById('adminPinConfirmInput').value;
-          const recVal = (document.getElementById('recoveryPhraseInput').value || '').trim();
-          if (pendingPinFirstTime) {
-            if (pinVal !== confirmVal) {
-              errEl.textContent = 'PINs do not match.';
-              errEl.classList.remove('hidden');
-              return;
-            }
-            if (recVal.length < 6) {
-              errEl.textContent = 'Recovery passphrase must be at least 6 characters.';
-              errEl.classList.remove('hidden');
-              return;
-            }
-            const pinDigest = await sha256Hex(pinVal);
-            const recDigest = await sha256Hex(recVal);
-            setSavedPinHash(pinDigest);
-            setSavedRecoveryHash(recDigest);
-            clearLockoutState();
-            state.adminUnlocked = true;
-            touchActivity();
-            closePinModal();
-            openAdminModal();
-            showToast('Admin PIN & recovery passphrase saved');
-          } else {
-            const h = await sha256Hex(pinVal);
-            if (h !== getSavedPinHash()) {
-              const nextFails = getFailedAttempts() + 1;
-              setFailedAttempts(nextFails);
-              if (nextFails >= 3) triggerCooldown(30);
-              syncRecoveryVisibility();
-              errEl.textContent = nextFails >= 3
-                ? 'Incorrect PIN. 30-second cooldown started; "Forgot PIN?" is now available.'
-                : `Incorrect PIN (${nextFails}/3 attempts before recovery option).`;
-              errEl.classList.remove('hidden');
-              return;
-            }
-            clearLockoutState();
-            state.adminUnlocked = true;
-            touchActivity();
-            closePinModal();
-            openAdminModal();
-            showToast('Admin session unlocked');
-          }
-        });
-
-        document.getElementById('btnManagePinInAdmin').addEventListener('click', () => {
-          const hasPin = !!getSavedPinHash();
-          if (hasPin) {
-            setSavedPinHash('');
-            setSavedRecoveryHash('');
-            clearLockoutState();
-            state.adminUnlocked = false;
-            closeAdminModal();
-            openPinModal();
-            showToast('PIN cleared — set a new PIN or leave unlocked');
-          } else {
-            closeAdminModal();
-            openPinModal();
-          }
-        });
-        document.getElementById('btnLockAdminNow').addEventListener('click', () => {
-          closeAdminModal();
-          showToast('Admin panel closed');
-        });
-
-        document.getElementById('chkPresenterLock').addEventListener('change', e => {
-          state.presenterLocked = !!e.target.checked;
-          savePresenterPref(state.presenterLocked);
-          applyPresenterLockUI();
-          showToast(state.presenterLocked ? 'Presenter Lock enabled' : 'Presenter Lock disabled');
-        });
-
-        document.getElementById('btnOpenAdminModal').addEventListener('click', openAdminModal);
-        document.getElementById('btnTopAdminPanel').addEventListener('click', openAdminModal);
-        document.getElementById('btnStudioAdminPanel').addEventListener('click', openAdminModal);
-        document.getElementById('btnCloseAdminModal').addEventListener('click', closeAdminModal);
-        document.getElementById('btnAdminHideAndClose').addEventListener('click', () => { closeAdminModal(); showToast('Admin hidden'); });
-        document.getElementById('btnAdminApplyClose').addEventListener('click', () => { closeAdminModal(); showToast('Studio & panel visibility saved'); });
-        document.getElementById('adminModalBackdrop').addEventListener('click', e => {
-          if (e.target.id === 'adminModalBackdrop') closeAdminModal();
-        });
-        document.getElementById('btnAdminReset').addEventListener('click', () => {
-          state.adminConfig = buildDefaultAdminConfig();
-          applyAdminChangesLive();
-          renderAdminModalList();
-          showToast('Reset all studios & panels to visible');
-        });
-        document.querySelectorAll('.admin-preset-btn').forEach(btn => {
-          btn.addEventListener('click', () => applyAdminPreset(btn.dataset.adminPreset));
-        });
-        document.getElementById('btnAdminExportConfig').addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify(state.adminConfig, null, 2)], { type: 'application/json;charset=utf-8;' });
-          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'allam_admin_visibility_config.json'; a.click();
-          showToast('Exported admin visibility JSON');
-        });
-        document.getElementById('btnAdminImportConfig').addEventListener('click', () => document.getElementById('fileAdminConfig').click());
-        document.getElementById('fileAdminConfig').addEventListener('change', e => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          const r = new FileReader();
-          r.onload = () => {
-            try {
-              const obj = JSON.parse(String(r.result || '{}'));
-              STUDIOS.forEach(s => {
-                if (obj[s.id]) {
-                  state.adminConfig[s.id].enabled = obj[s.id].enabled !== false;
-                  if (obj[s.id].features) state.adminConfig[s.id].features = { ...state.adminConfig[s.id].features, ...obj[s.id].features };
-                }
-              });
-              applyAdminChangesLive();
-              renderAdminModalList();
-              showToast('Imported admin visibility config');
-            } catch (_) { showToast('Invalid admin JSON file'); }
-            finally { e.target.value = ''; }
-          };
-          r.readAsText(f);
-        });
-
         document.getElementById('btnOpenPathModal').addEventListener('click', openPathModal);
         document.getElementById('btnTopPathConfig').addEventListener('click', openPathModal);
         document.getElementById('btnClosePathModal').addEventListener('click', closePathModal);
@@ -1914,47 +1685,94 @@
           state.customPaths = {}; saveCustomPaths(); openPathModal(); showToast('Reset to default filenames');
         });
 
-        window.addEventListener('hashchange', handleHashChange);
-        let brandTapCount = 0;
-        let brandTapTimer = null;
-        document.getElementById('btnBrandHome').addEventListener('click', () => {
-          brandTapCount++;
-          clearTimeout(brandTapTimer);
-          brandTapTimer = setTimeout(() => { brandTapCount = 0; }, 2200);
-          if (brandTapCount >= 5) {
-            brandTapCount = 0;
-            revealAndOpenAdmin();
+        // View Lock Modal Events
+        document.getElementById('btnTopViewLock').addEventListener('click', openViewLockModal);
+        document.getElementById('btnSidebarViewLock').addEventListener('click', openViewLockModal);
+        document.getElementById('btnCloseViewLockModal').addEventListener('click', closeViewLockModal);
+        document.getElementById('btnCloseViewLockDone').addEventListener('click', closeViewLockModal);
+        document.getElementById('viewLockModalBackdrop').addEventListener('click', e => {
+          if (e.target.id === 'viewLockModalBackdrop') closeViewLockModal();
+        });
+
+        document.getElementById('btnShowAllStudios').addEventListener('click', () => {
+          state.hiddenStudios.clear();
+          persistViewDraft();
+          renderViewLockModalContent();
+          renderHeroDynamic();
+          renderCategoryFilters();
+          renderHomeCards();
+          renderDynamicOverviewData();
+          syncShellUI();
+        });
+        document.getElementById('btnHideAllBut06').addEventListener('click', () => {
+          state.hiddenStudios = new Set(STUDIOS.filter(s => s.id !== '06').map(s => s.id));
+          if (state.defaultView !== 'home' && state.defaultView !== '06') state.defaultView = '06';
+          persistViewDraft();
+          renderViewLockModalContent();
+          renderHeroDynamic();
+          renderCategoryFilters();
+          renderHomeCards();
+          renderDynamicOverviewData();
+          syncShellUI();
+        });
+
+        document.getElementById('selectDefaultView').addEventListener('change', e => {
+          state.defaultView = e.target.value;
+          persistViewDraft();
+        });
+        document.getElementById('selectDefaultTheme').addEventListener('change', e => {
+          state.globalTheme = e.target.value;
+          document.getElementById('globalThemeSelect').value = state.globalTheme;
+          persistViewDraft();
+          broadcastSync();
+        });
+        document.getElementById('selectDefaultPhase').addEventListener('change', e => {
+          state.globalPhase = e.target.value === 'none' ? null : Number(e.target.value);
+          document.getElementById('globalPhaseSelect').value = state.globalPhase === null ? 'none' : String(state.globalPhase);
+          persistViewDraft();
+          broadcastSync();
+        });
+
+        const bindFlag = (elId, key) => {
+          document.getElementById(elId).addEventListener('change', e => {
+            state[key] = e.target.checked;
+            persistViewDraft();
+            applyGlobalVisibilityFlags();
+            renderHomeCards();
+          });
+        };
+        bindFlag('chkShowTopSync', 'showTopSyncControls');
+        bindFlag('chkShowCsv', 'showCsvExports');
+        bindFlag('chkShowKpi', 'showKpiStrip');
+        bindFlag('chkShowRoadmap', 'showRoadmap');
+        bindFlag('chkShowNewTab', 'showNewTabLink');
+
+        document.getElementById('chkPublishSuiteLock').addEventListener('change', e => {
+          state.publishLock = e.target.checked;
+          syncSuiteLockBadge();
+        });
+
+        document.getElementById('btnCopySuiteAdminUrl').addEventListener('click', () => {
+          try {
+            const u = new URL(window.location.href);
+            u.searchParams.set('admin', '1');
+            copyText(u.toString(), 'Copied ?admin=1 unlock URL');
+          } catch (_) {
+            const base = window.location.href.split('#')[0];
+            const sep = base.includes('?') ? '&' : '?';
+            copyText(`${base}${sep}admin=1`, 'Copied ?admin=1 unlock URL');
           }
         });
 
-        window.addEventListener('keydown', e => {
-          if (e.altKey && e.shiftKey && (e.code === 'KeyA' || (e.key && e.key.toLowerCase() === 'a'))) {
-            e.preventDefault();
-            revealAndOpenAdmin();
-            return;
-          }
-          if (e.key === 'Escape') {
-            if (!document.getElementById('adminModalBackdrop').classList.contains('hidden')) closeAdminModal();
-            else if (!document.getElementById('pathModalBackdrop').classList.contains('hidden')) closePathModal();
-            else if (state.zenMode) setZenMode(false);
-            else closeMobileNav();
-            return;
-          }
-          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-          if (tag === 'input' || tag === 'textarea') return;
-          if (e.key === '[') setSidebarCollapsed(!state.sidebarCollapsed);
-          else if (e.altKey && !e.shiftKey && e.key >= '0' && e.key <= '9') {
-            e.preventDefault();
-            navigateTo(e.key === '0' ? 'home' : `0${e.key}`);
-          }
-        });
+        document.getElementById('btnPublishIndexHtml').addEventListener('click', publishLockedIndexHtml);
       }
 
       window.addEventListener('DOMContentLoaded', () => {
-        try { sessionStorage.removeItem('allam_admin_revealed_v1'); } catch (_) {}
         setSidebarCollapsed(state.sidebarCollapsed);
-        applyPresenterLockUI();
+        applyGlobalVisibilityFlags();
         renderDynamicOverviewData();
+        renderHeroDynamic();
+        renderCategoryFilters();
         bindEvents();
         renderHomeCards();
         handleHashChange();

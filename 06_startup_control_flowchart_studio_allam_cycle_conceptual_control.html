@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
-  <script src="./06_flowchart_engine.js?v=5"></script>
+  <script src="./06_flowchart_engine.js?v=6"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,6 +26,19 @@
     .fc-node:hover .fc-hover-ring { opacity: 1 !important; }
     .takeaway-input { resize: none; overflow: hidden; line-height: 1.45; }
     #svgCanvasHost svg { display: block; margin: 0 auto; height: auto; transition: width 0.15s ease; }
+
+    body.locked-view .edit-only { display: none !important; }
+    body.locked-view .fc-node { cursor: default !important; }
+    body.locked-view .fc-hover-ring,
+    body.locked-view .fc-selection-box { display: none !important; }
+    body.locked-view .takeaway-input {
+      border-color: transparent !important;
+      background: transparent !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      box-shadow: none !important;
+    }
+
     body.viva-mode { background: #fff; }
     body.viva-mode .viva-hide { display: none !important; }
     body.viva-mode #vivaExitPill { display: inline-flex !important; }
@@ -50,18 +63,19 @@
           <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
           06 &middot; Startup Control Flowchart
         </span>
-        <span class="hidden md:inline-block text-[11px] text-slate-500 font-medium">Single-View Studio &middot; Toggle features with checkboxes below</span>
+        <span id="adminModeBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-[10.5px] font-bold">Admin Mode</span>
+        <span class="edit-only hidden md:inline-block text-[11px] text-slate-500 font-medium">Single-View Studio &middot; Toggle features with checkboxes below</span>
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5">
-        <span id="autoSaveBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-semibold">Auto-Saved</span>
-        <button id="btnPublishEngineJS" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Download updated 06_flowchart_engine.js with your selected features and edits baked in for all GitHub Pages users">Publish JS</button>
+        <span id="autoSaveBadge" class="edit-only hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-semibold">Auto-Saved</span>
+        <button id="btnPublishEngineJS" type="button" class="edit-only px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Download updated 06_flowchart_engine.js with theme, geometry, checked features, and text edits baked in for all visitors">Publish &amp; Lock JS</button>
         <button id="btnExportPNG" type="button" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">PNG</button>
         <button id="btnExportSVG" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">SVG</button>
         <button id="btnOpenTikz" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer">TikZ</button>
         <button id="btnPrint" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer"><span class="hidden sm:inline">Print</span></button>
         <button id="btnVivaMode" type="button" class="px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-semibold transition cursor-pointer"><span class="hidden sm:inline">Viva Mode</span></button>
-        <button id="btnOpenSettings" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer">Settings</button>
+        <button id="btnOpenSettings" type="button" class="edit-only px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer">Settings</button>
       </div>
     </div>
   </header>
@@ -71,7 +85,7 @@
   <!-- ==================== SETTINGS DRAWER ==================== -->
   <div id="drawerMount"></div>
   <div id="drawerBackdrop" class="hidden fixed inset-0 bg-slate-900/35 z-40 no-print"></div>
-  <aside id="settingsDrawer" class="fixed top-0 right-0 h-full w-full max-w-[365px] bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col no-print">
+  <aside id="settingsDrawer" class="edit-only fixed top-0 right-0 h-full w-full max-w-[365px] bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col no-print">
     <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
       <div>
         <h2 class="text-sm font-bold text-slate-900">Flowchart &amp; Export Studio</h2>
@@ -130,10 +144,26 @@
           <input id="inputExportSubtitle" type="text" placeholder="Export frame subtitle..." class="w-full px-2 py-1.5 rounded border border-slate-300 text-[11px]" />
         </div>
       </div>
+
+      <!-- Publish & Lock View for All Visitors -->
+      <div class="space-y-2 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Global Publish &amp; View Lock</label>
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 cursor-pointer select-none">
+          <input id="togglePublishLock" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-emerald-600 accent-emerald-600 cursor-pointer" />
+          <div>
+            <div class="font-semibold text-emerald-950 flex items-center gap-1.5">
+              <span>Lock view for all visitors</span>
+              <span id="publishLockBadge" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-600 text-white">LOCKED</span>
+            </div>
+            <div class="text-[10.5px] text-emerald-900/80 mt-0.5">Bakes theme, geometry, checkboxes &amp; edits into <span class="font-mono">06_flowchart_engine.js</span>. Visitors see this exact view; append <span class="font-mono font-semibold">?admin=1</span> to unlock editing.</div>
+          </div>
+        </label>
+        <button id="btnCopyAdminUrl" type="button" class="w-full py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer transition">Copy ?admin=1 Unlock Link</button>
+      </div>
     </div>
 
     <div class="p-3 border-t border-slate-200 bg-slate-50 space-y-2">
-      <button id="btnDrawerPublishJS" type="button" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Download Published 06_flowchart_engine.js</button>
+      <button id="btnDrawerPublishJS" type="button" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Download Published &amp; Locked 06_flowchart_engine.js</button>
       <div class="flex items-center gap-2">
         <button id="btnDrawerPNG" type="button" class="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Export PNG</button>
         <button id="btnDrawerSVG" type="button" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Export SVG</button>
@@ -150,7 +180,7 @@
         <!-- Stage Toolbar -->
         <div class="px-3.5 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 viva-hide no-print">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-bold text-slate-800">Interactive Supervisory Control Flowchart</span>
+            <span id="stageTitleLabel" class="text-xs font-bold text-slate-800">Interactive Supervisory Control Flowchart</span>
             <span id="stageDimsBadge" class="text-[10.5px] font-mono text-slate-500">Click to select · Double-click any box to edit inline</span>
           </div>
 
@@ -166,7 +196,7 @@
         </div>
 
         <!-- Inline Single-View Feature Checkboxes Bar -->
-        <div id="featureCheckboxesBar" class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200/80 space-y-1.5 viva-hide no-print">
+        <div id="featureCheckboxesBar" class="edit-only px-3.5 py-2 bg-slate-50/80 border-b border-slate-200/80 space-y-1.5 viva-hide no-print">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Layers:</span>
@@ -187,7 +217,7 @@
         <!-- SVG Render Canvas -->
         <div id="svgViewportWrap" class="relative p-3 sm:p-4 overflow-auto bg-white">
           <div id="svgCanvasHost" class="w-full"></div>
-          <div id="inlineSvgEditor" class="hidden absolute z-40 bg-white/95 backdrop-blur-xs border-2 border-blue-600 rounded-xl shadow-2xl p-2.5 space-y-2 text-xs" style="min-width: 240px; max-width: 420px;">
+          <div id="inlineSvgEditor" class="edit-only hidden absolute z-40 bg-white/95 backdrop-blur-xs border-2 border-blue-600 rounded-xl shadow-2xl p-2.5 space-y-2 text-xs" style="min-width: 240px; max-width: 420px;">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1">
               <span id="inlineEditorLabel" class="font-bold text-[10.5px] text-blue-700 uppercase tracking-wider truncate">Edit Box</span>
               <button id="btnInlineClose" type="button" class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold cursor-pointer">Done</button>
@@ -196,9 +226,9 @@
           </div>
         </div>
 
-        <!-- Editable Takeaway -->
-        <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
-          <div class="flex items-center justify-between gap-2 mb-1 no-print">
+        <!-- Editable Takeaway / Academic Caption -->
+        <div id="takeawaySection" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
+          <div class="edit-only flex items-center justify-between gap-2 mb-1 no-print">
             <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Editable Takeaway / TikZ Caption <span class="font-normal normal-case text-slate-400">(included in PNG/SVG when Journal-Clean is OFF)</span></span>
             <button id="btnResetTakeaway" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset</button>
           </div>
@@ -207,7 +237,7 @@
       </section>
 
       <!-- RIGHT: LIVE NODE TEXT EDITOR -->
-      <aside class="xl:col-span-3 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden viva-hide no-print sticky top-16">
+      <aside id="nodeEditorSidebar" class="edit-only xl:col-span-3 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden viva-hide no-print sticky top-16">
         <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
           <div>
             <h2 class="text-xs font-bold text-slate-900">Live Node Text Editor</h2>
@@ -239,7 +269,7 @@
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
         <div>
           <h3 class="text-sm font-bold text-slate-900">LaTeX / TikZ Flowchart Export</h3>
-          <p class="text-[11px] text-slate-500">Reflects your live text edits, checked features &amp; active print theme</p>
+          <p class="text-[11px] text-slate-500">Reflects the active diagram layout, labels &amp; print theme</p>
         </div>
         <button id="btnCloseTikz" type="button" class="px-2 py-1 rounded-lg text-slate-500 hover:bg-slate-200 cursor-pointer font-bold">&times;</button>
       </div>
@@ -348,65 +378,108 @@
       const STORAGE_S06_KEY = 'allam_s06_single_v2';
       const LEGACY_S06_KEY = 'allam_s06_autosave_v1';
 
+      function detectAdminMode() {
+        const checkSearch = searchStr => {
+          try {
+            const p = new URLSearchParams(searchStr || '');
+            const v = (p.get('admin') || '').toLowerCase();
+            return v === '1' || v === 'true';
+          } catch (_) { return false; }
+        };
+        if (checkSearch(window.location.search)) return true;
+        if (typeof window.location.hash === 'string' && /(?:^|[#&?])admin=(?:1|true)(?:&|$)/i.test(window.location.hash)) return true;
+        try {
+          if (window.parent && window.parent !== window && checkSearch(window.parent.location.search)) return true;
+        } catch (_) {}
+        return false;
+      }
+
+      const PUB = (typeof FC.getPublishedConfig === 'function')
+        ? FC.getPublishedConfig()
+        : (FC.DEFAULT_PUBLISHED_OVERRIDES || {});
+      const IS_ADMIN = detectAdminMode();
+      const IS_LOCKED_VIEW = Boolean(PUB.locked) && !IS_ADMIN;
+
       const _initialSuite = UI.getSuiteData();
       let PHASES = (_initialSuite && Array.isArray(_initialSuite.phases)) ? _initialSuite.phases : [];
       let BASE_VIEW = null;
 
       function loadSavedS06() {
+        if (IS_LOCKED_VIEW) return null;
         try {
           const raw = localStorage.getItem(STORAGE_S06_KEY);
-          if (raw) return JSON.parse(raw);
-          const legacyRaw = localStorage.getItem(LEGACY_S06_KEY);
-          if (legacyRaw) {
-            const leg = JSON.parse(legacyRaw);
-            if (leg && typeof leg === 'object') {
-              const pKey = leg.preset || 'balanced';
-              const legData = (leg.savedByPreset && leg.savedByPreset[pKey]) || {};
-              return {
-                theme: leg.theme,
-                fontScale: leg.fontScale,
-                cornerRadius: leg.cornerRadius,
-                verticalGap: leg.verticalGap,
-                vis: {
-                  ...(leg.vis || {}),
-                  keyNumbers: pKey !== 'concept',
-                  fullTelemetry: pKey === 'thesis'
-                },
-                customNodes: legData.nodes || {},
-                customMeta: {}
-              };
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              // If a newer published engine version was deployed, ignore stale older local edits
+              if (PUB.configVersion && parsed.configVersion !== PUB.configVersion) {
+                return null;
+              }
+              return parsed;
+            }
+          }
+          if (!PUB.configVersion) {
+            const legacyRaw = localStorage.getItem(LEGACY_S06_KEY);
+            if (legacyRaw) {
+              const leg = JSON.parse(legacyRaw);
+              if (leg && typeof leg === 'object') {
+                const pKey = leg.preset || 'balanced';
+                const legData = (leg.savedByPreset && leg.savedByPreset[pKey]) || {};
+                return {
+                  theme: leg.theme,
+                  fontScale: leg.fontScale,
+                  cornerRadius: leg.cornerRadius,
+                  verticalGap: leg.verticalGap,
+                  vis: {
+                    ...(leg.vis || {}),
+                    keyNumbers: pKey !== 'concept',
+                    fullTelemetry: pKey === 'thesis'
+                  },
+                  customNodes: legData.nodes || {},
+                  customMeta: {}
+                };
+              }
             }
           }
           return null;
         } catch (_) { return null; }
       }
 
-      const defaultVis = typeof FC.getDefaultVisibility === 'function'
+      const baseFeatureVis = Object.fromEntries(FEATURES.map(i => [i.key, i.def]));
+      const publishedVis = typeof FC.getDefaultVisibility === 'function'
         ? FC.getDefaultVisibility()
-        : Object.fromEntries(FEATURES.map(i => [i.key, i.def]));
+        : deepClone(baseFeatureVis);
+
+      const initialCustomMeta = {};
+      if (PUB.takeaway) initialCustomMeta.takeaway = PUB.takeaway;
+      if (PUB.exportTitle) initialCustomMeta.exportTitle = PUB.exportTitle;
+      if (PUB.exportSubtitle) initialCustomMeta.exportSubtitle = PUB.exportSubtitle;
 
       const state = {
-        theme: 'web',
-        fontScale: 100,
-        cornerRadius: 8,
-        verticalGap: 22,
+        theme: (PUB.theme && FC.THEMES[PUB.theme]) ? PUB.theme : 'web',
+        fontScale: (typeof PUB.fontScale === 'number') ? PUB.fontScale : 100,
+        cornerRadius: (typeof PUB.cornerRadius === 'number') ? PUB.cornerRadius : 8,
+        verticalGap: (typeof PUB.verticalGap === 'number') ? PUB.verticalGap : 22,
         zoomPct: 0,
-        selectedNodeId: 'phase_p0',
+        selectedNodeId: IS_LOCKED_VIEW ? null : 'phase_p0',
         journalClean: true,
         exportPreset: 'exact-3x',
+        publishLock: true,
         vivaMode: false,
-        vis: deepClone(defaultVis),
+        vis: deepClone(publishedVis),
         exportTitle: '',
         exportSubtitle: '',
         takeaway: '',
         nodes: {},
-        customNodes: {},
-        customMeta: {}
+        customNodes: PUB.nodes ? deepClone(PUB.nodes) : {},
+        customMeta: initialCustomMeta
       };
 
       function persistS06AutoSave() {
+        if (IS_LOCKED_VIEW) return;
         try {
           localStorage.setItem(STORAGE_S06_KEY, JSON.stringify({
+            configVersion: PUB.configVersion || null,
             theme: state.theme,
             fontScale: state.fontScale,
             cornerRadius: state.cornerRadius,
@@ -424,13 +497,35 @@
         } catch (_) {}
       }
 
+      function syncPublishLockLabels() {
+        const locked = Boolean(state.publishLock);
+        const topBtn = document.getElementById('btnPublishEngineJS');
+        const drwBtn = document.getElementById('btnDrawerPublishJS');
+        const badge = document.getElementById('publishLockBadge');
+        if (topBtn) topBtn.textContent = locked ? 'Publish & Lock JS' : 'Publish JS (Open)';
+        if (drwBtn) drwBtn.textContent = locked ? 'Download Published & Locked 06_flowchart_engine.js' : 'Download Published (Open) 06_flowchart_engine.js';
+        if (badge) {
+          badge.textContent = locked ? 'LOCKED' : 'OPEN';
+          badge.className = locked
+            ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-600 text-white'
+            : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
+        }
+      }
+
       function publishUpdatedEngineJS() {
+        if (IS_LOCKED_VIEW) return;
         persistS06AutoSave();
         if (typeof FC.generatePublishedEngineJS !== 'function') {
           UI.showToast('Engine generator unavailable');
           return;
         }
         const payload = {
+          configVersion: new Date().toISOString(),
+          locked: Boolean(state.publishLock),
+          theme: state.theme,
+          fontScale: state.fontScale,
+          cornerRadius: state.cornerRadius,
+          verticalGap: state.verticalGap,
           vis: deepClone(state.vis),
           nodes: deepClone(state.customNodes)
         };
@@ -439,7 +534,11 @@
         if (state.customMeta.exportSubtitle) payload.exportSubtitle = state.exportSubtitle;
         const jsContent = FC.generatePublishedEngineJS(payload);
         UI.downloadFile(jsContent, '06_flowchart_engine.js', 'application/javascript;charset=utf-8');
-        UI.showToast('Downloaded 06_flowchart_engine.js — upload to GitHub to publish for all users');
+        UI.showToast(
+          payload.locked
+            ? 'Downloaded locked 06_flowchart_engine.js — upload to GitHub (unlock later with ?admin=1)'
+            : 'Downloaded editable 06_flowchart_engine.js — upload to GitHub to publish'
+        );
       }
 
       function mergeCustomNodes(baseNodes) {
@@ -457,25 +556,38 @@
           state.customNodes = {};
           state.customMeta = {};
         }
-        BASE_VIEW = FC.buildSingleView(PHASES, state.vis);
+        BASE_VIEW = FC.buildSingleView(PHASES, state.vis, { skipPublishedOverrides: true });
         state.nodes = mergeCustomNodes(BASE_VIEW.nodes);
         state.exportTitle = state.customMeta.exportTitle ? state.customMeta.exportTitle : BASE_VIEW.exportTitle;
         state.exportSubtitle = state.customMeta.exportSubtitle ? state.customMeta.exportSubtitle : BASE_VIEW.exportSubtitle;
         state.takeaway = state.customMeta.takeaway ? state.customMeta.takeaway : BASE_VIEW.takeaway;
 
-        document.getElementById('inputExportTitle').value = state.exportTitle;
-        document.getElementById('inputExportSubtitle').value = state.exportSubtitle;
+        const inpTitle = document.getElementById('inputExportTitle');
+        const inpSub = document.getElementById('inputExportSubtitle');
+        if (inpTitle) inpTitle.value = state.exportTitle;
+        if (inpSub) inpSub.value = state.exportSubtitle;
+
         const ta = document.getElementById('takeawayInput');
-        ta.value = state.takeaway;
-        UI.autoResize(ta);
-        renderFeatureCheckboxes();
-        renderEditorFields();
+        const taSec = document.getElementById('takeawaySection');
+        if (ta) {
+          ta.value = state.takeaway;
+          UI.autoResize(ta);
+        }
+        if (IS_LOCKED_VIEW && taSec) {
+          taSec.classList.toggle('hidden', !(state.takeaway || '').trim());
+        }
+
+        if (!IS_LOCKED_VIEW) {
+          renderFeatureCheckboxes();
+          renderEditorFields();
+        }
         renderFlowchart();
       }
 
       function renderFeatureCheckboxes() {
         const layoutHost = document.getElementById('layoutCheckboxes');
         const detailHost = document.getElementById('detailCheckboxes');
+        if (!layoutHost || !detailHost) return;
         const mkChip = item => {
           const checked = Boolean(state.vis[item.key]);
           const cls = checked
@@ -516,7 +628,7 @@
         const host = document.getElementById('svgCanvasHost');
         let res;
         try {
-          res = FC.buildSVGString(state, { exportMode: false, includeFrame: false });
+          res = FC.buildSVGString(state, { exportMode: IS_LOCKED_VIEW, includeFrame: false });
         } catch (err) {
           console.error('Flowchart render error:', err);
           if (host) {
@@ -529,21 +641,29 @@
         if (svgEl) {
           if (state.zoomPct === 0) { svgEl.style.width = '100%'; svgEl.style.maxWidth = `${res.width}px`; }
           else { svgEl.style.maxWidth = 'none'; svgEl.style.width = `${Math.round(res.width * (state.zoomPct / 100))}px`; }
-          svgEl.querySelectorAll('.fc-node').forEach(node => {
-            node.addEventListener('click', e => {
-              e.stopPropagation();
-              selectNode(node.dataset.nodeId, false);
+          if (!IS_LOCKED_VIEW) {
+            svgEl.querySelectorAll('.fc-node').forEach(node => {
+              node.addEventListener('click', e => {
+                e.stopPropagation();
+                selectNode(node.dataset.nodeId, false);
+              });
+              node.addEventListener('dblclick', e => {
+                e.stopPropagation();
+                openInlineEditor(node.dataset.nodeId, node);
+              });
             });
-            node.addEventListener('dblclick', e => {
-              e.stopPropagation();
-              openInlineEditor(node.dataset.nodeId, node);
-            });
-          });
+          }
         }
-        document.getElementById('stageDimsBadge').textContent = `${res.width} × ${res.height} px · Click to select · Double-click any box to edit inline`;
+        const badge = document.getElementById('stageDimsBadge');
+        if (badge) {
+          badge.textContent = IS_LOCKED_VIEW
+            ? 'P0–P10 Supervisory Sequence'
+            : `${res.width} × ${res.height} px · Click to select · Double-click any box to edit inline`;
+        }
       }
 
       function selectNode(id, focusField = false) {
+        if (IS_LOCKED_VIEW) return;
         state.selectedNodeId = id;
         const sel = document.getElementById('selectEditNode');
         if (sel && id) sel.value = id;
@@ -563,6 +683,7 @@
       }
 
       function openInlineEditor(id, nodeEl) {
+        if (IS_LOCKED_VIEW) return;
         const meta = FC.NODE_CATALOG.find(n => n.id === id);
         const obj = state.nodes[id];
         if (!meta || !obj) return;
@@ -644,16 +765,19 @@
       }
 
       function populateNodeSelector() {
+        const sel = document.getElementById('selectEditNode');
+        if (!sel) return;
         const groups = {};
         FC.NODE_CATALOG.forEach(item => { (groups[item.group] = groups[item.group] || []).push(item); });
-        document.getElementById('selectEditNode').innerHTML = Object.entries(groups).map(([g, items]) =>
+        sel.innerHTML = Object.entries(groups).map(([g, items]) =>
           `<optgroup label="${UI.escapeHtml(g)}">${items.map(i => `<option value="${i.id}">${UI.escapeHtml(i.label)}</option>`).join('')}</optgroup>`
         ).join('');
-        document.getElementById('selectEditNode').value = state.selectedNodeId || 'phase_p0';
+        sel.value = state.selectedNodeId || 'phase_p0';
       }
 
       function renderEditorFields() {
         const host = document.getElementById('nodeEditorFields');
+        if (!host || IS_LOCKED_VIEW) return;
         const id = state.selectedNodeId;
         const meta = FC.NODE_CATALOG.find(n => n.id === id);
         if (!meta || !state.nodes[id]) {
@@ -810,7 +934,77 @@
         document.getElementById('tikzModalBackdrop').classList.remove('hidden');
       }
 
+      function applyLockedViewLayout() {
+        if (IS_ADMIN) {
+          const adminBadge = document.getElementById('adminModeBadge');
+          if (adminBadge) {
+            adminBadge.classList.remove('hidden');
+            adminBadge.title = PUB.locked
+              ? 'Editing unlocked via ?admin=1 — visitors without ?admin=1 see the locked published view'
+              : 'Admin Mode active';
+          }
+        }
+        if (!IS_LOCKED_VIEW) return;
+        document.body.classList.add('locked-view');
+        const primaryCard = document.getElementById('primaryCard');
+        if (primaryCard) {
+          primaryCard.classList.remove('xl:col-span-9');
+          primaryCard.classList.add('xl:col-span-12');
+        }
+        const stageTitle = document.getElementById('stageTitleLabel');
+        if (stageTitle) stageTitle.textContent = 'Supervisory Control Flowchart';
+        const ta = document.getElementById('takeawayInput');
+        if (ta) {
+          ta.readOnly = true;
+          ta.setAttribute('tabindex', '-1');
+        }
+      }
+
       function bindEvents() {
+        const updZoom = () => { document.getElementById('lblZoom').textContent = state.zoomPct === 0 ? 'Fit' : `${state.zoomPct}%`; renderFlowchart(); };
+        document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoomPct = state.zoomPct === 0 ? 115 : Math.min(200, state.zoomPct + 15); updZoom(); });
+        document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoomPct = state.zoomPct === 0 ? 85 : Math.max(55, state.zoomPct - 15); updZoom(); });
+        document.getElementById('btnZoomFit').addEventListener('click', () => { state.zoomPct = 0; updZoom(); });
+
+        document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+        document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
+        document.getElementById('btnOpenTikz').addEventListener('click', openTikzModal);
+        document.getElementById('btnCloseTikz').addEventListener('click', () => document.getElementById('tikzModalBackdrop').classList.add('hidden'));
+        document.getElementById('tikzModalBackdrop').addEventListener('click', e => { if (e.target.id === 'tikzModalBackdrop') e.currentTarget.classList.add('hidden'); });
+        document.getElementById('btnCopyTikz').addEventListener('click', () => UI.copyToClipboard(FC.generateTikZCode(state), 'Copied LaTeX TikZ code'));
+        document.getElementById('btnDownloadTikz').addEventListener('click', () => UI.downloadFile(FC.generateTikZCode(state), 'Allam_Startup_Flowchart.tex', 'application/x-tex;charset=utf-8;'));
+
+        const openDrawerSafe = () => {
+          if (IS_LOCKED_VIEW) return;
+          if (UI && typeof UI.openDrawer === 'function') UI.openDrawer();
+          const drw = document.getElementById('settingsDrawer');
+          const bkd = document.getElementById('drawerBackdrop');
+          if (drw) drw.classList.remove('translate-x-full');
+          if (bkd) bkd.classList.remove('hidden');
+        };
+        const closeDrawerSafe = () => {
+          if (UI && typeof UI.closeDrawer === 'function') UI.closeDrawer();
+          const drw = document.getElementById('settingsDrawer');
+          const bkd = document.getElementById('drawerBackdrop');
+          if (drw) drw.classList.add('translate-x-full');
+          if (bkd) bkd.classList.add('hidden');
+        };
+
+        document.getElementById('btnPrint').addEventListener('click', () => { state.selectedNodeId = null; renderFlowchart(); window.print(); });
+        document.getElementById('btnVivaMode').addEventListener('click', () => { state.vivaMode = true; document.body.classList.add('viva-mode'); closeDrawerSafe(); });
+        document.getElementById('vivaExitPill').addEventListener('click', () => { state.vivaMode = false; document.body.classList.remove('viva-mode'); });
+
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            closeInlineEditor();
+            document.getElementById('tikzModalBackdrop').classList.add('hidden');
+            if (state.vivaMode) { state.vivaMode = false; document.body.classList.remove('viva-mode'); }
+            else closeDrawerSafe();
+          }
+        });
+
+        if (IS_LOCKED_VIEW) return;
+
         document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => { setTheme(b.dataset.theme); persistS06AutoSave(); }));
         document.getElementById('selectEditNode').addEventListener('change', e => selectNode(e.target.value));
         document.getElementById('btnClearSelection').addEventListener('click', () => { state.selectedNodeId = null; renderEditorFields(); renderFlowchart(); });
@@ -835,7 +1029,7 @@
           UI.showToast('All features enabled');
         });
         document.getElementById('btnResetFeatures').addEventListener('click', () => {
-          state.vis = deepClone(defaultVis);
+          state.vis = deepClone(baseFeatureVis);
           persistS06AutoSave();
           syncViewFromFeatures(false);
           UI.showToast('Default features restored');
@@ -844,11 +1038,6 @@
         document.getElementById('rangeFontScale').addEventListener('input', e => { state.fontScale = Number(e.target.value); document.getElementById('lblFontScale').textContent = `${state.fontScale}%`; persistS06AutoSave(); renderFlowchart(); });
         document.getElementById('rangeCornerRadius').addEventListener('input', e => { state.cornerRadius = Number(e.target.value); document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`; persistS06AutoSave(); renderFlowchart(); });
         document.getElementById('rangeVerticalGap').addEventListener('input', e => { state.verticalGap = Number(e.target.value); document.getElementById('lblVerticalGap').textContent = `${state.verticalGap} px`; persistS06AutoSave(); renderFlowchart(); });
-
-        const updZoom = () => { document.getElementById('lblZoom').textContent = state.zoomPct === 0 ? 'Fit' : `${state.zoomPct}%`; renderFlowchart(); };
-        document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoomPct = state.zoomPct === 0 ? 115 : Math.min(200, state.zoomPct + 15); updZoom(); });
-        document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoomPct = state.zoomPct === 0 ? 85 : Math.max(55, state.zoomPct - 15); updZoom(); });
-        document.getElementById('btnZoomFit').addEventListener('click', () => { state.zoomPct = 0; updZoom(); });
 
         document.getElementById('btnInlineClose').addEventListener('click', closeInlineEditor);
         document.getElementById('inlineSvgEditor').addEventListener('click', e => e.stopPropagation());
@@ -874,75 +1063,76 @@
           UI.showToast('Takeaway restored');
         });
 
+        const lockToggle = document.getElementById('togglePublishLock');
+        if (lockToggle) {
+          lockToggle.checked = state.publishLock;
+          lockToggle.addEventListener('change', () => {
+            state.publishLock = lockToggle.checked;
+            syncPublishLockLabels();
+          });
+        }
+        const copyAdminBtn = document.getElementById('btnCopyAdminUrl');
+        if (copyAdminBtn) {
+          copyAdminBtn.addEventListener('click', () => {
+            let targetHref = window.location.href;
+            try {
+              if (window.parent && window.parent !== window && window.parent.location && window.parent.location.href) {
+                targetHref = window.parent.location.href;
+              }
+            } catch (_) {}
+            try {
+              const u = new URL(targetHref);
+              u.searchParams.set('admin', '1');
+              UI.copyToClipboard(u.toString(), 'Copied ?admin=1 unlock URL');
+            } catch (_) {
+              const sep = targetHref.includes('?') ? '&' : '?';
+              UI.copyToClipboard(`${targetHref}${sep}admin=1`, 'Copied ?admin=1 unlock URL');
+            }
+          });
+        }
+
         document.getElementById('btnPublishEngineJS').addEventListener('click', publishUpdatedEngineJS);
         document.getElementById('btnDrawerPublishJS').addEventListener('click', () => { closeDrawerSafe(); publishUpdatedEngineJS(); });
-        document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
-        document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
         document.getElementById('btnDrawerPNG').addEventListener('click', () => { closeDrawerSafe(); exportPNG(); });
         document.getElementById('btnDrawerSVG').addEventListener('click', () => { closeDrawerSafe(); exportSVG(); });
-        document.getElementById('btnOpenTikz').addEventListener('click', openTikzModal);
-        document.getElementById('btnCloseTikz').addEventListener('click', () => document.getElementById('tikzModalBackdrop').classList.add('hidden'));
-        document.getElementById('tikzModalBackdrop').addEventListener('click', e => { if (e.target.id === 'tikzModalBackdrop') e.currentTarget.classList.add('hidden'); });
-        document.getElementById('btnCopyTikz').addEventListener('click', () => UI.copyToClipboard(FC.generateTikZCode(state), 'Copied LaTeX TikZ code'));
-        document.getElementById('btnDownloadTikz').addEventListener('click', () => UI.downloadFile(FC.generateTikZCode(state), 'Allam_Startup_Flowchart.tex', 'application/x-tex;charset=utf-8;'));
-
-        document.getElementById('btnPrint').addEventListener('click', () => { state.selectedNodeId = null; renderFlowchart(); window.print(); });
-        document.getElementById('btnVivaMode').addEventListener('click', () => { state.vivaMode = true; document.body.classList.add('viva-mode'); closeDrawerSafe(); });
-        document.getElementById('vivaExitPill').addEventListener('click', () => { state.vivaMode = false; document.body.classList.remove('viva-mode'); });
-        const openDrawerSafe = () => {
-          if (UI && typeof UI.openDrawer === 'function') UI.openDrawer();
-          const drw = document.getElementById('settingsDrawer');
-          const bkd = document.getElementById('drawerBackdrop');
-          if (drw) drw.classList.remove('translate-x-full');
-          if (bkd) bkd.classList.remove('hidden');
-        };
-        const closeDrawerSafe = () => {
-          if (UI && typeof UI.closeDrawer === 'function') UI.closeDrawer();
-          const drw = document.getElementById('settingsDrawer');
-          const bkd = document.getElementById('drawerBackdrop');
-          if (drw) drw.classList.add('translate-x-full');
-          if (bkd) bkd.classList.add('hidden');
-        };
         document.getElementById('btnOpenSettings').addEventListener('click', openDrawerSafe);
         document.getElementById('btnCloseSettings').addEventListener('click', closeDrawerSafe);
         document.getElementById('drawerBackdrop').addEventListener('click', closeDrawerSafe);
-        window.addEventListener('keydown', e => {
-          if (e.key === 'Escape') {
-            closeInlineEditor();
-            document.getElementById('tikzModalBackdrop').classList.add('hidden');
-            if (state.vivaMode) { state.vivaMode = false; document.body.classList.remove('viva-mode'); }
-            else closeDrawerSafe();
-          }
-        });
+      }
+
+      function syncGeometrySliders() {
+        const rF = document.getElementById('rangeFontScale'), lF = document.getElementById('lblFontScale');
+        const rC = document.getElementById('rangeCornerRadius'), lC = document.getElementById('lblCornerRadius');
+        const rG = document.getElementById('rangeVerticalGap'), lG = document.getElementById('lblVerticalGap');
+        if (rF) rF.value = state.fontScale;
+        if (lF) lF.textContent = `${state.fontScale}%`;
+        if (rC) rC.value = state.cornerRadius;
+        if (lC) lC.textContent = `${state.cornerRadius} px`;
+        if (rG) rG.value = state.verticalGap;
+        if (lG) lG.textContent = `${state.verticalGap} px`;
       }
 
       function bootStudio06() {
+        applyLockedViewLayout();
+
         const freshSuite = UI.getSuiteData();
         if (freshSuite && Array.isArray(freshSuite.phases) && freshSuite.phases.length >= 11) {
           PHASES = freshSuite.phases;
         }
+
         const saved = loadSavedS06();
         if (saved && typeof saved === 'object') {
           if (saved.theme && FC.THEMES[saved.theme]) state.theme = saved.theme;
-          if (typeof saved.fontScale === 'number') {
-            state.fontScale = saved.fontScale;
-            document.getElementById('rangeFontScale').value = saved.fontScale;
-            document.getElementById('lblFontScale').textContent = `${saved.fontScale}%`;
-          }
-          if (typeof saved.cornerRadius === 'number') {
-            state.cornerRadius = saved.cornerRadius;
-            document.getElementById('rangeCornerRadius').value = saved.cornerRadius;
-            document.getElementById('lblCornerRadius').textContent = `${saved.cornerRadius} px`;
-          }
-          if (typeof saved.verticalGap === 'number') {
-            state.verticalGap = saved.verticalGap;
-            document.getElementById('rangeVerticalGap').value = saved.verticalGap;
-            document.getElementById('lblVerticalGap').textContent = `${saved.verticalGap} px`;
-          }
+          if (typeof saved.fontScale === 'number') state.fontScale = saved.fontScale;
+          if (typeof saved.cornerRadius === 'number') state.cornerRadius = saved.cornerRadius;
+          if (typeof saved.verticalGap === 'number') state.verticalGap = saved.verticalGap;
           if (saved.vis && typeof saved.vis === 'object') state.vis = { ...state.vis, ...saved.vis };
           if (saved.customNodes && typeof saved.customNodes === 'object') state.customNodes = saved.customNodes;
           if (saved.customMeta && typeof saved.customMeta === 'object') state.customMeta = saved.customMeta;
         }
+
+        syncGeometrySliders();
+        syncPublishLockLabels();
         populateNodeSelector();
         setTheme(state.theme, true);
         syncViewFromFeatures(false);
@@ -954,7 +1144,10 @@
             PHASES = sd.phases;
             syncViewFromFeatures(false);
           },
-          onThemeSync: t => setTheme(t)
+          onThemeSync: t => {
+            if (IS_LOCKED_VIEW) return;
+            setTheme(t);
+          }
         });
       }
 

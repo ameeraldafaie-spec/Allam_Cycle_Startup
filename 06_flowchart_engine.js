@@ -1,5 +1,5 @@
 /**
- * Allam Cycle Suite — Studio 06 Flowchart SVG Layout, Single-View Feature Engine & TikZ Generator
+ * Allam Cycle Suite — Studio 06 Flowchart SVG Layout, Rev3 Presets & TikZ Engine
  * Used by 06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html
  */
 (function initAllamFlowchart(global) {
@@ -137,68 +137,36 @@
     return Number.isFinite(n) ? n : fallback;
   }
 
-  const DEFAULT_PUBLISHED_OVERRIDES = /*__OVERRIDES_START__*/{
-  "vis": {
-    "basisCol": true,
-    "extCol": true,
-    "colHeaders": true,
-    "noLoops": true,
-    "optFrame": true,
-    "constraints": true,
-    "phaseBullets": true,
-    "cardSubtitles": true,
-    "keyNumbers": true,
-    "fullTelemetry": true
-  },
-  "nodes": {
-    "phase_p0": {
-      "title": "P0: Zero-Fuel Motoring & Pre-Heating",
-      "bullets": [
-        "Fuel = 0 · sCO₂ Pump = IDLE · η_is = 0",
-        "Motored Comp (0.9 MW) circulates 224 kg/s @ 223.4 °C"
-      ],
-      "boxScale": 95,
-      "textScale": 105
-    },
-    "optFrame": {
-      "label": "OPTIMIZATION ENVELOPE (P2–P8) · Obj: max(W_gross)",
-      "boxScale": 100,
-      "textScale": 100
-    },
-    "gate_2": {
-      "question": "Synchronized at FSNL (W_gross = 0)?",
-      "yesLabel": "Yes",
-      "noLabel": "No: Change Fuel flow"
-    },
-    "basis_p1": {
-      "tag": "P1 · Optimization",
-      "obj": "Obj: min(T_in)",
-      "sub": "Fixed Turbine Inlet Pressure"
-    },
-    "basis_p28": {
-      "tag": "P2–P8 · Optimization",
-      "obj": "Obj: max(W_gross)",
-      "sub": ""
-    },
-    "basis_p9": {
-      "tag": "P9 · Steady-State",
-      "obj": "TIT-Limited",
-      "sub": "ASU thermally decoupled",
-      "boxScale": 100
-    },
-    "basis_p10": {
-      "tag": "P10 · Steady-State",
-      "obj": "Reference Case",
-      "sub": "IEAGHG HBD"
-    }
+  const DEFAULT_PUBLISHED_OVERRIDES = /*__OVERRIDES_START__*/{}/*__OVERRIDES_END__*/;
+
+  function getPublishedConfig() {
+    const ovRoot = (DEFAULT_PUBLISHED_OVERRIDES && typeof DEFAULT_PUBLISHED_OVERRIDES === 'object')
+      ? DEFAULT_PUBLISHED_OVERRIDES
+      : {};
+    const legacy = (!ovRoot.nodes && !ovRoot.vis && !ovRoot.locked && !ovRoot.theme)
+      ? (ovRoot.single || ovRoot.balanced || null)
+      : null;
+    const src = legacy || ovRoot;
+    return {
+      configVersion: typeof ovRoot.configVersion === 'string' ? ovRoot.configVersion : null,
+      locked: Boolean(ovRoot.locked),
+      theme: (typeof ovRoot.theme === 'string' && THEMES[ovRoot.theme]) ? ovRoot.theme : null,
+      fontScale: Number.isFinite(Number(ovRoot.fontScale)) ? Number(ovRoot.fontScale) : null,
+      cornerRadius: Number.isFinite(Number(ovRoot.cornerRadius)) ? Number(ovRoot.cornerRadius) : null,
+      verticalGap: Number.isFinite(Number(ovRoot.verticalGap)) ? Number(ovRoot.verticalGap) : null,
+      vis: (ovRoot.vis && typeof ovRoot.vis === 'object') ? ovRoot.vis : null,
+      nodes: (src && src.nodes && typeof src.nodes === 'object') ? src.nodes : null,
+      takeaway: (src && typeof src.takeaway === 'string' && src.takeaway.trim()) ? src.takeaway : null,
+      exportTitle: (src && typeof src.exportTitle === 'string' && src.exportTitle.trim()) ? src.exportTitle : null,
+      exportSubtitle: (src && typeof src.exportSubtitle === 'string' && src.exportSubtitle.trim()) ? src.exportSubtitle : null
+    };
   }
-}/*__OVERRIDES_END__*/;
 
   function getDefaultVisibility() {
     const base = Object.fromEntries(FEATURE_ITEMS.map(i => [i.key, i.def]));
-    const ov = DEFAULT_PUBLISHED_OVERRIDES && typeof DEFAULT_PUBLISHED_OVERRIDES === 'object' ? DEFAULT_PUBLISHED_OVERRIDES : {};
-    if (ov.vis && typeof ov.vis === 'object') {
-      Object.entries(ov.vis).forEach(([k, v]) => {
+    const pub = getPublishedConfig();
+    if (pub.vis) {
+      Object.entries(pub.vis).forEach(([k, v]) => {
         if (Object.prototype.hasOwnProperty.call(base, k) && typeof v === 'boolean') base[k] = v;
       });
     }
@@ -206,17 +174,12 @@
   }
 
   function applyPublishedOverrides(viewObj) {
-    const ovRoot = DEFAULT_PUBLISHED_OVERRIDES && typeof DEFAULT_PUBLISHED_OVERRIDES === 'object' ? DEFAULT_PUBLISHED_OVERRIDES : {};
-    // Support single-view format as well as legacy preset-keyed format
-    const ov = (ovRoot.nodes || ovRoot.takeaway || ovRoot.exportTitle || ovRoot.exportSubtitle)
-      ? ovRoot
-      : (ovRoot.single || ovRoot.balanced || null);
-    if (!ov || typeof ov !== 'object') return viewObj;
-    if (typeof ov.takeaway === 'string' && ov.takeaway.trim()) viewObj.takeaway = ov.takeaway;
-    if (typeof ov.exportTitle === 'string' && ov.exportTitle.trim()) viewObj.exportTitle = ov.exportTitle;
-    if (typeof ov.exportSubtitle === 'string' && ov.exportSubtitle.trim()) viewObj.exportSubtitle = ov.exportSubtitle;
-    if (ov.nodes && typeof ov.nodes === 'object') {
-      Object.entries(ov.nodes).forEach(([nid, patch]) => {
+    const pub = getPublishedConfig();
+    if (pub.takeaway) viewObj.takeaway = pub.takeaway;
+    if (pub.exportTitle) viewObj.exportTitle = pub.exportTitle;
+    if (pub.exportSubtitle) viewObj.exportSubtitle = pub.exportSubtitle;
+    if (pub.nodes) {
+      Object.entries(pub.nodes).forEach(([nid, patch]) => {
         if (viewObj.nodes[nid] && patch && typeof patch === 'object') {
           viewObj.nodes[nid] = { ...viewObj.nodes[nid], ...patch };
         }
@@ -225,7 +188,7 @@
     return viewObj;
   }
 
-  function buildSingleView(phases, features = {}) {
+  function buildSingleView(phases, features = {}, opts = {}) {
     const raw = (phases && phases.length >= 11) ? phases : ((global.ALLAM_SUITE && global.ALLAM_SUITE.phases) || []);
     const mkP = (idx, def) => {
       const src = raw[idx] || {};
@@ -358,7 +321,7 @@
         }
       };
     }
-    return applyPublishedOverrides(view);
+    return (opts && opts.skipPublishedOverrides) ? view : applyPublishedOverrides(view);
   }
 
   function buildPresets(phases) {
@@ -761,6 +724,7 @@
     SHOW_HIDE_ITEMS,
     EXPORT_PRESETS,
     DEFAULT_PUBLISHED_OVERRIDES,
+    getPublishedConfig,
     getDefaultVisibility,
     buildSingleView,
     buildPresets,
