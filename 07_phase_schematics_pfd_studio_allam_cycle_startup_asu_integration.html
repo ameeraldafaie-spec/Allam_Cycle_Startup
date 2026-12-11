@@ -7,10 +7,10 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./suite_config.js"></script>
-  <script src="./07_pfd_config.js?v=20261212"></script>
+  <script src="./07_pfd_config.js?v=20261212b"></script>
   <script src="./allam_data.js"></script>
-  <script src="./allam_studio_ui.js?v=20261212"></script>
-  <script src="./07_pfd_engine.js?v=20261212"></script>
+  <script src="./allam_studio_ui.js?v=20261212b"></script>
+  <script src="./07_pfd_engine.js?v=20261212b"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -342,11 +342,11 @@
       const SESSION_ADMIN_KEY = 'allam_suite_admin_session_v1';
       const deepClone = o => JSON.parse(JSON.stringify(o));
 
-      const DEFAULT_Q_ASU = (PFD && typeof DEFAULT_Q_ASU === 'number') ? DEFAULT_Q_ASU : 123;
+      const DEFAULT_Q_ASU = (PFD && typeof PFD.DEFAULT_Q_ASU_MW === 'number') ? PFD.DEFAULT_Q_ASU_MW : 123;
       const ENGINE_UP_TO_DATE = Boolean(PFD && typeof PFD.fmtQ === 'function' && PFD.DEFAULT_BOXES);
       const FALLBACK_BOXES = (PFD && PFD.DEFAULT_BOXES) ? PFD.DEFAULT_BOXES : {};
       const fmtQ = val => {
-        if (PFD && typeof PFD.fmtQ === 'function') return fmtQ(val);
+        if (PFD && typeof PFD.fmtQ === 'function') return PFD.fmtQ(val);
         const num = Number(val);
         if (!Number.isFinite(num)) return String(DEFAULT_Q_ASU);
         return Math.abs(num - Math.round(num)) < 0.05 ? String(Math.round(num)) : num.toFixed(1);
@@ -420,7 +420,7 @@
         vivaMode: false,
         vis: { telemetryPills: true, thermalInt: true, basisNote: true },
         boxSizes: {},
-        labels: { ...PFD.DEFAULT_LABELS },
+        labels: PFD && PFD.DEFAULT_LABELS ? { ...PFD.DEFAULT_LABELS } : {},
         customTakeaways: {},
         takeaway: '',
         hiddenSubs: new Set()
