@@ -729,7 +729,7 @@
         customPaths: loadCustomPaths(),
         adminConfig: loadAdminConfig(),
         adminUnlocked: false,
-        adminRevealed: false,
+        adminRevealed: (function(){ try { return sessionStorage.getItem('allam_admin_revealed_v1') === '1'; } catch(_) { return false; } })(),
         lastActivityAt: Date.now(),
         presenterLocked: loadPresenterPref(),
         mountedFrames: {}
@@ -1580,30 +1580,35 @@
         }, 2500);
       }
 
+      function revealAndOpenAdmin() {
+        state.adminRevealed = true;
+        try { sessionStorage.setItem('allam_admin_revealed_v1', '1'); } catch (_) {}
+        applyPresenterLockUI();
+        openAdminModal();
+      }
+
       function checkSecretAdminTrigger() {
         let triggered = false;
         try {
-          const h = decodeURIComponent(window.location.hash || '');
-          if (h === '#Ameer' || h === '#ِAmeer' || h.endsWith('#Ameer') || h.endsWith('#ِAmeer')) {
+          const h = decodeURIComponent(window.location.hash || '').trim().toLowerCase();
+          if (h === '#ameer' || h === '#ِameer' || h.endsWith('#ameer') || h.endsWith('#ِameer') || h === '#admin') {
             triggered = true;
           }
           const qp = new URLSearchParams(window.location.search || '');
-          if (qp.get('admin') === 'Ameer' || qp.get('admin') === 'ِAmeer') {
+          const adm = (qp.get('admin') || '').trim().toLowerCase();
+          if (adm === 'ameer' || adm === 'ِameer' || adm === '1' || adm === 'true') {
             triggered = true;
           }
         } catch (_) {}
 
         if (triggered) {
-          state.adminRevealed = true;
-          applyPresenterLockUI();
-          // Scrub secret fragment from URL so it isn't left visible in address bar
           try {
-            const cleanUrl = window.location.pathname + window.location.search + '#home';
+            const cleanUrl = window.location.pathname + '#home';
             window.history.replaceState(null, '', cleanUrl);
           } catch (_) {
             window.location.hash = '#home';
           }
-          openAdminModal();
+          revealAndOpenAdmin();
           return true;
         }
         return false;
@@ -1899,7 +1904,24 @@
         });
 
         window.addEventListener('hashchange', handleHashChange);
+        let brandTapCount = 0;
+        let brandTapTimer = null;
+        document.getElementById('btnBrandHome').addEventListener('click', () => {
+          brandTapCount++;
+          clearTimeout(brandTapTimer);
+          brandTapTimer = setTimeout(() => { brandTapCount = 0; }, 2200);
+          if (brandTapCount >= 5) {
+            brandTapCount = 0;
+            revealAndOpenAdmin();
+          }
+        });
+
         window.addEventListener('keydown', e => {
+          if (e.altKey && e.shiftKey && (e.code === 'KeyA' || (e.key && e.key.toLowerCase() === 'a'))) {
+            e.preventDefault();
+            revealAndOpenAdmin();
+            return;
+          }
           if (e.key === 'Escape') {
             if (!document.getElementById('adminModalBackdrop').classList.contains('hidden')) closeAdminModal();
             else if (!document.getElementById('pathModalBackdrop').classList.contains('hidden')) closePathModal();
@@ -1910,7 +1932,7 @@
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
           if (tag === 'input' || tag === 'textarea') return;
           if (e.key === '[') setSidebarCollapsed(!state.sidebarCollapsed);
-          else if (e.altKey && e.key >= '0' && e.key <= '9') {
+          else if (e.altKey && !e.shiftKey && e.key >= '0' && e.key <= '9') {
             e.preventDefault();
             navigateTo(e.key === '0' ? 'home' : `0${e.key}`);
           }
