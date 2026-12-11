@@ -125,7 +125,6 @@
     'slide-16x9':      { mode: 'fixed', width: 2560, height: 1440, tag: 'Slide_16x9_2560x1440' }
   };
 
-  // Dynamically generate all 3 presets from live Rev3 phases (Concept stays 100% number-free!)
   function buildPresets(phases) {
     const ph = phases || (global.ALLAM_SUITE && global.ALLAM_SUITE.phases) || [];
     const p0 = ph[0], p1 = ph[1], p2 = ph[2], p6 = ph[6], p8 = ph[8], p9 = ph[9], p10 = ph[10];
@@ -226,7 +225,6 @@
     };
   }
 
-  // Accurate Canvas Text Wrapping
   const mCtx = document.createElement('canvas').getContext('2d');
   function measureTextWidth(text, fontSize, weight = 500, mono = false) {
     mCtx.font = `${weight} ${fontSize}px ${mono ? "'JetBrains Mono', ui-monospace, monospace" : "'Inter', system-ui, sans-serif"}`;
@@ -257,6 +255,13 @@
   const escXml = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const f2 = n => Number(n.toFixed(2));
 
+  function getNodeSizeMults(nd, id) {
+    const item = (nd && nd[id]) || {};
+    const bMult = Math.max(0.7, Math.min(1.45, (Number(item.boxScale) || 100) / 100));
+    const tMult = Math.max(0.7, Math.min(1.45, (Number(item.textScale) || 100) / 100));
+    return { bMult, tMult };
+  }
+
   function computeFlowchartGeometry(state, includeFrame = false) {
     const th = THEMES[state.theme] || THEMES.web;
     const fs = (state.fontScale / 100) * th.fontBump, r = state.cornerRadius, gap = state.verticalGap, vis = state.vis, nd = state.nodes;
@@ -284,31 +289,48 @@
     if (vis.colHeaders) { headerY = y + sz.colHead; y = headerY + 18; }
 
     const measurePhase = (id, styleKey) => {
-      const it = nd[id], inW = centerW - 30;
-      const titleLines = wrapLines(it.title, inW, sz.phaseT, 700, false);
-      const bulletBlocks = (it.bullets || []).map(b => wrapLines(b, inW - 14, sz.bullet, 500, false));
-      const titleLH = sz.phaseT * 1.32, bulletLH = sz.bullet * 1.38;
+      const it = nd[id], { bMult, tMult } = getNodeSizeMults(nd, id);
+      const bw = Math.max(240, centerW * bMult), bx = centerCx - bw / 2, inW = bw - 30;
+      const pTitleSz = sz.phaseT * tMult, pBulletSz = sz.bullet * tMult;
+      const titleLines = wrapLines(it.title, inW, pTitleSz, 700, false);
+      const bulletBlocks = (it.bullets || []).map(b => wrapLines(b, inW - 14, pBulletSz, 500, false));
+      const titleLH = pTitleSz * 1.32, bulletLH = pBulletSz * 1.38;
       const bH = bulletBlocks.reduce((a, l) => a + l.length * bulletLH + 3, 0);
-      return { id, styleKey, x: centerX, w: centerW, h: Math.max(54, 12 + titleLines.length * titleLH + (bulletBlocks.length ? 6 + bH : 2) + 8), titleLines, bulletBlocks, bulletLH, titleLH };
+      const contentH = Math.max(54, 12 + titleLines.length * titleLH + (bulletBlocks.length ? 6 + bH : 2) + 8);
+      return { id, styleKey, x: bx, w: bw, h: Math.max(44, contentH * bMult), titleLines, bulletBlocks, bulletLH, titleLH, pTitleSz, pBulletSz };
     };
     const measureBasis = (id, kind) => {
-      const it = nd[id], inW = basisW - 22, tagH = sz.bTag + 9;
-      const objLines = wrapLines(it.obj, inW, sz.bObj, 700, true), subLines = it.sub ? wrapLines(it.sub, inW, sz.bSub, 400, false) : [];
-      return { id, kind, x: basisX, w: basisW, h: Math.max(56, 10 + tagH + 6 + objLines.length * sz.bObj * 1.28 + (subLines.length ? subLines.length * sz.bSub * 1.3 + 3 : 0) + 8), tag: it.tag, objLines, subLines, tagH };
+      const it = nd[id], { bMult, tMult } = getNodeSizeMults(nd, id);
+      const bw = Math.max(150, basisW * bMult), bx = basisX + basisW - bw, inW = bw - 22;
+      const bTagSz = sz.bTag * tMult, bObjSz = sz.bObj * tMult, bSubSz = sz.bSub * tMult, tagH = bTagSz + 9;
+      const objLines = wrapLines(it.obj, inW, bObjSz, 700, true), subLines = it.sub ? wrapLines(it.sub, inW, bSubSz, 400, false) : [];
+      const contentH = Math.max(56, 10 + tagH + 6 + objLines.length * bObjSz * 1.28 + (subLines.length ? subLines.length * bSubSz * 1.3 + 3 : 0) + 8);
+      return { id, kind, x: bx, w: bw, h: Math.max(46, contentH * bMult), tag: it.tag, objLines, subLines, tagH, bTagSz, bObjSz, bSubSz };
     };
     const measureGate = id => {
-      const it = nd[id], qLines = wrapLines(it.question, Math.min(230, centerW * 0.56), sz.gate, 600, false), qLH = sz.gate * 1.28;
-      const maxLW = Math.max(...qLines.map(l => measureTextWidth(l, sz.gate, 600, false)), 90);
-      return { id, cx: centerCx, w: Math.min(centerW - 32, Math.max(220, maxLW * 1.48 + 38)), h: Math.max(58, qLines.length * qLH * 1.85 + 22), qLines, qLH, yesLabel: it.yesLabel, noLabel: it.noLabel };
+      const it = nd[id], { bMult, tMult } = getNodeSizeMults(nd, id);
+      const gSz = sz.gate * tMult;
+      const qLines = wrapLines(it.question, Math.min(230, centerW * 0.56), gSz, 600, false), qLH = gSz * 1.28;
+      const maxLW = Math.max(...qLines.map(l => measureTextWidth(l, gSz, 600, false)), 90);
+      const baseW = Math.min(centerW - 32, Math.max(220, maxLW * 1.48 + 38)) * bMult;
+      const baseH = Math.max(58, qLines.length * qLH * 1.85 + 22) * bMult;
+      return { id, cx: centerCx, w: baseW, h: baseH, qLines, qLH, gSz, yesLabel: it.yesLabel, noLabel: it.noLabel };
     };
     const measureTerm = id => {
-      const lines = wrapLines(nd[id].title || '', centerW - 56, sz.term, 700, false), lh = sz.term * 1.3;
-      const w = Math.min(centerW - 12, Math.max(...lines.map(l => measureTextWidth(l, sz.term, 700, false)), 160) + 46);
-      return { id, x: centerCx - w / 2, w, h: Math.max(36, lines.length * lh + 16), lines, lh };
+      const { bMult, tMult } = getNodeSizeMults(nd, id);
+      const tSz = sz.term * tMult;
+      const lines = wrapLines(nd[id].title || '', centerW - 56, tSz, 700, false), lh = tSz * 1.3;
+      const w = Math.min(centerW - 12, (Math.max(...lines.map(l => measureTextWidth(l, tSz, 700, false)), 160) + 46) * bMult);
+      const h = Math.max(36, (lines.length * lh + 16) * bMult);
+      return { id, x: centerCx - w / 2, w, h, lines, lh, tSz };
     };
     const measureExt = (id, styleKey) => {
-      const it = nd[id], inW = extW - 24, tLines = wrapLines(it.title, inW, sz.extT, 700, false), sLines = it.sub ? wrapLines(it.sub, inW, sz.extSub, 500, false) : [];
-      return { id, styleKey, x: extX, w: extW, h: Math.max(50, 12 + tLines.length * sz.extT * 1.3 + (sLines.length ? 4 + sLines.length * sz.extSub * 1.32 : 0) + 10), tLines, sLines };
+      const it = nd[id], { bMult, tMult } = getNodeSizeMults(nd, id);
+      const bw = Math.max(160, extW * bMult), inW = bw - 24;
+      const eTitleSz = sz.extT * tMult, eSubSz = sz.extSub * tMult;
+      const tLines = wrapLines(it.title, inW, eTitleSz, 700, false), sLines = it.sub ? wrapLines(it.sub, inW, eSubSz, 500, false) : [];
+      const contentH = Math.max(50, 12 + tLines.length * eTitleSz * 1.3 + (sLines.length ? 4 + sLines.length * eSubSz * 1.32 : 0) + 10);
+      return { id, styleKey, x: extX, w: bw, h: Math.max(44, contentH * bMult), tLines, sLines, eTitleSz, eSubSz };
     };
 
     const start = measureTerm('start'), end = measureTerm('end');
@@ -401,7 +423,6 @@
       out.push(wrapNode('optFrame', of.x, of.y, of.w, of.h, `<rect x="${f2(of.x)}" y="${f2(of.y)}" width="${f2(of.w)}" height="${f2(of.h)}" rx="${f2(Math.min(14, r + 4))}" fill="${th.optFrameFill}" stroke="${th.optFrameStroke}" stroke-width="${f2(sw * 0.95)}" stroke-dasharray="${th.optFrameDash}"/><rect x="${f2(of.x + 12)}" y="${f2(of.y + 6)}" width="${f2(Math.min(of.w - 24, lw))}" height="${f2(sz.optLbl + 8)}" rx="4" fill="${th.bg}" stroke="${th.optFrameStroke}" stroke-width="0.9"/><text x="${f2(of.x + 20)}" y="${f2(of.y + 7 + sz.optLbl)}" font-family="${mono}" font-size="${f2(sz.optLbl)}" font-weight="700" fill="${th.optFrameText}">${escXml(of.label)}</text>`));
     }
 
-    // Connectors
     const conn = [];
     const downArr = (y1, y2, lbl) => {
       conn.push(`<line x1="${f2(g.centerCx)}" y1="${f2(y1)}" x2="${f2(g.centerCx)}" y2="${f2(y2 - 2)}" stroke="${th.arrow}" stroke-width="${f2(sw)}" marker-end="url(#arrMain)"/>`);
@@ -450,10 +471,9 @@
     }
     out.push(`<g class="fc-connectors">${conn.join('')}</g>`);
 
-    // Terminals, Phases, Gates, Basis, External Inputs, Constraints
     const renderTerm = (t, fill, stroke, col) => {
-      const sy = t.midY - ((t.lines.length - 1) * t.lh) / 2 + sz.term * 0.35;
-      out.push(wrapNode(t.id, t.x, t.y, t.w, t.h, `<rect x="${f2(t.x)}" y="${f2(t.y)}" width="${f2(t.w)}" height="${f2(t.h)}" rx="${f2(t.h / 2)}" fill="${fill}" stroke="${stroke}" stroke-width="${f2(sw)}"/>` + t.lines.map((ln, i) => `<text x="${f2(g.centerCx)}" y="${f2(sy + i * t.lh)}" text-anchor="middle" font-family="${sans}" font-size="${f2(sz.term)}" font-weight="700" fill="${col}">${escXml(ln)}</text>`).join('')));
+      const sy = t.midY - ((t.lines.length - 1) * t.lh) / 2 + t.tSz * 0.35;
+      out.push(wrapNode(t.id, t.x, t.y, t.w, t.h, `<rect x="${f2(t.x)}" y="${f2(t.y)}" width="${f2(t.w)}" height="${f2(t.h)}" rx="${f2(t.h / 2)}" fill="${fill}" stroke="${stroke}" stroke-width="${f2(sw)}"/>` + t.lines.map((ln, i) => `<text x="${f2(g.centerCx)}" y="${f2(sy + i * t.lh)}" text-anchor="middle" font-family="${sans}" font-size="${f2(t.tSz)}" font-weight="700" fill="${col}">${escXml(ln)}</text>`).join('')));
     };
     renderTerm(g.start, th.startFill, th.startStroke, th.startText); renderTerm(g.end, th.endFill, th.endStroke, th.endText);
 
@@ -462,34 +482,34 @@
       parts.push(`<rect x="${f2(ph.x)}" y="${f2(ph.y)}" width="${f2(ph.w)}" height="${f2(ph.h)}" rx="${f2(r)}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${f2(sw)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`);
       if (st.double) parts.push(`<rect x="${f2(ph.x + 3.5)}" y="${f2(ph.y + 3.5)}" width="${f2(ph.w - 7)}" height="${f2(ph.h - 7)}" rx="${f2(Math.max(0, r - 2.5))}" fill="none" stroke="${st.stroke}" stroke-width="1"/>`);
       else parts.push(`<rect x="${f2(ph.x)}" y="${f2(ph.y)}" width="5" height="${f2(ph.h)}" rx="${f2(Math.min(2.5, r))}" fill="${st.accent}"/>`);
-      let ty = ph.y + 12 + sz.phaseT * 0.85, tx = ph.x + (st.double ? 16 : 15);
-      ph.titleLines.forEach(ln => { parts.push(`<text x="${f2(tx)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(sz.phaseT)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += ph.titleLH; });
+      let ty = ph.y + 12 + ph.pTitleSz * 0.85, tx = ph.x + (st.double ? 16 : 15);
+      ph.titleLines.forEach(ln => { parts.push(`<text x="${f2(tx)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(ph.pTitleSz)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += ph.titleLH; });
       ty += 4;
-      ph.bulletBlocks.forEach(lns => { lns.forEach((ln, li) => { if (li === 0) parts.push(`<circle cx="${f2(tx + 3)}" cy="${f2(ty - sz.bullet * 0.34)}" r="2.1" fill="${st.accent}"/>`); parts.push(`<text x="${f2(tx + 12)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(sz.bullet)}" font-weight="500" fill="${st.text}">${escXml(ln)}</text>`); ty += ph.bulletLH; }); ty += 3; });
+      ph.bulletBlocks.forEach(lns => { lns.forEach((ln, li) => { if (li === 0) parts.push(`<circle cx="${f2(tx + 3)}" cy="${f2(ty - ph.pBulletSz * 0.34)}" r="2.1" fill="${st.accent}"/>`); parts.push(`<text x="${f2(tx + 12)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(ph.pBulletSz)}" font-weight="500" fill="${st.text}">${escXml(ln)}</text>`); ty += ph.bulletLH; }); ty += 3; });
       out.push(wrapNode(ph.id, ph.x, ph.y, ph.w, ph.h, parts.join('')));
     });
 
     [g.g1, g.g2, g.g3, g.g4].forEach(gt => {
       const pts = `${f2(gt.cx)},${f2(gt.y)} ${f2(gt.cx + gt.w / 2)},${f2(gt.midY)} ${f2(gt.cx)},${f2(gt.y + gt.h)} ${f2(gt.cx - gt.w / 2)},${f2(gt.midY)}`;
-      const sy = gt.midY - ((gt.qLines.length - 1) * gt.qLH) / 2 + sz.gate * 0.34;
-      out.push(wrapNode(gt.id, gt.cx - gt.w / 2, gt.y, gt.w, gt.h, `<polygon points="${pts}" fill="${th.gate.fill}" stroke="${th.gate.stroke}" stroke-width="${f2(sw)}"/>` + gt.qLines.map((ln, i) => `<text x="${f2(gt.cx)}" y="${f2(sy + i * gt.qLH)}" text-anchor="middle" font-family="${sans}" font-size="${f2(sz.gate)}" font-weight="600" fill="${th.gate.text}">${escXml(ln)}</text>`).join('')));
+      const sy = gt.midY - ((gt.qLines.length - 1) * gt.qLH) / 2 + gt.gSz * 0.34;
+      out.push(wrapNode(gt.id, gt.cx - gt.w / 2, gt.y, gt.w, gt.h, `<polygon points="${pts}" fill="${th.gate.fill}" stroke="${th.gate.stroke}" stroke-width="${f2(sw)}"/>` + gt.qLines.map((ln, i) => `<text x="${f2(gt.cx)}" y="${f2(sy + i * gt.qLH)}" text-anchor="middle" font-family="${sans}" font-size="${f2(gt.gSz)}" font-weight="600" fill="${th.gate.text}">${escXml(ln)}</text>`).join('')));
     });
 
     if (vis.basisCol) [g.b0, g.b1, g.b28, g.b9, g.b10].forEach(b => {
       const bs = th.basis, tBg = b.kind === 'ref' ? bs.refTagBg : (b.kind === 'steady' ? bs.steadyTagBg : bs.tagBg), tCol = b.kind === 'ref' ? bs.refTagText : (b.kind === 'steady' ? bs.steadyTagText : bs.tagText);
-      const tW = Math.min(b.w - 18, measureTextWidth(b.tag, sz.bTag, 700, false) + 14), parts = [];
-      parts.push(`<rect x="${f2(b.x)}" y="${f2(b.y)}" width="${f2(b.w)}" height="${f2(b.h)}" rx="${f2(r)}" fill="${bs.fill}" stroke="${bs.stroke}" stroke-width="${f2(sw * 0.85)}"/><rect x="${f2(b.x + 10)}" y="${f2(b.y + 8)}" width="${f2(tW)}" height="${f2(b.tagH)}" rx="4" fill="${tBg}"/><text x="${f2(b.x + 17)}" y="${f2(b.y + 8 + b.tagH * 0.7)}" font-family="${sans}" font-size="${f2(sz.bTag)}" font-weight="700" fill="${tCol}">${escXml(b.tag)}</text>`);
-      let ty = b.y + 14 + b.tagH + sz.bObj * 0.85;
-      b.objLines.forEach(ln => { parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${mono}" font-size="${f2(sz.bObj)}" font-weight="700" fill="${bs.objText}">${escXml(ln)}</text>`); ty += sz.bObj * 1.28; });
-      if (b.subLines.length) { ty += 2; b.subLines.forEach(ln => { parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(sz.bSub)}" fill="${bs.subText}">${escXml(ln)}</text>`); ty += sz.bSub * 1.3; }); }
+      const tW = Math.min(b.w - 18, measureTextWidth(b.tag, b.bTagSz, 700, false) + 14), parts = [];
+      parts.push(`<rect x="${f2(b.x)}" y="${f2(b.y)}" width="${f2(b.w)}" height="${f2(b.h)}" rx="${f2(r)}" fill="${bs.fill}" stroke="${bs.stroke}" stroke-width="${f2(sw * 0.85)}"/><rect x="${f2(b.x + 10)}" y="${f2(b.y + 8)}" width="${f2(tW)}" height="${f2(b.tagH)}" rx="4" fill="${tBg}"/><text x="${f2(b.x + 17)}" y="${f2(b.y + 8 + b.tagH * 0.7)}" font-family="${sans}" font-size="${f2(b.bTagSz)}" font-weight="700" fill="${tCol}">${escXml(b.tag)}</text>`);
+      let ty = b.y + 14 + b.tagH + b.bObjSz * 0.85;
+      b.objLines.forEach(ln => { parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${mono}" font-size="${f2(b.bObjSz)}" font-weight="700" fill="${bs.objText}">${escXml(ln)}</text>`); ty += b.bObjSz * 1.28; });
+      if (b.subLines.length) { ty += 2; b.subLines.forEach(ln => { parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(b.bSubSz)}" fill="${bs.subText}">${escXml(ln)}</text>`); ty += b.bSubSz * 1.3; }); }
       out.push(wrapNode(b.id, b.x, b.y, b.w, b.h, parts.join('')));
     });
 
     if (vis.extCol) [g.eHeat, g.eO2, g.eAsu].forEach(ex => {
       const st = th[ex.styleKey], parts = [`<rect x="${f2(ex.x)}" y="${f2(ex.y)}" width="${f2(ex.w)}" height="${f2(ex.h)}" rx="${f2(r)}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${f2(sw)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`];
-      let ty = ex.y + 12 + sz.extT * 0.85;
-      ex.tLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${sans}" font-size="${f2(sz.extT)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += sz.extT * 1.3; });
-      if (ex.sLines.length) { ty += 3; ex.sLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${mono}" font-size="${f2(sz.extSub)}" font-weight="500" fill="${st.sub}">${escXml(ln)}</text>`); ty += sz.extSub * 1.32; }); }
+      let ty = ex.y + 12 + ex.eTitleSz * 0.85;
+      ex.tLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${sans}" font-size="${f2(ex.eTitleSz)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += ex.eTitleSz * 1.3; });
+      if (ex.sLines.length) { ty += 3; ex.sLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${mono}" font-size="${f2(ex.eSubSz)}" font-weight="500" fill="${st.sub}">${escXml(ln)}</text>`); ty += ex.eSubSz * 1.32; }); }
       out.push(wrapNode(ex.id, ex.x, ex.y, ex.w, ex.h, parts.join('')));
     });
 

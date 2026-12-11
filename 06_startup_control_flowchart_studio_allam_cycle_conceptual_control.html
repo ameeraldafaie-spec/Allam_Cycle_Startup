@@ -71,6 +71,7 @@
   <button id="vivaExitPill" type="button" class="hidden fixed top-3 right-4 z-50 items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg border border-slate-700 cursor-pointer transition no-print">Exit Viva Mode (Esc)</button>
 
   <!-- ==================== SETTINGS DRAWER ==================== -->
+  <div id="drawerMount"></div>
   <div id="drawerBackdrop" class="hidden fixed inset-0 bg-slate-900/35 z-40 no-print"></div>
   <aside id="settingsDrawer" class="fixed top-0 right-0 h-full w-full max-w-[365px] bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col no-print">
     <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -257,7 +258,7 @@
         fontScale: 100,
         cornerRadius: 8,
         verticalGap: 22,
-        zoomPct: 0, // 0 = auto-fit
+        zoomPct: 0,
         selectedNodeId: 'phase_p0',
         journalClean: true,
         exportPreset: 'exact-3x',
@@ -363,7 +364,48 @@
         } else if (meta.type === 'constraints') {
           html = mkArea('text', 'Bottom Constraints Banner', obj.text, 3);
         }
+        const bVal = Number(obj.boxScale) || 100;
+        const tVal = Number(obj.textScale) || 100;
+        html += `
+          <div class="space-y-2.5 pt-2.5 mt-2 border-t border-slate-100">
+            <div>
+              <div class="flex justify-between text-[10.5px] mb-1">
+                <span class="font-semibold text-slate-700">Box Size</span>
+                <span id="lblNodeBoxScale" class="font-mono font-bold text-slate-900">${bVal}%</span>
+              </div>
+              <input id="rangeNodeBoxScale" type="range" min="70" max="145" step="5" value="${bVal}" class="w-full accent-blue-600 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10.5px] mb-1">
+                <span class="font-semibold text-slate-700">Box Text Size</span>
+                <span id="lblNodeTextScale" class="font-mono font-bold text-slate-900">${tVal}%</span>
+              </div>
+              <input id="rangeNodeTextScale" type="range" min="70" max="145" step="5" value="${tVal}" class="w-full accent-indigo-600 cursor-pointer" />
+            </div>
+          </div>
+        `;
         host.innerHTML = html;
+
+        const rBox = host.querySelector('#rangeNodeBoxScale');
+        const rTxt = host.querySelector('#rangeNodeTextScale');
+        if (rBox) {
+          rBox.addEventListener('input', () => {
+            const v = Number(rBox.value);
+            obj.boxScale = v;
+            const lbl = host.querySelector('#lblNodeBoxScale');
+            if (lbl) lbl.textContent = `${v}%`;
+            renderFlowchart();
+          });
+        }
+        if (rTxt) {
+          rTxt.addEventListener('input', () => {
+            const v = Number(rTxt.value);
+            obj.textScale = v;
+            const lbl = host.querySelector('#lblNodeTextScale');
+            if (lbl) lbl.textContent = `${v}%`;
+            renderFlowchart();
+          });
+        }
 
         host.querySelectorAll('.node-inp').forEach(inp => {
           inp.addEventListener('input', () => {
@@ -485,8 +527,8 @@
 
         document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
         document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
-        document.getElementById('btnDrawerPNG').addEventListener('click', () => { UI.closeDrawer(); exportPNG(); });
-        document.getElementById('btnDrawerSVG').addEventListener('click', () => { UI.closeDrawer(); exportSVG(); });
+        document.getElementById('btnDrawerPNG').addEventListener('click', () => { closeDrawerSafe(); exportPNG(); });
+        document.getElementById('btnDrawerSVG').addEventListener('click', () => { closeDrawerSafe(); exportSVG(); });
         document.getElementById('btnOpenTikz').addEventListener('click', openTikzModal);
         document.getElementById('btnCloseTikz').addEventListener('click', () => document.getElementById('tikzModalBackdrop').classList.add('hidden'));
         document.getElementById('tikzModalBackdrop').addEventListener('click', e => { if (e.target.id === 'tikzModalBackdrop') e.currentTarget.classList.add('hidden'); });
@@ -494,17 +536,35 @@
         document.getElementById('btnDownloadTikz').addEventListener('click', () => UI.downloadFile(FC.generateTikZCode(state), `Allam_Startup_Flowchart_${state.preset}.tex`, 'application/x-tex;charset=utf-8;'));
 
         document.getElementById('btnPrint').addEventListener('click', () => { state.selectedNodeId = null; renderFlowchart(); window.print(); });
-        document.getElementById('btnVivaMode').addEventListener('click', () => { state.vivaMode = true; document.body.classList.add('viva-mode'); UI.closeDrawer(); });
+        document.getElementById('btnVivaMode').addEventListener('click', () => { state.vivaMode = true; document.body.classList.add('viva-mode'); closeDrawerSafe(); });
         document.getElementById('vivaExitPill').addEventListener('click', () => { state.vivaMode = false; document.body.classList.remove('viva-mode'); });
-        document.getElementById('btnOpenSettings').addEventListener('click', UI.openDrawer);
-        document.getElementById('btnCloseSettings').addEventListener('click', UI.closeDrawer);
-        document.getElementById('drawerBackdrop').addEventListener('click', UI.closeDrawer);
+        const openDrawerSafe = () => {
+          if (UI && typeof UI.openDrawer === 'function') {
+            UI.openDrawer();
+          }
+          const drw = document.getElementById('settingsDrawer');
+          const bkd = document.getElementById('drawerBackdrop');
+          if (drw) drw.classList.remove('translate-x-full');
+          if (bkd) bkd.classList.remove('hidden');
+        };
+        const closeDrawerSafe = () => {
+          if (UI && typeof UI.closeDrawer === 'function') {
+            UI.closeDrawer();
+          }
+          const drw = document.getElementById('settingsDrawer');
+          const bkd = document.getElementById('drawerBackdrop');
+          if (drw) drw.classList.add('translate-x-full');
+          if (bkd) bkd.classList.add('hidden');
+        };
+        document.getElementById('btnOpenSettings').addEventListener('click', openDrawerSafe);
+        document.getElementById('btnCloseSettings').addEventListener('click', closeDrawerSafe);
+        document.getElementById('drawerBackdrop').addEventListener('click', closeDrawerSafe);
         window.addEventListener('keydown', e => {
           if (e.key === 'Escape') {
             document.getElementById('tikzModalBackdrop').classList.add('hidden');
             pop.classList.add('hidden');
             if (state.vivaMode) { state.vivaMode = false; document.body.classList.remove('viva-mode'); }
-            else UI.closeDrawer();
+            else closeDrawerSafe();
           }
         });
       }
