@@ -438,7 +438,7 @@
               <button id="btnAdminTriggerImport" type="button" class="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-semibold cursor-pointer">Import JSON Data</button>
               <button id="btnAdminLockSession" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer">Lock Admin Session</button>
             </div>
-            <p class="text-[10.5px] text-slate-500">While unlocked, Studios 06 &amp; 07 automatically open in editable Admin Mode.</p>
+            <p class="text-[10.5px] text-slate-500">While unlocked, Studios 06, 07 &amp; 08 automatically open in editable Admin Mode.</p>
           </div>
         </div>
       </div>
@@ -591,12 +591,15 @@
           id: '08', group: 'simulation', groupLabel: 'Dynamic Simulation & ASU Coupling',
           title: 'HMB Startup Sequence',
           descPrefix: 'Dynamic heat and mass balance studio featuring ',
+          baseDescClause: 'animated heat and mass balance transitions across P0–P10',
+          optionalSubsections: true,
+          singleTag: 'Animated P0–P10 HMB',
+          singleShortDesc: 'Animated P0–P10 HMB',
           defaultFile: './08_hmb_movie_studio_allam_cycle_startup.html',
           dotClass: 'bg-rose-400', accentHex: '#f43f5e', badgeBg: 'bg-rose-50 text-rose-900 border-rose-200',
           subsections: [
-            { key: 'animated_hmb',   label: 'Animated P0–P10 HMB', descClause: 'animated heat and mass balance transitions across P0–P10' },
-            { key: 'delta_readout',  label: 'Live Delta Readout',  descClause: 'live temperature, pressure, mass flow, and power delta readouts' },
-            { key: 'editable_boxes', label: 'Editable Labels',     descClause: 'editable component labels' }
+            { key: 'delta_readout', label: 'Live Delta Readout', descClause: 'live temperature, pressure, mass flow, and power delta readouts' },
+            { key: 'hmb_ledger',    label: 'Live HMB Ledger',    descClause: 'live mass, energy, Q_ASU, and equipment balance ledgers' }
           ]
         },
         {
@@ -858,8 +861,10 @@
           return studio.singleDesc || (studio.title + '.');
         }
         const vis = getVisibleSubsections(studio);
-        if (!vis.length) return studio.title + '.';
-        const clauses = vis.map(v => v.descClause);
+        const clauses = [];
+        if (studio.baseDescClause) clauses.push(studio.baseDescClause);
+        vis.forEach(v => clauses.push(v.descClause));
+        if (!clauses.length) return studio.title + '.';
         return `${studio.descPrefix || ''}${formatPhraseList(clauses)}.`;
       }
 
@@ -868,7 +873,11 @@
           return studio.singleShortDesc || studio.singleTag || '';
         }
         const vis = getVisibleSubsections(studio);
-        return vis.map(v => v.label).join(', ');
+        const labels = vis.map(v => v.label);
+        if (studio.optionalSubsections && studio.singleShortDesc) {
+          return [studio.singleShortDesc, ...labels].join(', ');
+        }
+        return labels.join(', ');
       }
 
       function setSubsectionVisibility(studioId, subKey, visible) {
@@ -883,8 +892,8 @@
           set.add(subKey);
         }
         const allKeys = (studio.subsections || []).map(s => s.key);
-        if (allKeys.length && allKeys.every(k => set.has(k))) {
-          // All subsections unchecked -> hide entire studio cleanly
+        if (!studio.optionalSubsections && allKeys.length && allKeys.every(k => set.has(k))) {
+          // All required subsections unchecked -> hide entire studio cleanly
           state.hiddenStudios.add(sid);
           if (state.defaultView === sid) state.defaultView = 'home';
           delete state.hiddenSubsections[sid];
@@ -935,7 +944,7 @@
       function isStudioHidden(id) { return state.hiddenStudios.has(String(id)); }
       function getVisibleStudios() { return STUDIOS.filter(s => !isStudioHidden(s.id)); }
 
-      const ADMIN_EDITABLE_STUDIOS = new Set(['06', '07']);
+      const ADMIN_EDITABLE_STUDIOS = new Set(['06', '07', '08']);
 
       function getStudioUrl(studio) {
         const base = (state.customPaths[studio.id] || '').trim() || studio.defaultFile;
@@ -1505,11 +1514,10 @@
                   </div>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed flex-1">${escapeHtml(dynDesc)}</p>
-                ${visSubs.length ? `<div class="flex flex-wrap gap-1.5">
+                ${(visSubs.length || s.singleTag) ? `<div class="flex flex-wrap gap-1.5">
+                  ${(s.optionalSubsections || !visSubs.length) && s.singleTag ? `<button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-medium cursor-pointer transition">${escapeHtml(s.singleTag)}</button>` : ''}
                   ${visSubs.map(sub => `<button type="button" data-launch="${s.id}" data-launch-sub="${sub.key}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-medium cursor-pointer transition">${escapeHtml(sub.label)}</button>`).join('')}
-                </div>` : (s.singleTag ? `<div class="flex flex-wrap gap-1.5">
-                  <button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-medium cursor-pointer transition">${escapeHtml(s.singleTag)}</button>
-                </div>` : '')}
+                </div>` : ''}
                 <div class="pt-1 flex items-center gap-2">
                   <button type="button" data-launch="${s.id}" class="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition cursor-pointer">Open in Workspace &rarr;</button>
                   ${showNewTab ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition" title="Open in new tab">
@@ -1907,7 +1915,7 @@
             syncAdminEditableFrames();
             applyFeatureVisibility();
             openAdminPanel();
-            showToast('Admin mode unlocked (Studios 06 & 07 editing enabled)');
+            showToast('Admin mode unlocked (Studios 06, 07 & 08 editing enabled)');
           } else {
             document.getElementById('adminAuthError').classList.remove('hidden');
             document.getElementById('inputAdminPin').select();
