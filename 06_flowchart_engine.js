@@ -1,5 +1,5 @@
 /**
- * Allam Cycle Suite — Studio 06 Flowchart SVG Layout, Presets & TikZ Engine
+ * Allam Cycle Suite — Studio 06 Flowchart SVG Layout, Global & Per-Box Sizing & TikZ Engine
  * Used by 06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html
  */
 (function (global) {
@@ -84,6 +84,13 @@
     }
   };
 
+  const DEFAULT_LAYOUT = {
+    basisW: 216,
+    centerW: 392,
+    extW: 224,
+    gateScale: 100
+  };
+
   const NODE_CATALOG = [
     { id: 'phase_p0',    group: 'Center Flow',       type: 'phase',       label: 'P0: Zero-Fuel Motoring' },
     { id: 'gate_1',      group: 'Center Flow',       type: 'gate',        label: 'Gate 1: Ready to Fire?' },
@@ -125,7 +132,7 @@
     'slide-16x9':      { mode: 'fixed', width: 2560, height: 1440, tag: 'Slide_16x9_2560x1440' }
   };
 
-  // Dynamically generate all 3 presets from live model phases (Concept stays 100% number-free!)
+  // Dynamically generate clean base templates from live model phases (zero internal tags)
   function buildPresets(phases) {
     const ph = phases || (global.ALLAM_SUITE && global.ALLAM_SUITE.phases) || [];
     const p0 = ph[0], p1 = ph[1], p2 = ph[2], p6 = ph[6], p8 = ph[8], p9 = ph[9], p10 = ph[10];
@@ -236,16 +243,17 @@
   function wrapLines(text, maxWidth, fontSize, weight = 500, mono = false) {
     const str = String(text || '').trim();
     if (!str) return [''];
+    const safeMax = Math.max(40, maxWidth);
     const words = str.split(/\s+/), lines = [];
     let cur = '';
     for (const w of words) {
       const test = cur ? `${cur} ${w}` : w;
-      if (measureTextWidth(test, fontSize, weight, mono) <= maxWidth) cur = test;
+      if (measureTextWidth(test, fontSize, weight, mono) <= safeMax) cur = test;
       else if (cur) { lines.push(cur); cur = w; }
       else {
         let ch = '';
         for (const c of w) {
-          if (measureTextWidth(ch + c, fontSize, weight, mono) > maxWidth && ch) { lines.push(ch); ch = c; } else ch += c;
+          if (measureTextWidth(ch + c, fontSize, weight, mono) > safeMax && ch) { lines.push(ch); ch = c; } else ch += c;
         }
         cur = ch;
       }
@@ -256,59 +264,99 @@
 
   const escXml = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const f2 = n => Number(n.toFixed(2));
+  const clampNum = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v)) ? Math.max(lo, Math.min(hi, v)) : null;
 
   function computeFlowchartGeometry(state, includeFrame = false) {
     const th = THEMES[state.theme] || THEMES.web;
-    const fs = (state.fontScale / 100) * th.fontBump, r = state.cornerRadius, gap = state.verticalGap, vis = state.vis, nd = state.nodes;
-    const sz = { colHead: 10.5 * fs, term: 12.2 * fs, phaseT: 12.2 * fs, bullet: 10.8 * fs, gate: 10.8 * fs, pill: 9.6 * fs, bTag: 9.4 * fs, bObj: 11.4 * fs, bSub: 9.9 * fs, extT: 11.3 * fs, extSub: 10.0 * fs, optLbl: 9.5 * fs, constT: 10.2 * fs };
+    const lay = { ...DEFAULT_LAYOUT, ...(state.layout || {}) };
+    const bSizes = (state.boxSizes && typeof state.boxSizes === 'object') ? state.boxSizes : {};
+    const fs = (state.fontScale / 100) * th.fontBump;
+    const r = state.cornerRadius, gap = state.verticalGap, vis = state.vis, nd = state.nodes;
+    const gateScale = (clampNum(Number(lay.gateScale), 65, 145) || 100) / 100;
 
-    const padX = 28, basisW = 216, loopGutter = vis.noLoops ? 168 : 44, centerW = 392, extGutter = 78, extW = 224;
-    let curX = padX, basisX = 0;
-    if (vis.basisCol) { basisX = curX; curX += basisW + loopGutter; }
-    else curX += vis.noLoops ? 156 : 16;
-    const centerX = curX, centerCx = centerX + centerW / 2, centerRight = centerX + centerW;
-    curX = centerRight;
-    let extX = 0, busX = 0;
-    if (vis.extCol) { busX = centerRight + Math.round(extGutter * 0.52); extX = centerRight + extGutter; curX = extX + extW + padX; }
-    else curX += padX + 16;
-    const totalW = Math.ceil(curX);
+    const getBoxCfg = id => {
+      const c = bSizes[id];
+      if (!c || typeof c !== 'object') return { w: null, h: null, fsMul: 1 };
+      const w = (c.w !== null && c.w !== undefined && c.w !== '') ? clampNum(Number(c.w), 90, 900) : null;
+      const h = (c.h !== null && c.h !== undefined && c.h !== '') ? clampNum(Number(c.h), 26, 480) : null;
+      const fPct = (c.fontScale !== null && c.fontScale !== undefined && c.fontScale !== '') ? clampNum(Number(c.fontScale), 65, 150) : null;
+      return { w, h, fsMul: fPct ? (fPct / 100) : 1 };
+    };
 
-    let y = 22, outerHeader = null;
-    if (includeFrame) {
-      const titleLines = wrapLines(state.exportTitle || 'Allam Cycle Startup Control', totalW - padX * 2, 17, 700, false);
-      const subLines = wrapLines(state.exportSubtitle || '', totalW - padX * 2, 11.5, 400, false);
-      outerHeader = { y: 18, titleLines, subLines, ruleY: 18 + titleLines.length * 22 + (state.exportSubtitle ? subLines.length * 16 + 4 : 0) + 8 };
-      y = outerHeader.ruleY + 18;
-    }
-    let headerY = null;
-    if (vis.colHeaders) { headerY = y + sz.colHead; y = headerY + 18; }
+    const sz = {
+      colHead: 10.5 * fs, term: 12.2 * fs, phaseT: 12.2 * fs, bullet: 10.8 * fs,
+      gate: 10.8 * fs, pill: 9.6 * fs, bTag: 9.4 * fs, bObj: 11.4 * fs, bSub: 9.9 * fs,
+      extT: 11.3 * fs, extSub: 10.0 * fs, optLbl: 9.5 * fs, constT: 10.2 * fs
+    };
 
+    const baseBasisW = clampNum(Number(lay.basisW), 140, 380) || DEFAULT_LAYOUT.basisW;
+    const baseCenterW = clampNum(Number(lay.centerW), 260, 620) || DEFAULT_LAYOUT.centerW;
+    const baseExtW = clampNum(Number(lay.extW), 140, 380) || DEFAULT_LAYOUT.extW;
+
+    // Step 1: Measure every individual box using its own custom width, height & fontScale
     const measurePhase = (id, styleKey) => {
-      const it = nd[id], inW = centerW - 30;
-      const titleLines = wrapLines(it.title, inW, sz.phaseT, 700, false);
-      const bulletBlocks = (it.bullets || []).map(b => wrapLines(b, inW - 14, sz.bullet, 500, false));
-      const titleLH = sz.phaseT * 1.32, bulletLH = sz.bullet * 1.38;
+      const it = nd[id], cfg = getBoxCfg(id);
+      const w = cfg.w || baseCenterW;
+      const tFs = sz.phaseT * cfg.fsMul, bFs = sz.bullet * cfg.fsMul;
+      const inW = Math.max(80, w - 30);
+      const titleLines = wrapLines(it.title, inW, tFs, 700, false);
+      const bulletBlocks = (it.bullets || []).map(b => wrapLines(b, inW - 14, bFs, 500, false));
+      const titleLH = tFs * 1.32, bulletLH = bFs * 1.38;
       const bH = bulletBlocks.reduce((a, l) => a + l.length * bulletLH + 3, 0);
-      return { id, styleKey, x: centerX, w: centerW, h: Math.max(54, 12 + titleLines.length * titleLH + (bulletBlocks.length ? 6 + bH : 2) + 8), titleLines, bulletBlocks, bulletLH, titleLH };
+      const contentH = titleLines.length * titleLH + (bulletBlocks.length ? 6 + bH : 0);
+      const autoH = Math.max(54, Math.ceil(12 + contentH + 10));
+      const h = cfg.h ? Math.max(36, cfg.h) : autoH;
+      return { id, styleKey, w, h, autoW: baseCenterW, autoH, contentH, titleLines, bulletBlocks, bulletLH, titleLH, tFs, bFs };
     };
+
     const measureBasis = (id, kind) => {
-      const it = nd[id], inW = basisW - 22, tagH = sz.bTag + 9;
-      const objLines = wrapLines(it.obj, inW, sz.bObj, 700, true), subLines = it.sub ? wrapLines(it.sub, inW, sz.bSub, 400, false) : [];
-      return { id, kind, x: basisX, w: basisW, h: Math.max(56, 10 + tagH + 6 + objLines.length * sz.bObj * 1.28 + (subLines.length ? subLines.length * sz.bSub * 1.3 + 3 : 0) + 8), tag: it.tag, objLines, subLines, tagH };
+      const it = nd[id], cfg = getBoxCfg(id);
+      const w = cfg.w || baseBasisW;
+      const tagFs = sz.bTag * cfg.fsMul, objFs = sz.bObj * cfg.fsMul, subFs = sz.bSub * cfg.fsMul;
+      const inW = Math.max(60, w - 22), tagH = tagFs + 9;
+      const objLines = wrapLines(it.obj, inW, objFs, 700, true);
+      const subLines = it.sub ? wrapLines(it.sub, inW, subFs, 400, false) : [];
+      const contentH = tagH + 6 + objLines.length * objFs * 1.28 + (subLines.length ? subLines.length * subFs * 1.3 + 3 : 0);
+      const autoH = Math.max(56, Math.ceil(10 + contentH + 8));
+      const h = cfg.h ? Math.max(36, cfg.h) : autoH;
+      return { id, kind, w, h, autoW: baseBasisW, autoH, contentH, tag: it.tag, objLines, subLines, tagH, tagFs, objFs, subFs };
     };
+
     const measureGate = id => {
-      const it = nd[id], qLines = wrapLines(it.question, Math.min(230, centerW * 0.56), sz.gate, 600, false), qLH = sz.gate * 1.28;
-      const maxLW = Math.max(...qLines.map(l => measureTextWidth(l, sz.gate, 600, false)), 90);
-      return { id, cx: centerCx, w: Math.min(centerW - 32, Math.max(220, maxLW * 1.48 + 38)), h: Math.max(58, qLines.length * qLH * 1.85 + 22), qLines, qLH, yesLabel: it.yesLabel, noLabel: it.noLabel };
+      const it = nd[id], cfg = getBoxCfg(id);
+      const gFs = sz.gate * cfg.fsMul;
+      const maxWrap = cfg.w ? Math.max(64, cfg.w * 0.58) : Math.min(240, baseCenterW * 0.56);
+      const qLines = wrapLines(it.question, maxWrap, gFs, 600, false), qLH = gFs * 1.28;
+      const maxLW = Math.max(...qLines.map(l => measureTextWidth(l, gFs, 600, false)), 90);
+      const autoW = Math.round(Math.min(baseCenterW - 24, Math.max(210, maxLW * 1.48 + 38)) * gateScale);
+      const autoH = Math.round(Math.max(56, qLines.length * qLH * 1.85 + 22) * gateScale);
+      const w = cfg.w ? Math.max(120, cfg.w) : autoW;
+      const h = cfg.h ? Math.max(40, cfg.h) : autoH;
+      return { id, w, h, autoW, autoH, qLines, qLH, gFs, yesLabel: it.yesLabel, noLabel: it.noLabel };
     };
+
     const measureTerm = id => {
-      const lines = wrapLines(nd[id].title || '', centerW - 56, sz.term, 700, false), lh = sz.term * 1.3;
-      const w = Math.min(centerW - 12, Math.max(...lines.map(l => measureTextWidth(l, sz.term, 700, false)), 160) + 46);
-      return { id, x: centerCx - w / 2, w, h: Math.max(36, lines.length * lh + 16), lines, lh };
+      const cfg = getBoxCfg(id), tFs = sz.term * cfg.fsMul;
+      const wrapW = cfg.w ? Math.max(60, cfg.w - 32) : (baseCenterW - 56);
+      const lines = wrapLines(nd[id].title || '', wrapW, tFs, 700, false), lh = tFs * 1.3;
+      const autoW = Math.round(Math.min(baseCenterW - 12, Math.max(...lines.map(l => measureTextWidth(l, tFs, 700, false)), 160) + 46));
+      const autoH = Math.round(Math.max(36, lines.length * lh + 16));
+      const w = cfg.w ? Math.max(100, cfg.w) : autoW;
+      const h = cfg.h ? Math.max(28, cfg.h) : autoH;
+      return { id, w, h, autoW, autoH, lines, lh, tFs };
     };
+
     const measureExt = (id, styleKey) => {
-      const it = nd[id], inW = extW - 24, tLines = wrapLines(it.title, inW, sz.extT, 700, false), sLines = it.sub ? wrapLines(it.sub, inW, sz.extSub, 500, false) : [];
-      return { id, styleKey, x: extX, w: extW, h: Math.max(50, 12 + tLines.length * sz.extT * 1.3 + (sLines.length ? 4 + sLines.length * sz.extSub * 1.32 : 0) + 10), tLines, sLines };
+      const it = nd[id], cfg = getBoxCfg(id);
+      const w = cfg.w || baseExtW;
+      const tFs = sz.extT * cfg.fsMul, sFs = sz.extSub * cfg.fsMul;
+      const inW = Math.max(60, w - 24);
+      const tLines = wrapLines(it.title, inW, tFs, 700, false);
+      const sLines = it.sub ? wrapLines(it.sub, inW, sFs, 500, false) : [];
+      const contentH = tLines.length * tFs * 1.3 + (sLines.length ? 4 + sLines.length * sFs * 1.32 : 0);
+      const autoH = Math.max(50, Math.ceil(12 + contentH + 10));
+      const h = cfg.h ? Math.max(34, cfg.h) : autoH;
+      return { id, styleKey, w, h, autoW: baseExtW, autoH, contentH, tLines, sLines, tFs, sFs };
     };
 
     const start = measureTerm('start'), end = measureTerm('end');
@@ -316,6 +364,49 @@
     const g1 = measureGate('gate_1'), g2 = measureGate('gate_2'), g3 = measureGate('gate_3'), g4 = measureGate('gate_4');
     const b0 = measureBasis('basis_p0', 'opt'), b1 = measureBasis('basis_p1', 'opt'), b28 = measureBasis('basis_p28', 'opt'), b9 = measureBasis('basis_p9', 'steady'), b10 = measureBasis('basis_p10', 'ref');
     const eHeat = measureExt('ext_heat', 'extHeat'), eO2 = measureExt('ext_o2', 'extO2'), eAsu = measureExt('ext_asu', 'extAsu');
+
+    // Step 2: Compute column envelopes so widened individual boxes never collide
+    const basisW = Math.max(baseBasisW, b0.w, b1.w, b28.w, b9.w, b10.w);
+    const centerW = Math.max(baseCenterW, start.w, end.w, p0.w, p1.w, p28.w, p9.w, p10.w, g1.w, g2.w, g3.w, g4.w);
+    const extW = Math.max(baseExtW, eHeat.w, eO2.w, eAsu.w);
+
+    const padX = 28, loopGutter = vis.noLoops ? 172 : 44, extGutter = 78;
+    let curX = padX, basisX = 0, basisCx = 0;
+    if (vis.basisCol) { basisX = curX; basisCx = basisX + basisW / 2; curX += basisW + loopGutter; }
+    else curX += vis.noLoops ? 160 : 16;
+
+    const centerX = curX, centerCx = centerX + centerW / 2, centerRight = centerX + centerW;
+    curX = centerRight;
+    let extX = 0, extCx = 0, busX = 0;
+    if (vis.extCol) { busX = centerRight + Math.round(extGutter * 0.52); extX = centerRight + extGutter; extCx = extX + extW / 2; curX = extX + extW + padX; }
+    else curX += padX + 16;
+    const totalW = Math.ceil(curX);
+
+    // Assign horizontal coordinates centered on each column centerline
+    [start, end, p0, p1, p28, p9, p10].forEach(o => { o.x = centerCx - o.w / 2; });
+    [g1, g2, g3, g4].forEach(o => { o.cx = centerCx; o.x = centerCx - o.w / 2; });
+    [b0, b1, b28, b9, b10].forEach(o => { o.x = basisCx - o.w / 2; });
+    [eHeat, eO2, eAsu].forEach(o => { o.x = extCx - o.w / 2; });
+
+    // Step 3: Vertical stacking
+    let y = 22, outerHeader = null;
+    if (includeFrame) {
+      const titleLines = wrapLines(state.exportTitle || 'Allam Cycle Startup Control', totalW - padX * 2, 17, 700, false);
+      const subLines = wrapLines(state.exportSubtitle || '', totalW - padX * 2, 11.5, 400, false);
+      outerHeader = { y: 18, titleLines, subLines, ruleY: 18 + titleLines.length * 22 + (state.exportSubtitle ? subLines.length * 16 + 4 : 0) + 8 };
+      y = outerHeader.ruleY + 18;
+    }
+
+    const colHdrCfg = getBoxCfg('colHeaders');
+    const colHeadFs = sz.colHead * colHdrCfg.fsMul;
+    let headerY = null, colHeaderBox = null;
+    if (vis.colHeaders) {
+      const autoColH = Math.round(colHeadFs + 18);
+      const colH = colHdrCfg.h ? Math.max(24, colHdrCfg.h) : autoColH;
+      headerY = y + colHeadFs;
+      colHeaderBox = { x: padX, y, w: totalW - padX * 2, h: colH, autoW: totalW - padX * 2, autoH: autoColH, fs: colHeadFs };
+      y += colH;
+    }
 
     const place = o => { o.y = y; o.midY = y + o.h / 2; y += o.h; return o; };
     const placeRow = (ph, bs, ex) => {
@@ -330,10 +421,16 @@
     placeRow(p0, b0, eHeat); y += gap; place(g1); y += gap + 6;
     placeRow(p1, b1, null); y += gap; place(g2); y += gap + 8;
 
-    const optTopY = y; y += vis.optFrame ? (sz.optLbl + 22) : 6;
+    const optCfg = getBoxCfg('optFrame');
+    const optLblFs = sz.optLbl * optCfg.fsMul;
+    const optTopY = y; y += vis.optFrame ? (optLblFs + 22) : 6;
     const optEntryY = y - Math.max(10, Math.round(gap * 0.48));
     placeRow(p28, b28, eO2); y += gap; place(g3);
-    const optBotY = y + (vis.optFrame ? 14 : 4); y = optBotY + gap + 6;
+    const autoOptBotY = y + (vis.optFrame ? 14 : 4);
+    const autoOptH = Math.round(autoOptBotY - optTopY);
+    const optH = optCfg.h ? Math.max(autoOptH, optCfg.h) : autoOptH;
+    const optBotY = optTopY + optH;
+    y = optBotY + gap + 6;
     b28.y = p28.midY - b28.h / 2; b28.midY = p28.midY;
 
     placeRow(p9, b9, null); y += gap; place(g4); y += gap + 6;
@@ -344,14 +441,27 @@
       eO2.y = clamped - eO2.h / 2; eO2.midY = clamped;
     }
 
-    const optFrame = { id: 'optFrame', x: vis.noLoops ? centerX - 134 : centerX - 18, y: optTopY, w: (centerRight + 18) - (vis.noLoops ? centerX - 134 : centerX - 18), h: optBotY - optTopY, label: nd.optFrame.label };
+    const optBaseLeft = vis.noLoops ? Math.min(centerX, p28.x, g3.x) - 134 : Math.min(p28.x, g3.x) - 18;
+    const optBaseRight = Math.max(p28.x + p28.w, g3.x + g3.w) + 18;
+    const autoOptW = Math.round(optBaseRight - optBaseLeft);
+    const optW = optCfg.w ? Math.max(200, optCfg.w) : autoOptW;
+    const optX = optCfg.w ? (optBaseLeft + (autoOptW - optW) / 2) : optBaseLeft;
+    const optFrame = { id: 'optFrame', x: optX, y: optTopY, w: optW, h: optH, autoW: autoOptW, autoH: autoOptH, label: nd.optFrame.label, lblFs: optLblFs };
+
     let constraintsBox = null;
     if (vis.constraints) {
       y += gap + 2;
-      const cW = totalW - padX * 2, cLines = wrapLines(nd.constraints.text, cW - 28, sz.constT, 500, false), lh = sz.constT * 1.38;
-      constraintsBox = { id: 'constraints', x: padX, y, w: cW, h: Math.max(34, cLines.length * lh + 16), lines: cLines, lh };
+      const cCfg = getBoxCfg('constraints');
+      const cFs = sz.constT * cCfg.fsMul;
+      const autoCW = totalW - padX * 2;
+      const cW = cCfg.w ? Math.min(totalW - 16, Math.max(220, cCfg.w)) : autoCW;
+      const cLines = wrapLines(nd.constraints.text, cW - 28, cFs, 500, false), lh = cFs * 1.38;
+      const autoCH = Math.max(34, Math.ceil(cLines.length * lh + 16));
+      const cH = cCfg.h ? Math.max(28, cCfg.h) : autoCH;
+      constraintsBox = { id: 'constraints', x: (totalW - cW) / 2, y, w: cW, h: cH, autoW: autoCW, autoH: autoCH, lines: cLines, lh, cFs };
       y += constraintsBox.h;
     }
+
     let outerTakeaway = null;
     if (includeFrame && (state.takeaway || '').trim()) {
       y += 18;
@@ -360,7 +470,19 @@
       y += outerTakeaway.h;
     }
 
-    return { th, fs, r, gap, vis, sz, padX, basisX, basisW, centerX, centerW, centerCx, centerRight, busX, extX, extW, totalW, totalH: Math.ceil(y + 22), outerHeader, outerTakeaway, headerY, start, p0, g1, p1, g2, p28, g3, p9, g4, p10, end, b0, b1, b28, b9, b10, eHeat, eO2, eAsu, optFrame, optEntryY, constraintsBox };
+    const boxMap = {};
+    [start, end, p0, p1, p28, p9, p10, g1, g2, g3, g4, b0, b1, b28, b9, b10, eHeat, eO2, eAsu, optFrame].forEach(o => {
+      boxMap[o.id] = { x: o.x, y: o.y, w: Math.round(o.w), h: Math.round(o.h), autoW: Math.round(o.autoW), autoH: Math.round(o.autoH) };
+    });
+    if (colHeaderBox) boxMap.colHeaders = { x: colHeaderBox.x, y: colHeaderBox.y, w: Math.round(colHeaderBox.w), h: Math.round(colHeaderBox.h), autoW: Math.round(colHeaderBox.autoW), autoH: Math.round(colHeaderBox.autoH) };
+    if (constraintsBox) boxMap.constraints = { x: constraintsBox.x, y: constraintsBox.y, w: Math.round(constraintsBox.w), h: Math.round(constraintsBox.h), autoW: Math.round(constraintsBox.autoW), autoH: Math.round(constraintsBox.autoH) };
+
+    return {
+      th, fs, r, gap, vis, sz, padX, basisX, basisW, basisCx, centerX, centerW, centerCx, centerRight,
+      busX, extX, extW, extCx, totalW, totalH: Math.ceil(y + 22), outerHeader, outerTakeaway,
+      headerY, colHeaderBox, start, p0, g1, p1, g2, p28, g3, p9, g4, p10, end,
+      b0, b1, b28, b9, b10, eHeat, eO2, eAsu, optFrame, optEntryY, constraintsBox, boxMap
+    };
   }
 
   function buildSVGString(state, { exportMode = false, includeFrame = false } = {}) {
@@ -387,21 +509,21 @@
       return `<g class="fc-node" data-node-id="${id}">${inner}<rect class="fc-hover-ring" x="${f2(bx - p)}" y="${f2(by - p)}" width="${f2(bw + p * 2)}" height="${f2(bh + p * 2)}" rx="${f2(Math.min(14, r + 3))}" fill="none" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>${isSel ? `<rect class="fc-selection-box" x="${f2(bx - p)}" y="${f2(by - p)}" width="${f2(bw + p * 2)}" height="${f2(bh + p * 2)}" rx="${f2(Math.min(14, r + 3))}" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>` : ''}</g>`;
     };
 
-    if (vis.colHeaders && g.headerY !== null) {
-      const ch = state.nodes.colHeaders, parts = [];
-      const addH = (x, w, t) => { parts.push(`<text x="${f2(x + w / 2)}" y="${f2(g.headerY)}" text-anchor="middle" font-family="${sans}" font-size="${f2(sz.colHead)}" font-weight="800" letter-spacing="0.9" fill="${th.colHeaderText}">${escXml(t)}</text><line x1="${f2(x + 8)}" y1="${f2(g.headerY + 6)}" x2="${f2(x + w - 8)}" y2="${f2(g.headerY + 6)}" stroke="${th.colHeaderRule}" stroke-width="1.2"/>`); };
+    if (vis.colHeaders && g.headerY !== null && g.colHeaderBox) {
+      const ch = state.nodes.colHeaders, cFs = g.colHeaderBox.fs, parts = [];
+      const addH = (x, w, t) => { parts.push(`<text x="${f2(x + w / 2)}" y="${f2(g.headerY)}" text-anchor="middle" font-family="${sans}" font-size="${f2(cFs)}" font-weight="800" letter-spacing="0.9" fill="${th.colHeaderText}">${escXml(t)}</text><line x1="${f2(x + 8)}" y1="${f2(g.headerY + 6)}" x2="${f2(x + w - 8)}" y2="${f2(g.headerY + 6)}" stroke="${th.colHeaderRule}" stroke-width="1.2"/>`); };
       if (vis.basisCol) addH(g.basisX, g.basisW, ch.left);
       addH(g.centerX, g.centerW, ch.center);
       if (vis.extCol) addH(g.extX, g.extW, ch.right);
-      out.push(wrapNode('colHeaders', g.padX, g.headerY - sz.colHead - 2, g.totalW - g.padX * 2, sz.colHead + 10, parts.join('')));
+      out.push(wrapNode('colHeaders', g.padX, g.headerY - cFs - 2, g.totalW - g.padX * 2, cFs + 10, parts.join('')));
     }
 
     if (vis.optFrame) {
-      const of = g.optFrame, lw = measureTextWidth(of.label, sz.optLbl, 700, true) + 16;
-      out.push(wrapNode('optFrame', of.x, of.y, of.w, of.h, `<rect x="${f2(of.x)}" y="${f2(of.y)}" width="${f2(of.w)}" height="${f2(of.h)}" rx="${f2(Math.min(14, r + 4))}" fill="${th.optFrameFill}" stroke="${th.optFrameStroke}" stroke-width="${f2(sw * 0.95)}" stroke-dasharray="${th.optFrameDash}"/><rect x="${f2(of.x + 12)}" y="${f2(of.y + 6)}" width="${f2(Math.min(of.w - 24, lw))}" height="${f2(sz.optLbl + 8)}" rx="4" fill="${th.bg}" stroke="${th.optFrameStroke}" stroke-width="0.9"/><text x="${f2(of.x + 20)}" y="${f2(of.y + 7 + sz.optLbl)}" font-family="${mono}" font-size="${f2(sz.optLbl)}" font-weight="700" fill="${th.optFrameText}">${escXml(of.label)}</text>`));
+      const of = g.optFrame, lw = measureTextWidth(of.label, of.lblFs, 700, true) + 16;
+      out.push(wrapNode('optFrame', of.x, of.y, of.w, of.h, `<rect x="${f2(of.x)}" y="${f2(of.y)}" width="${f2(of.w)}" height="${f2(of.h)}" rx="${f2(Math.min(14, r + 4))}" fill="${th.optFrameFill}" stroke="${th.optFrameStroke}" stroke-width="${f2(sw * 0.95)}" stroke-dasharray="${th.optFrameDash}"/><rect x="${f2(of.x + 12)}" y="${f2(of.y + 6)}" width="${f2(Math.min(of.w - 24, lw))}" height="${f2(of.lblFs + 8)}" rx="4" fill="${th.bg}" stroke="${th.optFrameStroke}" stroke-width="0.9"/><text x="${f2(of.x + 20)}" y="${f2(of.y + 7 + of.lblFs)}" font-family="${mono}" font-size="${f2(of.lblFs)}" font-weight="700" fill="${th.optFrameText}">${escXml(of.label)}</text>`));
     }
 
-    // Connectors
+    // Connectors (anchored to each individual box's actual coordinates)
     const conn = [];
     const downArr = (y1, y2, lbl) => {
       conn.push(`<line x1="${f2(g.centerCx)}" y1="${f2(y1)}" x2="${f2(g.centerCx)}" y2="${f2(y2 - 2)}" stroke="${th.arrow}" stroke-width="${f2(sw)}" marker-end="url(#arrMain)"/>`);
@@ -417,7 +539,7 @@
 
     if (vis.noLoops) {
       const noLoop = (gt, ph) => {
-        const sx = gt.cx - gt.w / 2, sy = gt.midY, lx = g.centerX - 48, ey = ph.y + ph.h * 0.74;
+        const sx = gt.cx - gt.w / 2, sy = gt.midY, lx = Math.min(sx, ph.x) - 44, ey = ph.y + ph.h * 0.74;
         conn.push(`<path d="M ${f2(sx)} ${f2(sy)} L ${f2(lx)} ${f2(sy)} L ${f2(lx)} ${f2(ey)} L ${f2(ph.x - 2)} ${f2(ey)}" fill="none" stroke="${th.arrowNo}" stroke-width="${f2(sw * 0.92)}" stroke-linejoin="round" marker-end="url(#arrNo)"/>`);
         if (gt.noLabel) {
           const lw = measureTextWidth(gt.noLabel, sz.pill, 700, false) + 14, lh = sz.pill + 7, py = (ph.y + ph.h + sy) / 2;
@@ -426,7 +548,7 @@
         }
       };
       noLoop(g.g1, g.p0); noLoop(g.g2, g.p1); noLoop(g.g4, g.p9);
-      const sx = g.g3.cx - g.g3.w / 2, sy = g.g3.midY, lx = g.centerX - 66;
+      const sx = g.g3.cx - g.g3.w / 2, sy = g.g3.midY, lx = Math.min(sx, g.p28.x) - 62;
       conn.push(`<path d="M ${f2(sx)} ${f2(sy)} L ${f2(lx)} ${f2(sy)} L ${f2(lx)} ${f2(g.optEntryY)} L ${f2(g.centerCx - 3)} ${f2(g.optEntryY)}" fill="none" stroke="${th.arrowNo}" stroke-width="${f2(sw * 1.15)}" stroke-linejoin="round" marker-end="url(#arrNo)"/>`);
       if (g.g3.noLabel) {
         const lw = measureTextWidth(g.g3.noLabel, sz.pill, 700, false) + 14, lh = sz.pill + 8, px = Math.max(g.optFrame.x + 6, lx - lw / 2);
@@ -435,67 +557,80 @@
     }
 
     if (vis.basisCol) {
-      const tick = (b, tx, ty) => conn.push(`<line x1="${f2(b.x + b.w + 2)}" y1="${f2(ty)}" x2="${f2(tx - 3)}" y2="${f2(ty)}" stroke="${th.tickLine}" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="${f2(tx - 2)}" cy="${f2(ty)}" r="2.4" fill="${th.tickLine}"/>`);
-      tick(g.b0, g.centerX, g.p0.y + g.p0.h * 0.28); tick(g.b1, g.centerX, g.p1.y + g.p1.h * 0.28);
-      tick(g.b28, vis.optFrame ? g.optFrame.x : (vis.noLoops ? g.centerX - 134 : g.centerX), g.p28.midY);
-      tick(g.b9, g.centerX, g.p9.y + g.p9.h * 0.28); tick(g.b10, g.centerX, g.p10.midY);
+      const tick = (b, tx, ty) => {
+        const x1 = b.x + b.w + 2, x2 = Math.max(x1 + 6, tx - 3);
+        conn.push(`<line x1="${f2(x1)}" y1="${f2(ty)}" x2="${f2(x2)}" y2="${f2(ty)}" stroke="${th.tickLine}" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="${f2(x2 + 1)}" cy="${f2(ty)}" r="2.4" fill="${th.tickLine}"/>`);
+      };
+      tick(g.b0, g.p0.x, g.p0.y + g.p0.h * 0.28);
+      tick(g.b1, g.p1.x, g.p1.y + g.p1.h * 0.28);
+      tick(g.b28, vis.optFrame ? g.optFrame.x : (vis.noLoops ? Math.min(g.p28.x, g.g3.x) - 120 : g.p28.x), g.p28.midY);
+      tick(g.b9, g.p9.x, g.p9.y + g.p9.h * 0.28);
+      tick(g.b10, g.p10.x, g.p10.midY);
     }
 
     if (vis.extCol) {
       const bx = g.busX;
-      conn.push(`<line x1="${f2(g.eHeat.x)}" y1="${f2(g.p0.midY)}" x2="${f2(g.centerRight + 2)}" y2="${f2(g.p0.midY)}" stroke="${th.extHeat.stroke}" stroke-width="${f2(sw)}" marker-end="url(#arrExt)"/>`);
+      conn.push(`<line x1="${f2(g.eHeat.x)}" y1="${f2(g.p0.midY)}" x2="${f2(g.p0.x + g.p0.w + 2)}" y2="${f2(g.p0.midY)}" stroke="${th.extHeat.stroke}" stroke-width="${f2(sw)}" marker-end="url(#arrExt)"/>`);
       conn.push(`<line x1="${f2(g.eO2.x)}" y1="${f2(g.eO2.midY)}" x2="${f2(bx)}" y2="${f2(g.eO2.midY)}" stroke="${th.extO2.stroke}" stroke-width="${f2(sw)}"/><line x1="${f2(bx)}" y1="${f2(g.p1.midY)}" x2="${f2(bx)}" y2="${f2(g.p9.midY)}" stroke="${th.extO2.stroke}" stroke-width="${f2(sw)}"/><circle cx="${f2(bx)}" cy="${f2(g.eO2.midY)}" r="3.2" fill="${th.extO2.stroke}"/>`);
-      [g.p1, g.p28, g.p9].forEach(ph => conn.push(`<line x1="${f2(bx)}" y1="${f2(ph.midY)}" x2="${f2(g.centerRight + 2)}" y2="${f2(ph.midY)}" stroke="${th.extO2.stroke}" stroke-width="${f2(sw)}" marker-end="url(#arrExt)"/>`));
-      conn.push(`<line x1="${f2(g.eAsu.x)}" y1="${f2(g.p10.midY)}" x2="${f2(g.centerRight + 2)}" y2="${f2(g.p10.midY)}" stroke="${th.extAsu.stroke}" stroke-width="${f2(sw)}" marker-end="url(#arrExt)"/>`);
+      [g.p1, g.p28, g.p9].forEach(ph => conn.push(`<line x1="${f2(bx)}" y1="${f2(ph.midY)}" x2="${f2(ph.x + ph.w + 2)}" y2="${f2(ph.midY)}" stroke="${th.extO2.stroke}" stroke-width="${f2(sw)}" marker-end="url(#arrExt)"/>`));
+      conn.push(`<line x1="${f2(g.eAsu.x)}" y1="${f2(g.p10.midY)}" x2="${f2(g.p10.x + g.p10.w + 2)}" y2="${f2(g.p10.midY)}" stroke="${th.extAsu.stroke}" stroke-width="${f2(sw)}" marker-end="url(#arrExt)"/>`);
     }
     out.push(`<g class="fc-connectors">${conn.join('')}</g>`);
 
-    // Terminals, Phases, Gates, Basis, External Inputs, Constraints
+    // Terminals
     const renderTerm = (t, fill, stroke, col) => {
-      const sy = t.midY - ((t.lines.length - 1) * t.lh) / 2 + sz.term * 0.35;
-      out.push(wrapNode(t.id, t.x, t.y, t.w, t.h, `<rect x="${f2(t.x)}" y="${f2(t.y)}" width="${f2(t.w)}" height="${f2(t.h)}" rx="${f2(t.h / 2)}" fill="${fill}" stroke="${stroke}" stroke-width="${f2(sw)}"/>` + t.lines.map((ln, i) => `<text x="${f2(g.centerCx)}" y="${f2(sy + i * t.lh)}" text-anchor="middle" font-family="${sans}" font-size="${f2(sz.term)}" font-weight="700" fill="${col}">${escXml(ln)}</text>`).join('')));
+      const sy = t.midY - ((t.lines.length - 1) * t.lh) / 2 + t.tFs * 0.35;
+      out.push(wrapNode(t.id, t.x, t.y, t.w, t.h, `<rect x="${f2(t.x)}" y="${f2(t.y)}" width="${f2(t.w)}" height="${f2(t.h)}" rx="${f2(t.h / 2)}" fill="${fill}" stroke="${stroke}" stroke-width="${f2(sw)}"/>` + t.lines.map((ln, i) => `<text x="${f2(g.centerCx)}" y="${f2(sy + i * t.lh)}" text-anchor="middle" font-family="${sans}" font-size="${f2(t.tFs)}" font-weight="700" fill="${col}">${escXml(ln)}</text>`).join('')));
     };
     renderTerm(g.start, th.startFill, th.startStroke, th.startText); renderTerm(g.end, th.endFill, th.endStroke, th.endText);
 
+    // Phase Cards (vertically centered when custom height exceeds text height)
     [g.p0, g.p1, g.p28, g.p9, g.p10].forEach(ph => {
       const st = th[ph.styleKey], parts = [];
       parts.push(`<rect x="${f2(ph.x)}" y="${f2(ph.y)}" width="${f2(ph.w)}" height="${f2(ph.h)}" rx="${f2(r)}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${f2(sw)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`);
       if (st.double) parts.push(`<rect x="${f2(ph.x + 3.5)}" y="${f2(ph.y + 3.5)}" width="${f2(ph.w - 7)}" height="${f2(ph.h - 7)}" rx="${f2(Math.max(0, r - 2.5))}" fill="none" stroke="${st.stroke}" stroke-width="1"/>`);
       else parts.push(`<rect x="${f2(ph.x)}" y="${f2(ph.y)}" width="5" height="${f2(ph.h)}" rx="${f2(Math.min(2.5, r))}" fill="${st.accent}"/>`);
-      let ty = ph.y + 12 + sz.phaseT * 0.85, tx = ph.x + (st.double ? 16 : 15);
-      ph.titleLines.forEach(ln => { parts.push(`<text x="${f2(tx)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(sz.phaseT)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += ph.titleLH; });
+      const topPad = Math.max(10, (ph.h - ph.contentH) / 2);
+      let ty = ph.y + topPad + ph.tFs * 0.85, tx = ph.x + (st.double ? 16 : 15);
+      ph.titleLines.forEach(ln => { parts.push(`<text x="${f2(tx)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(ph.tFs)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += ph.titleLH; });
       ty += 4;
-      ph.bulletBlocks.forEach(lns => { lns.forEach((ln, li) => { if (li === 0) parts.push(`<circle cx="${f2(tx + 3)}" cy="${f2(ty - sz.bullet * 0.34)}" r="2.1" fill="${st.accent}"/>`); parts.push(`<text x="${f2(tx + 12)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(sz.bullet)}" font-weight="500" fill="${st.text}">${escXml(ln)}</text>`); ty += ph.bulletLH; }); ty += 3; });
+      ph.bulletBlocks.forEach(lns => { lns.forEach((ln, li) => { if (li === 0) parts.push(`<circle cx="${f2(tx + 3)}" cy="${f2(ty - ph.bFs * 0.34)}" r="2.1" fill="${st.accent}"/>`); parts.push(`<text x="${f2(tx + 12)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(ph.bFs)}" font-weight="500" fill="${st.text}">${escXml(ln)}</text>`); ty += ph.bulletLH; }); ty += 3; });
       out.push(wrapNode(ph.id, ph.x, ph.y, ph.w, ph.h, parts.join('')));
     });
 
+    // Decision Gates
     [g.g1, g.g2, g.g3, g.g4].forEach(gt => {
       const pts = `${f2(gt.cx)},${f2(gt.y)} ${f2(gt.cx + gt.w / 2)},${f2(gt.midY)} ${f2(gt.cx)},${f2(gt.y + gt.h)} ${f2(gt.cx - gt.w / 2)},${f2(gt.midY)}`;
-      const sy = gt.midY - ((gt.qLines.length - 1) * gt.qLH) / 2 + sz.gate * 0.34;
-      out.push(wrapNode(gt.id, gt.cx - gt.w / 2, gt.y, gt.w, gt.h, `<polygon points="${pts}" fill="${th.gate.fill}" stroke="${th.gate.stroke}" stroke-width="${f2(sw)}"/>` + gt.qLines.map((ln, i) => `<text x="${f2(gt.cx)}" y="${f2(sy + i * gt.qLH)}" text-anchor="middle" font-family="${sans}" font-size="${f2(sz.gate)}" font-weight="600" fill="${th.gate.text}">${escXml(ln)}</text>`).join('')));
+      const sy = gt.midY - ((gt.qLines.length - 1) * gt.qLH) / 2 + gt.gFs * 0.34;
+      out.push(wrapNode(gt.id, gt.cx - gt.w / 2, gt.y, gt.w, gt.h, `<polygon points="${pts}" fill="${th.gate.fill}" stroke="${th.gate.stroke}" stroke-width="${f2(sw)}"/>` + gt.qLines.map((ln, i) => `<text x="${f2(gt.cx)}" y="${f2(sy + i * gt.qLH)}" text-anchor="middle" font-family="${sans}" font-size="${f2(gt.gFs)}" font-weight="600" fill="${th.gate.text}">${escXml(ln)}</text>`).join('')));
     });
 
+    // Modeling Basis Cards
     if (vis.basisCol) [g.b0, g.b1, g.b28, g.b9, g.b10].forEach(b => {
       const bs = th.basis, tBg = b.kind === 'ref' ? bs.refTagBg : (b.kind === 'steady' ? bs.steadyTagBg : bs.tagBg), tCol = b.kind === 'ref' ? bs.refTagText : (b.kind === 'steady' ? bs.steadyTagText : bs.tagText);
-      const tW = Math.min(b.w - 18, measureTextWidth(b.tag, sz.bTag, 700, false) + 14), parts = [];
-      parts.push(`<rect x="${f2(b.x)}" y="${f2(b.y)}" width="${f2(b.w)}" height="${f2(b.h)}" rx="${f2(r)}" fill="${bs.fill}" stroke="${bs.stroke}" stroke-width="${f2(sw * 0.85)}"/><rect x="${f2(b.x + 10)}" y="${f2(b.y + 8)}" width="${f2(tW)}" height="${f2(b.tagH)}" rx="4" fill="${tBg}"/><text x="${f2(b.x + 17)}" y="${f2(b.y + 8 + b.tagH * 0.7)}" font-family="${sans}" font-size="${f2(sz.bTag)}" font-weight="700" fill="${tCol}">${escXml(b.tag)}</text>`);
-      let ty = b.y + 14 + b.tagH + sz.bObj * 0.85;
-      b.objLines.forEach(ln => { parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${mono}" font-size="${f2(sz.bObj)}" font-weight="700" fill="${bs.objText}">${escXml(ln)}</text>`); ty += sz.bObj * 1.28; });
-      if (b.subLines.length) { ty += 2; b.subLines.forEach(ln => { parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(sz.bSub)}" fill="${bs.subText}">${escXml(ln)}</text>`); ty += sz.bSub * 1.3; }); }
+      const tW = Math.min(b.w - 18, measureTextWidth(b.tag, b.tagFs, 700, false) + 14), parts = [];
+      const topPad = Math.max(8, (b.h - b.contentH) / 2);
+      parts.push(`<rect x="${f2(b.x)}" y="${f2(b.y)}" width="${f2(b.w)}" height="${f2(b.h)}" rx="${f2(r)}" fill="${bs.fill}" stroke="${bs.stroke}" stroke-width="${f2(sw * 0.85)}"/><rect x="${f2(b.x + 10)}" y="${f2(b.y + topPad)}" width="${f2(tW)}" height="${f2(b.tagH)}" rx="4" fill="${tBg}"/><text x="${f2(b.x + 17)}" y="${f2(b.y + topPad + b.tagH * 0.7)}" font-family="${sans}" font-size="${f2(b.tagFs)}" font-weight="700" fill="${tCol}">${escXml(b.tag)}</text>`);
+      let ty = b.y + topPad + 6 + b.tagH + b.objFs * 0.85;
+      b.objLines.forEach(ln => { parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${mono}" font-size="${f2(b.objFs)}" font-weight="700" fill="${bs.objText}">${escXml(ln)}</text>`); ty += b.objFs * 1.28; });
+      if (b.subLines.length) { ty += 2; b.subLines.forEach(ln => { parts.push(`<text x="${f2(b.x + 11)}" y="${f2(ty)}" font-family="${sans}" font-size="${f2(b.subFs)}" fill="${bs.subText}">${escXml(ln)}</text>`); ty += b.subFs * 1.3; }); }
       out.push(wrapNode(b.id, b.x, b.y, b.w, b.h, parts.join('')));
     });
 
+    // External Utility Input Cards
     if (vis.extCol) [g.eHeat, g.eO2, g.eAsu].forEach(ex => {
       const st = th[ex.styleKey], parts = [`<rect x="${f2(ex.x)}" y="${f2(ex.y)}" width="${f2(ex.w)}" height="${f2(ex.h)}" rx="${f2(r)}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${f2(sw)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`];
-      let ty = ex.y + 12 + sz.extT * 0.85;
-      ex.tLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${sans}" font-size="${f2(sz.extT)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += sz.extT * 1.3; });
-      if (ex.sLines.length) { ty += 3; ex.sLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${mono}" font-size="${f2(sz.extSub)}" font-weight="500" fill="${st.sub}">${escXml(ln)}</text>`); ty += sz.extSub * 1.32; }); }
+      const topPad = Math.max(10, (ex.h - ex.contentH) / 2);
+      let ty = ex.y + topPad + ex.tFs * 0.85;
+      ex.tLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${sans}" font-size="${f2(ex.tFs)}" font-weight="700" fill="${st.title}">${escXml(ln)}</text>`); ty += ex.tFs * 1.3; });
+      if (ex.sLines.length) { ty += 3; ex.sLines.forEach(ln => { parts.push(`<text x="${f2(ex.x + ex.w / 2)}" y="${f2(ty)}" text-anchor="middle" font-family="${mono}" font-size="${f2(ex.sFs)}" font-weight="500" fill="${st.sub}">${escXml(ln)}</text>`); ty += ex.sFs * 1.32; }); }
       out.push(wrapNode(ex.id, ex.x, ex.y, ex.w, ex.h, parts.join('')));
     });
 
+    // Constraints Bar
     if (vis.constraints && g.constraintsBox) {
-      const cb = g.constraintsBox, sy = cb.y + cb.h / 2 - ((cb.lines.length - 1) * cb.lh) / 2 + sz.constT * 0.35;
-      out.push(wrapNode('constraints', cb.x, cb.y, cb.w, cb.h, `<rect x="${f2(cb.x)}" y="${f2(cb.y)}" width="${f2(cb.w)}" height="${f2(cb.h)}" rx="${f2(Math.min(8, r))}" fill="${th.constraints.fill}" stroke="${th.constraints.stroke}" stroke-width="1.2"/>` + cb.lines.map((ln, i) => `<text x="${f2(cb.x + cb.w / 2)}" y="${f2(sy + i * cb.lh)}" text-anchor="middle" font-family="${mono}" font-size="${f2(sz.constT)}" font-weight="600" fill="${th.constraints.text}">${escXml(ln)}</text>`).join('')));
+      const cb = g.constraintsBox, sy = cb.y + cb.h / 2 - ((cb.lines.length - 1) * cb.lh) / 2 + cb.cFs * 0.35;
+      out.push(wrapNode('constraints', cb.x, cb.y, cb.w, cb.h, `<rect x="${f2(cb.x)}" y="${f2(cb.y)}" width="${f2(cb.w)}" height="${f2(cb.h)}" rx="${f2(Math.min(8, r))}" fill="${th.constraints.fill}" stroke="${th.constraints.stroke}" stroke-width="1.2"/>` + cb.lines.map((ln, i) => `<text x="${f2(cb.x + cb.w / 2)}" y="${f2(sy + i * cb.lh)}" text-anchor="middle" font-family="${mono}" font-size="${f2(cb.cFs)}" font-weight="600" fill="${th.constraints.text}">${escXml(ln)}</text>`).join('')));
     }
 
     if (includeFrame && g.outerTakeaway) {
@@ -505,7 +640,7 @@
     }
 
     out.push(`</svg>`);
-    return { svg: out.join('\n'), width: g.totalW, height: g.totalH };
+    return { svg: out.join('\n'), width: g.totalW, height: g.totalH, boxMap: g.boxMap };
   }
 
   function texEsc(s) {
@@ -519,41 +654,47 @@
   }
 
   function generateTikZCode(state) {
+    const g = computeFlowchartGeometry(state, false);
     const nd = state.nodes, vis = state.vis, isBW = state.theme === 'bw';
+    const pxToMm = px => (px * 0.19).toFixed(1);
     const phB = ph => [`\\textbf{${texEsc(ph.title)}}`, ...(ph.bullets || []).map(b => `\\scriptsize $\\bullet$ ${texEsc(b)}`)].join(' \\\\ ');
     const bsB = b => [`{\\scriptsize\\textbf{${texEsc(b.tag)}}}`, `\\texttt{\\textbf{${texEsc(b.obj)}}}`, ...(b.sub ? [`{\\scriptsize ${texEsc(b.sub)}}`] : [])].join(' \\\\ ');
     const exB = e => [`\\textbf{${texEsc(e.title)}}`, ...(e.sub ? [`{\\scriptsize\\texttt{${texEsc(e.sub)}}}`] : [])].join(' \\\\ ');
+    const optSize = id => {
+      const bm = g.boxMap[id];
+      return bm ? `, text width=${pxToMm(bm.w - 28)}mm, minimum height=${pxToMm(bm.h)}mm` : '';
+    };
     const L = [
       '% \\usepackage{tikz} + \\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc}',
       '\\begin{figure*}[htbp]', '  \\centering', '  \\resizebox{\\textwidth}{!}{%',
-      '  \\begin{tikzpicture}[font=\\sffamily\\footnotesize, node distance=7mm and 14mm, >={Stealth[length=2.4mm, width=1.8mm]},',
+      `  \\begin{tikzpicture}[font=\\sffamily\\footnotesize, node distance=${(state.verticalGap * 0.32).toFixed(1)}mm and 14mm, >={Stealth[length=2.4mm, width=1.8mm]},`,
       `    term/.style={rectangle, rounded corners=4mm, draw=black, fill=${isBW ? 'black!90' : 'blue!10!black'}, text=white, font=\\sffamily\\footnotesize\\bfseries, minimum height=7.5mm, inner xsep=5mm, align=center},`,
-      `    phase/.style={rectangle, rounded corners=${(state.cornerRadius * 0.25).toFixed(1)}mm, draw=${isBW ? 'black' : 'blue!60!black'}, fill=${isBW ? 'black!3' : 'blue!4'}, thick, text width=74mm, align=left, inner sep=3mm},`,
+      `    phase/.style={rectangle, rounded corners=${(state.cornerRadius * 0.25).toFixed(1)}mm, draw=${isBW ? 'black' : 'blue!60!black'}, fill=${isBW ? 'black!3' : 'blue!4'}, thick, text width=${pxToMm(g.centerW - 28)}mm, align=left, inner sep=3mm},`,
       `    phaseP9/.style={phase, draw=${isBW ? 'black, dashed' : 'orange!80!black'}, fill=${isBW ? 'white' : 'orange!7'}},`,
       `    phaseP10/.style={phase, draw=${isBW ? 'black, double' : 'cyan!75!black'}, fill=${isBW ? 'black!6' : 'cyan!7'}},`,
       '    gate/.style={diamond, aspect=2.6, draw=black!80, fill=white, thick, text width=38mm, align=center, inner sep=1.2mm, font=\\sffamily\\scriptsize\\bfseries},',
-      '    basis/.style={rectangle, rounded corners=1.8mm, draw=black!45, fill=white, text width=42mm, align=left, inner sep=2.2mm},',
-      `    ext/.style={rectangle, rounded corners=1.8mm, draw=${isBW ? 'black, dashed' : 'teal!75!black'}, fill=${isBW ? 'white' : 'teal!5'}, thick, text width=42mm, align=center, inner sep=2.4mm},`,
+      `    basis/.style={rectangle, rounded corners=1.8mm, draw=black!45, fill=white, text width=${pxToMm(g.basisW - 20)}mm, align=left, inner sep=2.2mm},`,
+      `    ext/.style={rectangle, rounded corners=1.8mm, draw=${isBW ? 'black, dashed' : 'teal!75!black'}, fill=${isBW ? 'white' : 'teal!5'}, thick, text width=${pxToMm(g.extW - 20)}mm, align=center, inner sep=2.4mm},`,
       `    yeslbl/.style={rectangle, rounded corners=2mm, draw=${isBW ? 'black' : 'green!55!black'}, fill=white, font=\\sffamily\\scriptsize\\bfseries, inner sep=1.2mm},`,
       `    nolbl/.style={rectangle, rounded corners=2mm, draw=${isBW ? 'black' : 'red!70!black'}, fill=${isBW ? 'black!5' : 'red!5'}, font=\\sffamily\\scriptsize\\bfseries, inner sep=1.2mm}]`,
       `    \\node[term] (start) {${texEsc(nd.start.title)}};`,
-      `    \\node[phase, below=of start] (p0) {${phB(nd.phase_p0)}};`,
+      `    \\node[phase${optSize('phase_p0')}, below=of start] (p0) {${phB(nd.phase_p0)}};`,
       `    \\node[gate, below=of p0] (g1) {${texEsc(nd.gate_1.question)}};`,
-      `    \\node[phase, below=8mm of g1] (p1) {${phB(nd.phase_p1)}};`,
+      `    \\node[phase${optSize('phase_p1')}, below=8mm of g1] (p1) {${phB(nd.phase_p1)}};`,
       `    \\node[gate, below=of p1] (g2) {${texEsc(nd.gate_2.question)}};`,
-      `    \\node[phase, below=12mm of g2] (p28) {${phB(nd.phase_p28)}};`,
+      `    \\node[phase${optSize('phase_p28')}, below=12mm of g2] (p28) {${phB(nd.phase_p28)}};`,
       `    \\node[gate, below=of p28] (g3) {${texEsc(nd.gate_3.question)}};`,
-      `    \\node[phaseP9, below=11mm of g3] (p9) {${phB(nd.phase_p9)}};`,
+      `    \\node[phaseP9${optSize('phase_p9')}, below=11mm of g3] (p9) {${phB(nd.phase_p9)}};`,
       `    \\node[gate, below=of p9] (g4) {${texEsc(nd.gate_4.question)}};`,
-      `    \\node[phaseP10, below=8mm of g4] (p10) {${phB(nd.phase_p10)}};`,
+      `    \\node[phaseP10${optSize('phase_p10')}, below=8mm of g4] (p10) {${phB(nd.phase_p10)}};`,
       `    \\node[term, below=of p10] (end) {${texEsc(nd.end.title)}};`
     ];
     if (vis.optFrame) L.push(`    \\node[draw=${isBW ? 'black, dash pattern=on 4pt off 2pt on 1pt off 2pt' : 'blue!70, dashed'}, rounded corners=2.5mm, inner xsep=15mm, inner ysep=5mm, fit=(p28)(g3), label={[anchor=north west, font=\\ttfamily\\scriptsize\\bfseries, xshift=2mm, yshift=-1mm]north west:${texEsc(nd.optFrame.label)}}] (optbox) {};`);
     if (vis.basisCol) {
-      L.push(`    \\node[basis, left=26mm of p0] (b0) {${bsB(nd.basis_p0)}};`, `    \\node[basis, left=26mm of p1] (b1) {${bsB(nd.basis_p1)}};`, `    \\node[basis, left=26mm of p28] (b28) {${bsB(nd.basis_p28)}};`, `    \\node[basis, left=26mm of p9] (b9) {${bsB(nd.basis_p9)}};`, `    \\node[basis, left=26mm of p10] (b10) {${bsB(nd.basis_p10)}};`, '    \\foreach \\b/\\p in {b0/p0, b1/p1, b9/p9, b10/p10} { \\draw[dotted, thick, black!50] (\\b.east) -- (\\p.west); }', vis.optFrame ? '    \\draw[dotted, thick, black!50] (b28.east) -- (optbox.west |- b28.east);' : '    \\draw[dotted, thick, black!50] (b28.east) -- (p28.west);');
+      L.push(`    \\node[basis${optSize('basis_p0')}, left=26mm of p0] (b0) {${bsB(nd.basis_p0)}};`, `    \\node[basis${optSize('basis_p1')}, left=26mm of p1] (b1) {${bsB(nd.basis_p1)}};`, `    \\node[basis${optSize('basis_p28')}, left=26mm of p28] (b28) {${bsB(nd.basis_p28)}};`, `    \\node[basis${optSize('basis_p9')}, left=26mm of p9] (b9) {${bsB(nd.basis_p9)}};`, `    \\node[basis${optSize('basis_p10')}, left=26mm of p10] (b10) {${bsB(nd.basis_p10)}};`, '    \\foreach \\b/\\p in {b0/p0, b1/p1, b9/p9, b10/p10} { \\draw[dotted, thick, black!50] (\\b.east) -- (\\p.west); }', vis.optFrame ? '    \\draw[dotted, thick, black!50] (b28.east) -- (optbox.west |- b28.east);' : '    \\draw[dotted, thick, black!50] (b28.east) -- (p28.west);');
     }
     if (vis.extCol) {
-      L.push(`    \\node[ext, right=16mm of p0] (eheat) {${exB(nd.ext_heat)}};`, `    \\node[ext, right=16mm of p28] (eo2) {${exB(nd.ext_o2)}};`, `    \\node[ext, right=16mm of p10] (easu) {${exB(nd.ext_asu)}};`, '    \\draw[->, thick] (eheat.west) -- (p0.east);', '    \\coordinate (o2bus) at ($(p28.east)!0.5!(eo2.west)$);', '    \\draw[thick] (eo2.west) -- (o2bus); \\draw[thick] (o2bus |- p1.east) -- (o2bus |- p9.east);', '    \\foreach \\t in {p1, p28, p9} { \\draw[->, thick] (o2bus |- \\t.east) -- (\\t.east); }', '    \\draw[->, thick] (easu.west) -- (p10.east);');
+      L.push(`    \\node[ext${optSize('ext_heat')}, right=16mm of p0] (eheat) {${exB(nd.ext_heat)}};`, `    \\node[ext${optSize('ext_o2')}, right=16mm of p28] (eo2) {${exB(nd.ext_o2)}};`, `    \\node[ext${optSize('ext_asu')}, right=16mm of p10] (easu) {${exB(nd.ext_asu)}};`, '    \\draw[->, thick] (eheat.west) -- (p0.east);', '    \\coordinate (o2bus) at ($(p28.east)!0.5!(eo2.west)$);', '    \\draw[thick] (eo2.west) -- (o2bus); \\draw[thick] (o2bus |- p1.east) -- (o2bus |- p9.east);', '    \\foreach \\t in {p1, p28, p9} { \\draw[->, thick] (o2bus |- \\t.east) -- (\\t.east); }', '    \\draw[->, thick] (easu.west) -- (p10.east);');
     }
     L.push('    \\draw[->, thick] (start) -- (p0); \\draw[->, thick] (p0) -- (g1);', `    \\draw[->, thick] (g1) -- node[yeslbl, right=2mm] {${texEsc(nd.gate_1.yesLabel)}} (p1);`, '    \\draw[->, thick] (p1) -- (g2);', `    \\draw[->, thick] (g2) -- node[yeslbl, right=2mm] {${texEsc(nd.gate_2.yesLabel)}} (p28);`, '    \\draw[->, thick] (p28) -- (g3);', `    \\draw[->, thick] (g3) -- node[yeslbl, right=2mm] {${texEsc(nd.gate_3.yesLabel)}} (p9);`, '    \\draw[->, thick] (p9) -- (g4);', `    \\draw[->, thick] (g4) -- node[yeslbl, right=2mm] {${texEsc(nd.gate_4.yesLabel)}} (p10);`, '    \\draw[->, thick] (p10) -- (end);');
     if (vis.noLoops) {
@@ -567,6 +708,7 @@
 
   global.ALLAM_FLOWCHART = {
     THEMES,
+    DEFAULT_LAYOUT,
     NODE_CATALOG,
     SHOW_HIDE_ITEMS,
     EXPORT_PRESETS,
