@@ -150,7 +150,7 @@
         <div class="px-3.5 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 viva-hide no-print">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-bold text-slate-800">Interactive Supervisory Control Flowchart</span>
-            <span id="stageDimsBadge" class="text-[10.5px] font-mono text-slate-500">Click any box to edit</span>
+            <span id="stageDimsBadge" class="text-[10.5px] font-mono text-slate-500">Click to select · Double-click any box to edit inline</span>
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
@@ -180,8 +180,15 @@
         </div>
 
         <!-- SVG Render Canvas -->
-        <div class="p-3 sm:p-4 overflow-auto bg-white">
+        <div id="svgViewportWrap" class="relative p-3 sm:p-4 overflow-auto bg-white">
           <div id="svgCanvasHost" class="w-full"></div>
+          <div id="inlineSvgEditor" class="hidden absolute z-40 bg-white/95 backdrop-blur-xs border-2 border-blue-600 rounded-xl shadow-2xl p-2.5 space-y-2 text-xs" style="min-width: 240px; max-width: 420px;">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1">
+              <span id="inlineEditorLabel" class="font-bold text-[10.5px] text-blue-700 uppercase tracking-wider truncate">Edit Box</span>
+              <button id="btnInlineClose" type="button" class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold cursor-pointer">Done</button>
+            </div>
+            <div id="inlineEditorBody" class="space-y-1.5"></div>
+          </div>
         </div>
 
         <!-- Editable Takeaway -->
@@ -267,13 +274,25 @@
         exportTitle: '',
         exportSubtitle: '',
         takeaway: '',
-        nodes: {}
+        nodes: {},
+        customNodes: {}
       };
 
-      function applyPreset(presetKey, silent = false) {
+      function mergeCustomNodes(baseNodes) {
+        const merged = deepClone(baseNodes);
+        Object.entries(state.customNodes || {}).forEach(([nid, patch]) => {
+          if (merged[nid]) {
+            merged[nid] = { ...merged[nid], ...deepClone(patch) };
+          }
+        });
+        return merged;
+      }
+
+      function applyPreset(presetKey, silent = false, keepCustomEdits = false) {
         const pr = PRESETS[presetKey] || PRESETS.balanced;
         state.preset = presetKey;
-        state.nodes = deepClone(pr.nodes);
+        if (!keepCustomEdits) state.customNodes = {};
+        state.nodes = mergeCustomNodes(pr.nodes);
         state.exportTitle = pr.exportTitle;
         state.exportSubtitle = pr.exportSubtitle;
         state.takeaway = pr.takeaway;
@@ -302,19 +321,114 @@
           svgEl.querySelectorAll('.fc-node').forEach(node => {
             node.addEventListener('click', e => {
               e.stopPropagation();
-              selectNode(node.dataset.nodeId);
+              selectNode(node.dataset.nodeId, false);
+            });
+            node.addEventListener('dblclick', e => {
+              e.stopPropagation();
+              openInlineEditor(node.dataset.nodeId, node);
             });
           });
         }
-        document.getElementById('stageDimsBadge').textContent = `${res.width} × ${res.height} px · Click any box to edit`;
+        document.getElementById('stageDimsBadge').textContent = `${res.width} × ${res.height} px · Click to select · Double-click any box to edit inline`;
       }
 
-      function selectNode(id) {
+      function selectNode(id, focusField = false) {
         state.selectedNodeId = id;
         const sel = document.getElementById('selectEditNode');
         if (sel && id) sel.value = id;
         renderEditorFields();
         renderFlowchart();
+        if (focusField) {
+          setTimeout(() => {
+            const firstInp = document.querySelector('#nodeEditorFields .node-inp');
+            if (firstInp) { firstInp.focus(); firstInp.select && firstInp.select(); }
+          }, 30);
+        }
+      }
+
+      function closeInlineEditor() {
+        const box = document.getElementById('inlineSvgEditor');
+        if (box) box.classList.add('hidden');
+      }
+
+      function openInlineEditor(id, nodeEl) {
+        const meta = FC.NODE_CATALOG.find(n => n.id === id);
+        const obj = state.nodes[id];
+        if (!meta || !obj) return;
+        state.selectedNodeId = id;
+        const sel = document.getElementById('selectEditNode');
+        if (sel) sel.value = id;
+        renderEditorFields();
+
+        const wrap = document.getElementById('svgViewportWrap');
+        const box = document.getElementById('inlineSvgEditor');
+        const body = document.getElementById('inlineEditorBody');
+        document.getElementById('inlineEditorLabel').textContent = `${meta.label} (Direct Edit)`;
+
+        const mkIn = (k, lbl, v, mono = false) => `
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">${lbl}</label>
+            <input type="text" data-ikey="${k}" value="${UI.escapeHtml(v || '')}" class="inl-inp w-full px-2 py-1 rounded border border-slate-300 bg-white text-xs ${mono ? 'font-mono' : ''} focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
+          </div>`;
+        const mkTa = (k, lbl, v, rows = 3) => `
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">${lbl}</label>
+            <textarea data-ikey="${k}" rows="${rows}" class="inl-inp w-full px-2 py-1 rounded border border-slate-300 bg-white text-xs leading-snug focus:outline-none focus:ring-2 focus:ring-blue-500/40">${UI.escapeHtml(v || '')}</textarea>
+          </div>`;
+
+        const rawBullets = Object.prototype.hasOwnProperty.call(obj, '_bulletsRaw')
+          ? obj._bulletsRaw
+          : (obj.bullets || []).join('\n');
+
+        if (meta.type === 'phase') {
+          body.innerHTML = mkIn('title', 'Title', obj.title) + mkTa('bullets', 'Lines (one per line)', rawBullets, 3);
+        } else if (meta.type === 'gate') {
+          body.innerHTML = mkIn('question', 'Question', obj.question) + mkIn('yesLabel', 'Yes Label', obj.yesLabel) + mkIn('noLabel', 'No Label', obj.noLabel);
+        } else if (meta.type === 'basis') {
+          body.innerHTML = mkIn('tag', 'Badge Tag', obj.tag) + mkIn('obj', 'Formula / Objective', obj.obj, true) + mkIn('sub', 'Subtitle', obj.sub);
+        } else if (meta.type === 'ext') {
+          body.innerHTML = mkIn('title', 'Title', obj.title) + mkIn('sub', 'Subtitle', obj.sub, true);
+        } else if (meta.type === 'terminal') {
+          body.innerHTML = mkIn('title', 'Label', obj.title);
+        } else if (meta.type === 'optFrame') {
+          body.innerHTML = mkIn('label', 'Frame Label', obj.label, true);
+        } else if (meta.type === 'colHeaders') {
+          body.innerHTML = mkIn('left', 'Left Header', obj.left) + mkIn('center', 'Center Header', obj.center) + mkIn('right', 'Right Header', obj.right);
+        } else if (meta.type === 'constraints') {
+          body.innerHTML = mkTa('text', 'Constraints Text', obj.text, 3);
+        }
+
+        const wrapRect = wrap.getBoundingClientRect();
+        const nodeRect = nodeEl.getBoundingClientRect();
+        const left = Math.max(8, Math.min(wrap.scrollWidth - 340, (nodeRect.left - wrapRect.left) + wrap.scrollLeft));
+        const top = Math.max(8, (nodeRect.top - wrapRect.top) + wrap.scrollTop);
+        box.style.left = `${Math.round(left)}px`;
+        box.style.top = `${Math.round(top)}px`;
+        box.classList.remove('hidden');
+
+        body.querySelectorAll('.inl-inp').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const k = inp.dataset.ikey;
+            if (k === 'bullets') {
+              obj._bulletsRaw = inp.value;
+              obj.bullets = inp.value.split('\n').map(s => s.replace(/^\s+/, ''));
+            } else {
+              obj[k] = inp.value;
+            }
+            state.customNodes[id] = deepClone(obj);
+            renderEditorFields();
+            renderFlowchart();
+          });
+          inp.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape' || (ev.key === 'Enter' && inp.tagName === 'INPUT')) {
+              ev.preventDefault();
+              closeInlineEditor();
+            }
+          });
+        });
+
+        const first = body.querySelector('.inl-inp');
+        if (first) { first.focus(); first.select && first.select(); }
       }
 
       function populateNodeSelector() {
@@ -346,9 +460,13 @@
             <textarea data-ekey="${key}" rows="${rows}" class="node-inp w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs leading-snug focus:outline-none focus:ring-2 focus:ring-blue-500/30">${UI.escapeHtml(val || '')}</textarea>
           </div>`;
 
+        const rawBulletText = Object.prototype.hasOwnProperty.call(obj, '_bulletsRaw')
+          ? obj._bulletsRaw
+          : (obj.bullets || []).join('\n');
+
         let html = '';
         if (meta.type === 'phase') {
-          html = mkInput('title', 'Phase Title', obj.title) + mkArea('bullets', 'Bullet Lines (one per line)', (obj.bullets || []).join('\n'), 4);
+          html = mkInput('title', 'Phase Title', obj.title) + mkArea('bullets', 'Bullet Lines (one per line)', rawBulletText, 4);
         } else if (meta.type === 'gate') {
           html = mkInput('question', 'Decision Question', obj.question) + mkInput('yesLabel', 'Yes Branch Label', obj.yesLabel) + mkInput('noLabel', 'No Loop Label', obj.noLabel);
         } else if (meta.type === 'basis') {
@@ -392,6 +510,7 @@
           rBox.addEventListener('input', () => {
             const v = Number(rBox.value);
             obj.boxScale = v;
+            state.customNodes[id] = deepClone(obj);
             const lbl = host.querySelector('#lblNodeBoxScale');
             if (lbl) lbl.textContent = `${v}%`;
             renderFlowchart();
@@ -401,6 +520,7 @@
           rTxt.addEventListener('input', () => {
             const v = Number(rTxt.value);
             obj.textScale = v;
+            state.customNodes[id] = deepClone(obj);
             const lbl = host.querySelector('#lblNodeTextScale');
             if (lbl) lbl.textContent = `${v}%`;
             renderFlowchart();
@@ -410,8 +530,13 @@
         host.querySelectorAll('.node-inp').forEach(inp => {
           inp.addEventListener('input', () => {
             const k = inp.dataset.ekey;
-            if (k === 'bullets') obj.bullets = inp.value.split('\n').map(s => s.trim()).filter(Boolean);
-            else obj[k] = inp.value;
+            if (k === 'bullets') {
+              obj._bulletsRaw = inp.value;
+              obj.bullets = inp.value.split('\n').map(s => s.replace(/^\s+/, ''));
+            } else {
+              obj[k] = inp.value;
+            }
+            state.customNodes[id] = deepClone(obj);
             renderFlowchart();
           });
         });
@@ -510,7 +635,9 @@
         document.getElementById('btnCloseShowHide').addEventListener('click', () => pop.classList.add('hidden'));
         document.getElementById('btnResetShowHide').addEventListener('click', () => { FC.SHOW_HIDE_ITEMS.forEach(i => { state.vis[i.key] = i.def; }); renderShowHideList(); renderFlowchart(); });
         pop.addEventListener('click', e => e.stopPropagation());
-        document.addEventListener('click', () => pop.classList.add('hidden'));
+        document.getElementById('btnInlineClose').addEventListener('click', closeInlineEditor);
+        document.getElementById('inlineSvgEditor').addEventListener('click', e => e.stopPropagation());
+        document.addEventListener('click', () => { pop.classList.add('hidden'); closeInlineEditor(); });
 
         document.getElementById('selectExportPreset').addEventListener('change', e => { state.exportPreset = e.target.value; });
         document.getElementById('toggleJournalClean').addEventListener('change', e => {
@@ -561,6 +688,7 @@
         document.getElementById('drawerBackdrop').addEventListener('click', closeDrawerSafe);
         window.addEventListener('keydown', e => {
           if (e.key === 'Escape') {
+            closeInlineEditor();
             document.getElementById('tikzModalBackdrop').classList.add('hidden');
             pop.classList.add('hidden');
             if (state.vivaMode) { state.vivaMode = false; document.body.classList.remove('viva-mode'); }
@@ -580,7 +708,7 @@
             if (!sd || !sd.phases) return;
             PHASES = sd.phases;
             PRESETS = FC.buildPresets(PHASES);
-            applyPreset(state.preset, true);
+            applyPreset(state.preset, true, true);
           },
           onThemeSync: t => setTheme(t)
         });
