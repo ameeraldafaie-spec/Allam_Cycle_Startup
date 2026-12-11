@@ -911,7 +911,7 @@
       }
 
       function checkAutoLock() {
-        if (state.adminUnlocked && (Date.now() - state.lastActivityAt > AUTO_LOCK_MS)) {
+        if (false && state.adminUnlocked && (Date.now() - state.lastActivityAt > AUTO_LOCK_MS)) {
           state.adminUnlocked = false;
           if (!document.getElementById('adminModalBackdrop').classList.contains('hidden')) {
             closeAdminModal();
@@ -1481,12 +1481,7 @@
       }
 
       function openAdminModal() {
-        checkAutoLock();
         touchActivity();
-        if (getSavedPinHash() && !state.adminUnlocked) {
-          openPinModal();
-          return;
-        }
         renderAdminModalList();
         document.getElementById('adminModalBackdrop').classList.remove('hidden');
       }
@@ -1835,15 +1830,8 @@
           }
         });
         document.getElementById('btnLockAdminNow').addEventListener('click', () => {
-          if (!getSavedPinHash()) {
-            closeAdminModal();
-            openPinModal();
-            showToast('Set a PIN first to lock the session');
-            return;
-          }
-          state.adminUnlocked = false;
           closeAdminModal();
-          showToast('Admin session locked');
+          showToast('Admin panel closed');
         });
 
         document.getElementById('chkPresenterLock').addEventListener('change', e => {
