@@ -7,6 +7,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="./suite_config.js"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
   <script src="./allam_chart_engine.js"></script>
@@ -56,7 +57,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           03 &middot; Comparison &amp; Workbench
         </span>
-        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+        <div id="studioTabList" class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
           <button type="button" data-tab="tab1" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">C1 &middot; Phase A&rarr;B &amp; Radar</button>
           <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">C2 &middot; Multi-Y XY Sandbox</button>
           <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">C3 &middot; Master Data &amp; LaTeX</button>
@@ -83,7 +84,7 @@
     <section class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 no-print">
       <div id="phaseScrubber" class="flex flex-wrap items-center gap-1.5"></div>
       <div class="flex items-center gap-2 shrink-0 text-[11px] text-slate-500">
-        <span class="hidden sm:inline">Pin any phase across telemetry, sandbox &amp; master table</span>
+        <span id="scrubberHint" class="hidden sm:inline">Pin any phase across active views</span>
         <button id="btnClearPin" type="button" class="hidden px-2 py-0.5 rounded-md font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer transition">Clear Pin &times;</button>
       </div>
     </section>
@@ -240,6 +241,11 @@
         </div>
       </div>
 
+      <!-- Empty State (shown only if all subsections are hidden) -->
+      <div id="emptySubsectionState" class="hidden p-10 text-center text-xs text-slate-500">
+        No sections are currently enabled for display in this studio.
+      </div>
+
       <!-- Editable Takeaway -->
       <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
         <div class="flex items-center justify-between gap-2 mb-1 no-print">
@@ -349,8 +355,110 @@
         showCallouts: true, journalClean: true, exportPreset: 'thesis-4x3',
         vivaMode: false, telemetryCollapsed: false, hoveredP: null, pinnedP: null, openDropdown: null,
         vis: UI.buildDefaultVisibility(SHOW_HIDE_SCHEMA),
-        takeaways: { ...DEFAULT_TAKEAWAYS }, callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })), nextCalloutId: 80
+        takeaways: { ...DEFAULT_TAKEAWAYS }, callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })),
+        hiddenSubs: new Set(),
+        nextCalloutId: 80
       };
+
+      const SUBSECTION_TO_TAB = {
+        delta_radar: 'tab1',
+        xy_sandbox: 'tab2',
+        master_table: 'tab3'
+      };
+      const TAB_TO_SUBSECTION = {
+        tab1: 'delta_radar',
+        tab2: 'xy_sandbox',
+        tab3: 'master_table'
+      };
+      const STUDIO_SUBSECTIONS = [
+        { key: 'delta_radar',  tabSelector: 'button.tab-btn[data-tab="tab1"]', panelSelector: '#viewTab1', optionValues: [] },
+        { key: 'xy_sandbox',   tabSelector: 'button.tab-btn[data-tab="tab2"]', panelSelector: '#viewTab2', optionValues: ['C2A'] },
+        { key: 'master_table', tabSelector: 'button.tab-btn[data-tab="tab3"]', panelSelector: '#viewTab3', optionValues: [] }
+      ];
+
+      function isSubHidden(key) {
+        return state.hiddenSubs.has(key);
+      }
+
+      function isTabHidden(tab) {
+        const subKey = TAB_TO_SUBSECTION[tab];
+        return subKey ? isSubHidden(subKey) : false;
+      }
+
+      function firstVisibleTab() {
+        for (const t of ['tab1', 'tab2', 'tab3']) {
+          if (!isTabHidden(t)) return t;
+        }
+        return null;
+      }
+
+      function syncDrawerSubsectionControls() {
+        const hideCsv = isSubHidden('master_table');
+        const dCsv = document.getElementById('btnDrawerCSV');
+        if (dCsv) dCsv.classList.toggle('hidden', hideCsv);
+
+        const hideCallouts = isSubHidden('xy_sandbox');
+        const addBtn = document.getElementById('btnAddCallout');
+        const calloutSection = addBtn ? addBtn.closest('.space-y-2') : null;
+        if (calloutSection) calloutSection.classList.toggle('hidden', hideCallouts);
+        const addForm = document.getElementById('addCalloutForm');
+        if (addForm && hideCallouts) addForm.classList.add('hidden');
+
+        const hasChartTab = !isSubHidden('delta_radar') || !isSubHidden('xy_sandbox');
+        ['btnExportPNG', 'btnExportSVG', 'btnDrawerPNG', 'btnDrawerSVG'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !hasChartTab);
+        });
+      }
+
+      function applyHiddenSubsections(hiddenSetOrMap, rebuild = true) {
+        const nextSet = (hiddenSetOrMap instanceof Set)
+          ? new Set(hiddenSetOrMap)
+          : UI.getHiddenSubsections('03', hiddenSetOrMap);
+        state.hiddenSubs = nextSet;
+
+        const res = UI.applySubsectionVisibility('03', STUDIO_SUBSECTIONS, nextSet, {
+          tabBarSelector: '#studioTabList',
+          hideTabBarIfSingle: true,
+          getActiveKey: () => TAB_TO_SUBSECTION[state.activeTab],
+          activate: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab) setActiveTab(targetTab, true, false);
+          }
+        });
+
+        const hasAny = res.visibleKeys.length > 0;
+        const emptyEl = document.getElementById('emptySubsectionState');
+        if (emptyEl) emptyEl.classList.toggle('hidden', hasAny);
+
+        // Adapt scrubber hint so hidden subsections are never referenced
+        const hintEl = document.getElementById('scrubberHint');
+        if (hintEl) {
+          const parts = ['telemetry'];
+          if (!isSubHidden('xy_sandbox')) parts.push('sandbox');
+          if (!isSubHidden('master_table')) parts.push('master table');
+          hintEl.textContent = parts.length === 1
+            ? 'Pin any phase to inspect telemetry'
+            : (parts.length === 2
+              ? `Pin any phase across ${parts[0]} & ${parts[1]}`
+              : `Pin any phase across ${parts[0]}, ${parts[1]} & ${parts[2]}`);
+        }
+
+        syncDrawerSubsectionControls();
+
+        if (hasAny) {
+          const validTab = isTabHidden(state.activeTab) ? firstVisibleTab() : state.activeTab;
+          if (validTab) setActiveTab(validTab, true, false);
+        } else {
+          Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+          document.getElementById('takeawayWrap').classList.add('hidden');
+        }
+
+        if (rebuild && hasAny) {
+          if (state.activeTab === 'tab3') renderMasterTable();
+          else requestAnimationFrame(rebuildCharts);
+        }
+      }
 
       const charts = { C1A: null, C1B: null, C2A: null };
       const getTheme = () => UI.getTheme(state.theme);
@@ -498,6 +606,7 @@
 
       function rebuildCharts() {
         Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+        if (!state.activeTab || isTabHidden(state.activeTab)) return;
         if (state.activeTab === 'tab1') {
           renderTab1KPIs();
           if (state.tab1Layout !== 'c1b') charts.C1A = new Chart(document.getElementById('canvas-C1A'), buildC1AConfig(1, false));
@@ -554,6 +663,7 @@
       const getActiveCols = () => TABLE_COLS.filter(c => state.colGroups[c.grp]);
 
       function renderMasterTable() {
+        if (isSubHidden('master_table')) return;
         const cols = getActiveCols();
         const grpBg = { core: 'bg-slate-100', power: 'bg-blue-50/70 text-blue-950', pressure: 'bg-indigo-50/70 text-indigo-950', flow: 'bg-teal-50/70 text-teal-950', model: 'bg-amber-50/70 text-amber-950' };
         document.getElementById('masterThead').innerHTML = `<tr>${cols.map(c => `<th class="py-2 px-2 whitespace-nowrap ${c.align === 'right' ? 'text-right' : 'text-left'} ${grpBg[c.grp]}"><div class="font-bold font-sans">${c.head}</div>${c.sub ? `<div class="text-[9.5px] font-normal text-slate-500">${c.sub}</div>` : ''}</th>`).join('')}</tr>`;
@@ -574,7 +684,7 @@
       function generateLatex() {
         const cols = getActiveCols(), spec = cols.map(c => (c.align === 'right' ? 'r' : 'l')).join('');
         const esc = s => String(s).replace(/%/g, '\\%').replace(/—/g, '--');
-        return ['% Requires \\usepackage{booktabs}', '\\begin{table*}[htbp]', '  \\centering', '  \\caption{Allam cycle Rev3 startup trajectory (P0--P10) including Stage 6 exit and diffuser exit states.}', '  \\label{tab:sco2_startup_master}', '  \\footnotesize', `  \\begin{tabular}{${spec}}`, '    \\toprule', `    ${cols.map(c => c.texHead).join(' & ')} \\\\`, '    \\midrule', ...DATA.map(d => `    ${cols.map(c => esc(c.fmt(d))).join(' & ')} \\\\${d.p === 9 ? '\n    \\addlinespace[2pt]' : ''}`), '    \\bottomrule', '  \\end{tabular}', '\\end{table*}'].join('\n');
+        return ['% Requires \\usepackage{booktabs}', '\\begin{table*}[htbp]', '  \\centering', '  \\caption{Allam cycle startup trajectory (P0--P10) including Stage 6 exit and diffuser exit states.}', '  \\label{tab:sco2_startup_master}', '  \\footnotesize', `  \\begin{tabular}{${spec}}`, '    \\toprule', `    ${cols.map(c => c.texHead).join(' & ')} \\\\`, '    \\midrule', ...DATA.map(d => `    ${cols.map(c => esc(c.fmt(d))).join(' & ')} \\\\${d.p === 9 ? '\n    \\addlinespace[2pt]' : ''}`), '    \\bottomrule', '  \\end{tabular}', '\\end{table*}'].join('\n');
       }
 
       // =========================================================================
@@ -646,13 +756,19 @@
         UI.syncPillGroup('.t1layout-btn', 't1layout', l, 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 't1layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
       }
 
-      function setActiveTab(tab) {
-        if (tab === state.activeTab) return;
+      function setActiveTab(tab, force = false, triggerRender = true) {
+        if (!tab || isTabHidden(tab)) return;
+        if (tab === state.activeTab && !force) return;
         state.activeTab = tab; state.openDropdown = null; renderAllShowHide();
-        ['tab1', 'tab2', 'tab3'].forEach(t => document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab));
+        ['tab1', 'tab2', 'tab3'].forEach(t => {
+          const el = document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`);
+          if (el) el.classList.toggle('hidden', t !== tab || isTabHidden(t));
+        });
         UI.syncPillGroup('.tab-btn', 'tab', tab, 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
         syncTakeaway();
-        if (tab === 'tab3') renderMasterTable(); else requestAnimationFrame(rebuildCharts);
+        if (triggerRender) {
+          if (tab === 'tab3') renderMasterTable(); else requestAnimationFrame(rebuildCharts);
+        }
       }
 
       function setTheme(theme) {
@@ -662,14 +778,17 @@
       }
 
       function syncTakeaway() {
-        const w = document.getElementById('takeawayWrap'); w.classList.toggle('hidden', state.activeTab === 'tab3');
-        if (state.activeTab !== 'tab3') { const ta = document.getElementById('takeawayInput'); ta.value = state.takeaways[state.activeTab] || ''; UI.autoResize(ta); }
+        const w = document.getElementById('takeawayWrap');
+        const hide = !state.activeTab || state.activeTab === 'tab3' || isTabHidden(state.activeTab);
+        w.classList.toggle('hidden', hide);
+        if (!hide) { const ta = document.getElementById('takeawayInput'); ta.value = state.takeaways[state.activeTab] || ''; UI.autoResize(ta); }
       }
 
       function runExport(kind) {
-        if (state.activeTab === 'tab3') { UI.showToast('Switch to Tab 1 or Tab 2 for PNG/SVG (use CSV/LaTeX on Tab 3)'); return; }
+        if (!state.activeTab || isTabHidden(state.activeTab)) { UI.showToast('No visible chart section to export'); return; }
+        if (state.activeTab === 'tab3') { UI.showToast('Use CSV or LaTeX export for the Master Dataset'); return; }
         const plan = state.activeTab === 'tab2'
-          ? { keys: ['C2A'], mode: 'single', tag: `C2A_${state.sandboxY1}_vs_${state.sandboxX}`, title: `C2A. Multi-Series Cross-Plot vs. ${VAR_MAP[state.sandboxX].short}`, sub: 'Rev3 CoolProp cached trajectories (P0–P10).' }
+          ? { keys: ['C2A'], mode: 'single', tag: `C2A_${state.sandboxY1}_vs_${state.sandboxX}`, title: `C2A. Multi-Series Cross-Plot vs. ${VAR_MAP[state.sandboxX].short}`, sub: 'CoolProp thermodynamic model trajectories (P0–P10).' }
           : (state.tab1Layout === 'c1a' ? { keys: ['C1A'], mode: 'single', tag: `C1A_P${state.phaseA}_to_P${state.phaseB}`, title: `C1A. Phase Impact: P${state.phaseA} → P${state.phaseB}`, sub: 'Diverging deltas across core cycle metrics.' }
             : (state.tab1Layout === 'c1b' ? { keys: ['C1B'], mode: 'single', tag: 'C1B_Milestone_Radar', title: 'C1B. Milestone Fingerprint (% of Peak)', sub: 'Normalized comparison of P1, P6, P9 & P10.' }
               : { keys: ['C1A', 'C1B'], mode: 'side', splitFrac: 0.58, tag: `C1_P${state.phaseA}_to_P${state.phaseB}_Radar`, title: `C1. Phase Impact (P${state.phaseA}→P${state.phaseB}) & Milestone Radar`, sub: 'Side-by-side phase-delta quantification and normalized 6-axis profile.' }));
@@ -723,10 +842,10 @@
           if (!Object.values(state.colGroups).some(Boolean)) { state.colGroups.core = true; document.querySelector('[data-colgrp="core"]').checked = true; }
           renderMasterTable();
         }));
-        document.getElementById('btnDownloadCSV').addEventListener('click', () => UI.downloadFile('\uFEFF' + generateCSV(), 'sCO2_Master_Startup_Rev3.csv', 'text/csv;charset=utf-8;'));
+        document.getElementById('btnDownloadCSV').addEventListener('click', () => UI.downloadFile('\uFEFF' + generateCSV(), 'sCO2_Master_Startup.csv', 'text/csv;charset=utf-8;'));
         document.getElementById('btnCopyCSV').addEventListener('click', () => UI.copyToClipboard(generateCSV(), 'Copied Master CSV'));
         document.getElementById('btnCopyLatex').addEventListener('click', () => UI.copyToClipboard(generateLatex(), 'Copied LaTeX booktabs table'));
-        document.getElementById('btnDownloadTex').addEventListener('click', () => UI.downloadFile(generateLatex(), 'sCO2_Master_Startup_Rev3.tex', 'application/x-tex;charset=utf-8;'));
+        document.getElementById('btnDownloadTex').addEventListener('click', () => UI.downloadFile(generateLatex(), 'sCO2_Master_Startup.tex', 'application/x-tex;charset=utf-8;'));
         document.getElementById('btnToggleLatexPreview').addEventListener('click', e => { state.latexPreviewOpen = !state.latexPreviewOpen; document.getElementById('latexPreview').classList.toggle('hidden', !state.latexPreviewOpen); e.currentTarget.textContent = state.latexPreviewOpen ? 'Hide Preview' : 'Show Preview'; });
 
         document.querySelectorAll('.labelmode-btn').forEach(b => b.addEventListener('click', () => {
@@ -739,6 +858,7 @@
         document.getElementById('btnCancelAddCallout').addEventListener('click', () => document.getElementById('addCalloutForm').classList.add('hidden'));
         document.getElementById('addCalloutForm').addEventListener('submit', e => {
           e.preventDefault();
+          if (isSubHidden('xy_sandbox')) return;
           const p = Number(document.getElementById('newCalloutTarget').value), d = DATA[p], xM = VAR_MAP[state.sandboxX], yM = VAR_MAP[state.sandboxY1];
           state.callouts.push({ id: `c${state.nextCalloutId++}`, chartKey: 'C2A', phaseP: p, title: document.getElementById('newCalloutTitle').value.trim() || UI.phaseShortTag(p), detail: document.getElementById('newCalloutDetail').value.trim() || `${xM.short} ${d[xM.key]?.toFixed(1) ?? '—'} · ${yM.short} ${d[yM.key]?.toFixed(1) ?? '—'}`, accent: '#0284c7', x: 0.34, y: 0.22 });
           state.showCallouts = true; document.getElementById('toggleCallouts').checked = true; state.vis.C2A.elements.callouts = true; renderAllShowHide();
@@ -763,7 +883,7 @@
         document.getElementById('btnExportSVG').addEventListener('click', () => runExport('svg'));
         document.getElementById('btnDrawerPNG').addEventListener('click', () => { UI.closeDrawer(); runExport('png'); });
         document.getElementById('btnDrawerSVG').addEventListener('click', () => { UI.closeDrawer(); runExport('svg'); });
-        const dCsv = document.getElementById('btnDrawerCSV'); if (dCsv) dCsv.addEventListener('click', () => { UI.closeDrawer(); UI.downloadFile('\uFEFF' + generateCSV(), 'sCO2_Master_Startup_Rev3.csv', 'text/csv;charset=utf-8;'); });
+        const dCsv = document.getElementById('btnDrawerCSV'); if (dCsv) dCsv.addEventListener('click', () => { if (isSubHidden('master_table')) return; UI.closeDrawer(); UI.downloadFile('\uFEFF' + generateCSV(), 'sCO2_Master_Startup.csv', 'text/csv;charset=utf-8;'); });
         document.getElementById('btnClearPin').addEventListener('click', () => { state.pinnedP = null; UI.notifyParentPhase(null); renderScrubber(); syncActivePhaseUI(); });
         document.getElementById('btnToggleTelemetry').addEventListener('click', e => { state.telemetryCollapsed = !state.telemetryCollapsed; document.getElementById('telemetryBody').classList.toggle('hidden', state.telemetryCollapsed); e.currentTarget.textContent = state.telemetryCollapsed ? 'Expand' : 'Collapse'; });
         const ta = document.getElementById('takeawayInput');
@@ -773,22 +893,46 @@
         let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderActiveCallouts, 110); });
       }
 
-      window.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('DOMContentLoaded', async () => {
         UI.mountSettingsDrawer(document.getElementById('drawerMount'), {
           showCallouts: true,
           calloutCharts: [{ value: 'C2A', label: 'C2A · Multi-Y XY Sandbox' }],
           csvButtonLabel: 'Download Full Master Dataset (CSV)'
         });
-        populateDropdowns(); renderAllShowHide(); renderScrubber(); updateTelemetry(); syncTakeaway();
-        applyTab1Layout(); renderMasterTable(); rebuildCharts(); bindEvents();
+        populateDropdowns(); renderAllShowHide(); renderScrubber(); updateTelemetry();
+        applyTab1Layout(); bindEvents();
+
+        // Load published suite_config.js before first render so hidden subsections never flash
+        const cfg = (typeof UI.loadSuiteConfig === 'function') ? await UI.loadSuiteConfig() : (window.ALLAM_SUITE_CONFIG || {});
+        applyHiddenSubsections(cfg, false);
+
+        // Support deep-linking directly to a visible subsection via ?sub=...
+        try {
+          const subParam = new URLSearchParams(window.location.search || '').get('sub');
+          if (subParam && SUBSECTION_TO_TAB[subParam] && !isSubHidden(subParam)) {
+            setActiveTab(SUBSECTION_TO_TAB[subParam], true, false);
+          }
+        } catch (_) {}
+
+        syncTakeaway();
+        if (state.activeTab === 'tab3') renderMasterTable();
+        else rebuildCharts();
 
         UI.initSync({
+          studioId: '03',
           onDataUpdate: sd => {
             if (!sd || !sd.phases) return;
-            DATA = sd.phases; renderScrubber(); updateTelemetry(); renderMasterTable(); rebuildCharts();
+            DATA = sd.phases; renderScrubber(); updateTelemetry();
+            if (!isSubHidden('master_table')) renderMasterTable();
+            rebuildCharts();
           },
           onPhaseSync: p => { state.pinnedP = p; renderScrubber(); syncActivePhaseUI(); },
-          onThemeSync: t => setTheme(t)
+          onThemeSync: t => setTheme(t),
+          onVisibilitySync: hSet => applyHiddenSubsections(hSet, true),
+          onFocusSubsection: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab && !isTabHidden(targetTab)) setActiveTab(targetTab);
+          }
         });
       });
     })();
