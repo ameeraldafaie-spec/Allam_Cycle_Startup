@@ -58,6 +58,8 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5">
+        <span id="autoSaveBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-semibold">Auto-Saved</span>
+        <button id="btnPublishEngineJS" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer" title="Download updated 06_flowchart_engine.js with your edits baked in for all GitHub Pages users">Publish JS</button>
         <button id="btnExportPNG" type="button" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">PNG</button>
         <button id="btnExportSVG" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">SVG</button>
         <button id="btnOpenTikz" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer">TikZ</button>
@@ -134,9 +136,12 @@
       </div>
     </div>
 
-    <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center gap-2">
-      <button id="btnDrawerPNG" type="button" class="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Export PNG</button>
-      <button id="btnDrawerSVG" type="button" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Export SVG</button>
+    <div class="p-3 border-t border-slate-200 bg-slate-50 space-y-2">
+      <button id="btnDrawerPublishJS" type="button" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Download Published 06_flowchart_engine.js</button>
+      <div class="flex items-center gap-2">
+        <button id="btnDrawerPNG" type="button" class="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Export PNG</button>
+        <button id="btnDrawerSVG" type="button" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Export SVG</button>
+      </div>
     </div>
   </aside>
 
@@ -259,6 +264,15 @@
       let PRESETS = FC.buildPresets(PHASES);
       const deepClone = o => JSON.parse(JSON.stringify(o));
 
+      const STORAGE_S06_KEY = 'allam_s06_autosave_v1';
+
+      function loadSavedS06() {
+        try {
+          const raw = localStorage.getItem(STORAGE_S06_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) { return null; }
+      }
+
       const state = {
         preset: 'balanced',
         theme: 'web',
@@ -275,8 +289,46 @@
         exportSubtitle: '',
         takeaway: '',
         nodes: {},
-        customNodes: {}
+        customNodes: {},
+        savedByPreset: {}
       };
+
+      function persistS06AutoSave() {
+        state.savedByPreset[state.preset] = {
+          nodes: deepClone(state.customNodes),
+          takeaway: state.takeaway,
+          exportTitle: state.exportTitle,
+          exportSubtitle: state.exportSubtitle
+        };
+        try {
+          localStorage.setItem(STORAGE_S06_KEY, JSON.stringify({
+            preset: state.preset,
+            theme: state.theme,
+            fontScale: state.fontScale,
+            cornerRadius: state.cornerRadius,
+            verticalGap: state.verticalGap,
+            vis: state.vis,
+            savedByPreset: state.savedByPreset
+          }));
+          const b = document.getElementById('autoSaveBadge');
+          if (b) {
+            b.textContent = 'Saved ✓';
+            clearTimeout(b._t);
+            b._t = setTimeout(() => { b.textContent = 'Auto-Saved'; }, 1400);
+          }
+        } catch (_) {}
+      }
+
+      function publishUpdatedEngineJS() {
+        persistS06AutoSave();
+        if (typeof FC.generatePublishedEngineJS !== 'function') {
+          UI.showToast('Engine generator unavailable');
+          return;
+        }
+        const jsContent = FC.generatePublishedEngineJS(state.savedByPreset);
+        UI.downloadFile(jsContent, '06_flowchart_engine.js', 'application/javascript;charset=utf-8');
+        UI.showToast('Downloaded 06_flowchart_engine.js — upload to GitHub to publish for all users');
+      }
 
       function mergeCustomNodes(baseNodes) {
         const merged = deepClone(baseNodes);
@@ -288,14 +340,21 @@
         return merged;
       }
 
-      function applyPreset(presetKey, silent = false, keepCustomEdits = false) {
+      function applyPreset(presetKey, silent = false, keepCustomEdits = false, resetSavedForPreset = false) {
         const pr = PRESETS[presetKey] || PRESETS.balanced;
         state.preset = presetKey;
-        if (!keepCustomEdits) state.customNodes = {};
+        if (resetSavedForPreset) {
+          delete state.savedByPreset[presetKey];
+          state.customNodes = {};
+        } else if (!keepCustomEdits) {
+          const saved = state.savedByPreset[presetKey];
+          state.customNodes = saved && saved.nodes ? deepClone(saved.nodes) : {};
+        }
+        const savedMeta = resetSavedForPreset ? null : state.savedByPreset[presetKey];
         state.nodes = mergeCustomNodes(pr.nodes);
-        state.exportTitle = pr.exportTitle;
-        state.exportSubtitle = pr.exportSubtitle;
-        state.takeaway = pr.takeaway;
+        state.exportTitle = (savedMeta && savedMeta.exportTitle) ? savedMeta.exportTitle : pr.exportTitle;
+        state.exportSubtitle = (savedMeta && savedMeta.exportSubtitle) ? savedMeta.exportSubtitle : pr.exportSubtitle;
+        state.takeaway = (savedMeta && savedMeta.takeaway) ? savedMeta.takeaway : pr.takeaway;
 
         UI.syncPillGroup('.preset-btn', 'preset', state.preset,
           'preset-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition',
@@ -416,6 +475,7 @@
               obj[k] = inp.value;
             }
             state.customNodes[id] = deepClone(obj);
+            persistS06AutoSave();
             renderEditorFields();
             renderFlowchart();
           });
@@ -511,6 +571,7 @@
             const v = Number(rBox.value);
             obj.boxScale = v;
             state.customNodes[id] = deepClone(obj);
+            persistS06AutoSave();
             const lbl = host.querySelector('#lblNodeBoxScale');
             if (lbl) lbl.textContent = `${v}%`;
             renderFlowchart();
@@ -521,6 +582,7 @@
             const v = Number(rTxt.value);
             obj.textScale = v;
             state.customNodes[id] = deepClone(obj);
+            persistS06AutoSave();
             const lbl = host.querySelector('#lblNodeTextScale');
             if (lbl) lbl.textContent = `${v}%`;
             renderFlowchart();
@@ -537,6 +599,7 @@
               obj[k] = inp.value;
             }
             state.customNodes[id] = deepClone(obj);
+            persistS06AutoSave();
             renderFlowchart();
           });
         });
@@ -617,9 +680,11 @@
           const id = state.selectedNodeId;
           if (!id || !PRESETS[state.preset].nodes[id]) return;
           state.nodes[id] = deepClone(PRESETS[state.preset].nodes[id]);
+          delete state.customNodes[id];
+          persistS06AutoSave();
           renderEditorFields(); renderFlowchart(); UI.showToast('Node text restored');
         });
-        document.getElementById('btnResetPresetAll').addEventListener('click', () => applyPreset(state.preset));
+        document.getElementById('btnResetPresetAll').addEventListener('click', () => { applyPreset(state.preset, false, false, true); persistS06AutoSave(); });
 
         document.getElementById('rangeFontScale').addEventListener('input', e => { state.fontScale = Number(e.target.value); document.getElementById('lblFontScale').textContent = `${state.fontScale}%`; renderFlowchart(); });
         document.getElementById('rangeCornerRadius').addEventListener('input', e => { state.cornerRadius = Number(e.target.value); document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`; renderFlowchart(); });
@@ -645,13 +710,15 @@
           b.textContent = state.journalClean ? 'ON' : 'OFF';
           b.className = state.journalClean ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white' : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
         });
-        document.getElementById('inputExportTitle').addEventListener('input', e => { state.exportTitle = e.target.value; });
-        document.getElementById('inputExportSubtitle').addEventListener('input', e => { state.exportSubtitle = e.target.value; });
+        document.getElementById('inputExportTitle').addEventListener('input', e => { state.exportTitle = e.target.value; persistS06AutoSave(); });
+        document.getElementById('inputExportSubtitle').addEventListener('input', e => { state.exportSubtitle = e.target.value; persistS06AutoSave(); });
 
         const ta = document.getElementById('takeawayInput');
-        ta.addEventListener('input', () => { state.takeaway = ta.value; UI.autoResize(ta); });
+        ta.addEventListener('input', () => { state.takeaway = ta.value; UI.autoResize(ta); persistS06AutoSave(); });
         document.getElementById('btnResetTakeaway').addEventListener('click', () => { state.takeaway = PRESETS[state.preset].takeaway; ta.value = state.takeaway; UI.autoResize(ta); UI.showToast('Takeaway restored'); });
 
+        document.getElementById('btnPublishEngineJS').addEventListener('click', publishUpdatedEngineJS);
+        document.getElementById('btnDrawerPublishJS').addEventListener('click', () => { closeDrawerSafe(); publishUpdatedEngineJS(); });
         document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
         document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
         document.getElementById('btnDrawerPNG').addEventListener('click', () => { closeDrawerSafe(); exportPNG(); });
@@ -698,9 +765,32 @@
       }
 
       window.addEventListener('DOMContentLoaded', () => {
+        const saved = loadSavedS06();
+        if (saved) {
+          if (saved.savedByPreset) state.savedByPreset = saved.savedByPreset;
+          if (saved.preset && PRESETS[saved.preset]) state.preset = saved.preset;
+          if (saved.theme && FC.THEMES[saved.theme]) state.theme = saved.theme;
+          if (typeof saved.fontScale === 'number') {
+            state.fontScale = saved.fontScale;
+            document.getElementById('rangeFontScale').value = saved.fontScale;
+            document.getElementById('lblFontScale').textContent = `${saved.fontScale}%`;
+          }
+          if (typeof saved.cornerRadius === 'number') {
+            state.cornerRadius = saved.cornerRadius;
+            document.getElementById('rangeCornerRadius').value = saved.cornerRadius;
+            document.getElementById('lblCornerRadius').textContent = `${saved.cornerRadius} px`;
+          }
+          if (typeof saved.verticalGap === 'number') {
+            state.verticalGap = saved.verticalGap;
+            document.getElementById('rangeVerticalGap').value = saved.verticalGap;
+            document.getElementById('lblVerticalGap').textContent = `${saved.verticalGap} px`;
+          }
+          if (saved.vis) state.vis = { ...state.vis, ...saved.vis };
+        }
         populateNodeSelector();
         renderShowHideList();
-        applyPreset('balanced', true);
+        setTheme(state.theme);
+        applyPreset(state.preset, true);
         bindEvents();
 
         UI.initSync({
