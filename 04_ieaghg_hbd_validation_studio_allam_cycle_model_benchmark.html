@@ -433,7 +433,7 @@
         if (addForm && hideCallouts) addForm.classList.add('hidden');
 
         const firstUnitBtn = document.querySelector('.unit-btn');
-        const unitSec = firstUnitBtn ? firstUnitBtn.closest('.space-y-1\.5') : null;
+        const unitSec = firstUnitBtn ? firstUnitBtn.closest('.border-t') : null;
         if (unitSec) unitSec.classList.toggle('hidden', !hasAny1BlockVisible());
 
         const hasChartTab = !isSubHidden('error_parity') || !isSubHidden('subsystems') || !isSubHidden('calib_1200');
@@ -815,9 +815,11 @@
       }
 
       function setTheme(theme) {
-        state.theme = UI.THEMES[theme] ? theme : 'web';
+        const next = UI.THEMES[theme] ? theme : 'web';
+        const changed = next !== state.theme;
+        state.theme = next;
         UI.syncPillGroup('.theme-pill', 'theme', state.theme, 'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
-        if (state.activeTab !== 'tab4') rebuildCharts();
+        if (changed && state.activeTab !== 'tab4') rebuildCharts();
       }
 
       function syncTakeaway() {
