@@ -7,6 +7,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="./suite_config.js"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
   <script src="./allam_chart_engine.js"></script>
@@ -56,7 +57,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
           04 &middot; IEAGHG Validation
         </span>
-        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+        <div id="studioTabList" class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
           <button type="button" data-tab="tab1" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">V1 &middot; Error Profile &amp; Parity</button>
           <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">V2 &middot; Subsystem Benchmarks</button>
           <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">V3 &middot; 1200 MW Calibration</button>
@@ -296,6 +297,11 @@
         </div>
       </div>
 
+      <!-- Empty State (shown only if all subsections are hidden) -->
+      <div id="emptySubsectionState" class="hidden p-10 text-center text-xs text-slate-500">
+        No sections are currently enabled for display in this studio.
+      </div>
+
       <!-- Editable Takeaway -->
       <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
         <div class="flex items-center justify-between gap-2 mb-1 no-print">
@@ -371,8 +377,109 @@
         showCallouts: true, journalClean: true, exportPreset: 'thesis-4x3', vivaMode: false,
         auditCollapsed: false, activeParamId: 'qin', openDropdown: null,
         vis: UI.buildDefaultVisibility(SHOW_HIDE_SCHEMA),
-        takeaways: { ...DEFAULT_TAKEAWAYS }, callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })), nextCalloutId: 90
+        takeaways: { ...DEFAULT_TAKEAWAYS }, callouts: DEFAULT_CALLOUTS.map(c => ({ ...c })),
+        hiddenSubs: new Set(),
+        nextCalloutId: 90
       };
+
+      const SUBSECTION_TO_TAB = {
+        error_parity: 'tab1',
+        subsystems: 'tab2',
+        calib_1200: 'tab3',
+        latex_table: 'tab4'
+      };
+      const TAB_TO_SUBSECTION = {
+        tab1: 'error_parity',
+        tab2: 'subsystems',
+        tab3: 'calib_1200',
+        tab4: 'latex_table'
+      };
+      const STUDIO_SUBSECTIONS = [
+        { key: 'error_parity', tabSelector: 'button.tab-btn[data-tab="tab1"]', panelSelector: '#viewTab1', optionValues: ['V1B'] },
+        { key: 'subsystems',   tabSelector: 'button.tab-btn[data-tab="tab2"]', panelSelector: '#viewTab2', optionValues: [] },
+        { key: 'calib_1200',   tabSelector: 'button.tab-btn[data-tab="tab3"]', panelSelector: '#viewTab3', optionValues: [] },
+        { key: 'latex_table',  tabSelector: 'button.tab-btn[data-tab="tab4"]', panelSelector: '#viewTab4', optionValues: [] }
+      ];
+
+      function isSubHidden(key) {
+        return state.hiddenSubs.has(key);
+      }
+
+      function isTabHidden(tab) {
+        const subKey = TAB_TO_SUBSECTION[tab];
+        return subKey ? isSubHidden(subKey) : false;
+      }
+
+      function firstVisibleTab() {
+        for (const t of ['tab1', 'tab2', 'tab3', 'tab4']) {
+          if (!isTabHidden(t)) return t;
+        }
+        return null;
+      }
+
+      function hasAny1BlockVisible() {
+        return !isSubHidden('error_parity') || !isSubHidden('subsystems') || !isSubHidden('latex_table');
+      }
+
+      function syncDrawerSubsectionControls() {
+        const dCsv = document.getElementById('btnDrawerCSV');
+        if (dCsv) dCsv.classList.toggle('hidden', isSubHidden('latex_table'));
+
+        const hideCallouts = isSubHidden('error_parity');
+        const addBtn = document.getElementById('btnAddCallout');
+        const calloutSec = addBtn ? addBtn.closest('.space-y-2') : null;
+        if (calloutSec) calloutSec.classList.toggle('hidden', hideCallouts);
+        const addForm = document.getElementById('addCalloutForm');
+        if (addForm && hideCallouts) addForm.classList.add('hidden');
+
+        const firstUnitBtn = document.querySelector('.unit-btn');
+        const unitSec = firstUnitBtn ? firstUnitBtn.closest('.space-y-1\.5') : null;
+        if (unitSec) unitSec.classList.toggle('hidden', !hasAny1BlockVisible());
+
+        const hasChartTab = !isSubHidden('error_parity') || !isSubHidden('subsystems') || !isSubHidden('calib_1200');
+        ['btnExportPNG', 'btnExportSVG', 'btnDrawerPNG', 'btnDrawerSVG'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !hasChartTab);
+        });
+      }
+
+      function applyHiddenSubsections(hiddenSetOrMap, rebuild = true) {
+        const nextSet = (hiddenSetOrMap instanceof Set)
+          ? new Set(hiddenSetOrMap)
+          : UI.getHiddenSubsections('04', hiddenSetOrMap);
+        state.hiddenSubs = nextSet;
+
+        const res = UI.applySubsectionVisibility('04', STUDIO_SUBSECTIONS, nextSet, {
+          tabBarSelector: '#studioTabList',
+          hideTabBarIfSingle: true,
+          getActiveKey: () => TAB_TO_SUBSECTION[state.activeTab],
+          activate: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab) setActiveTab(targetTab, true, false);
+          }
+        });
+
+        const hasAny = res.visibleKeys.length > 0;
+        const emptyEl = document.getElementById('emptySubsectionState');
+        if (emptyEl) emptyEl.classList.toggle('hidden', hasAny);
+
+        syncDrawerSubsectionControls();
+        renderKPIsAndCalibTable();
+
+        if (hasAny) {
+          const validTab = isTabHidden(state.activeTab) ? firstVisibleTab() : state.activeTab;
+          if (validTab) setActiveTab(validTab, true, false);
+        } else {
+          Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+          document.getElementById('auditSection').classList.add('hidden');
+          document.getElementById('takeawayWrap').classList.add('hidden');
+        }
+
+        if (rebuild && hasAny) {
+          if (state.activeTab === 'tab4') renderValidationTable();
+          else requestAnimationFrame(rebuildCharts);
+        }
+      }
 
       const charts = { V1A: null, V1B: null, V2A: null, V2B: null, V3A: null, V3B: null };
       const getTheme = () => UI.getTheme(state.theme);
@@ -547,6 +654,7 @@
 
       function rebuildCharts() {
         Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+        if (!state.activeTab || isTabHidden(state.activeTab)) return;
         if (state.activeTab === 'tab1') {
           if (state.tab1Layout !== 'v1b') charts.V1A = new Chart(document.getElementById('canvas-V1A'), buildV1AConfig(1, false));
           if (state.tab1Layout !== 'v1a') charts.V1B = new Chart(document.getElementById('canvas-V1B'), buildV1BConfig(1, false));
@@ -565,13 +673,28 @@
       // =========================================================================
       function renderKPIsAndCalibTable() {
         document.getElementById('parityR2Tag').textContent = `Log-Parity R² = ${STATS.r2Log.toFixed(4)} (n = ${STATS.n})`;
-        document.getElementById('kpiStrip').innerHTML = `
-          <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">1-Block Exact (&le; 1%)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.exactCount} / ${STATS.n} Parameters</div><div class="text-[10.5px] text-emerald-900/80 mt-0.5">Q<sub>in</sub> (&minus;0.05%), O<sub>2</sub> (&minus;0.14%), TIT, 305/303/300 bar</div></div>
-          <div class="bg-white rounded-xl border border-sky-200 bg-sky-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-sky-800">Within &plusmn;5% Band</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.within5Count} / ${STATS.n} (${Math.round((STATS.within5Count / STATS.n) * 100)}%)</div><div class="text-[10.5px] text-sky-900/80 mt-0.5">Median |&Delta;| = ${STATS.medianAbs.toFixed(2)}% &middot; MAPE ${STATS.mapeNoCool.toFixed(2)}%</div></div>
-          <div class="bg-white rounded-xl border border-indigo-200 bg-indigo-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">2-Block Net Output</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${CALIB.summary.plantNetMW.toFixed(1)} MW</div><div class="text-[10.5px] text-indigo-900/80 mt-0.5">vs. 905.1 (IEAGHG) &amp; 854.4 MW (AmecFWI)</div></div>
-          <div class="bg-white rounded-xl border border-teal-200 bg-teal-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-teal-800">2-Block Net Efficiency</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${CALIB.summary.plantNetEffPct.toFixed(2)}% LHV</div><div class="text-[10.5px] text-teal-900/80 mt-0.5">Matches Net Power IEAGHG (58.8%) +0.07 pts</div></div>
-          <div class="bg-white rounded-xl border border-rose-200 bg-rose-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-rose-800">Largest 1-Block Offset</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">Cooling Flow &minus;29.4%</div><div class="text-[10.5px] text-rose-900/80 mt-0.5">7.6% model ratio vs. 10.3% IEAGHG HBD</div></div>
-        `;
+        const show1Blk = hasAny1BlockVisible();
+        const show2Blk = !isSubHidden('calib_1200');
+        const kpiEl = document.getElementById('kpiStrip');
+        if (!show1Blk) {
+          // If only 2-block calibration is visible (or nothing is visible), hide top strip (Tab 3 already has its own 4-tile 2-block KPI row)
+          kpiEl.classList.add('hidden');
+          kpiEl.innerHTML = '';
+        } else {
+          const cards = [
+            `<div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">1-Block Exact (&le; 1%)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.exactCount} / ${STATS.n} Parameters</div><div class="text-[10.5px] text-emerald-900/80 mt-0.5">Q<sub>in</sub> (&minus;0.05%), O<sub>2</sub> (&minus;0.14%), TIT, 305/303/300 bar</div></div>`,
+            `<div class="bg-white rounded-xl border border-sky-200 bg-sky-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-sky-800">Within &plusmn;5% Band</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${STATS.within5Count} / ${STATS.n} (${Math.round((STATS.within5Count / STATS.n) * 100)}%)</div><div class="text-[10.5px] text-sky-900/80 mt-0.5">Median |&Delta;| = ${STATS.medianAbs.toFixed(2)}% &middot; MAPE ${STATS.mapeNoCool.toFixed(2)}%</div></div>`
+          ];
+          if (show2Blk) {
+            cards.push(
+              `<div class="bg-white rounded-xl border border-indigo-200 bg-indigo-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">2-Block Net Output</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${CALIB.summary.plantNetMW.toFixed(1)} MW</div><div class="text-[10.5px] text-indigo-900/80 mt-0.5">vs. 905.1 (IEAGHG) &amp; 854.4 MW (AmecFWI)</div></div>`,
+              `<div class="bg-white rounded-xl border border-teal-200 bg-teal-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-teal-800">2-Block Net Efficiency</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${CALIB.summary.plantNetEffPct.toFixed(2)}% LHV</div><div class="text-[10.5px] text-teal-900/80 mt-0.5">Matches Net Power IEAGHG (58.8%) +0.07 pts</div></div>`
+            );
+          }
+          cards.push(`<div class="bg-white rounded-xl border border-rose-200 bg-rose-50/50 p-2.5"><div class="text-[10px] font-bold uppercase text-rose-800">Largest 1-Block Offset</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">Cooling Flow &minus;29.4%</div><div class="text-[10.5px] text-rose-900/80 mt-0.5">7.6% model ratio vs. 10.3% IEAGHG HBD</div></div>`);
+          kpiEl.className = `grid ${cards.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-5'} gap-2.5 text-xs viva-hide`;
+          kpiEl.innerHTML = cards.join('');
+        }
 
         const s = CALIB.summary;
         document.getElementById('kpiRowCalib').innerHTML = `
@@ -624,6 +747,7 @@
 
       const getFilteredRows = () => (state.tableCat === 'all' ? VAL_DATA : VAL_DATA.filter(r => r.cat === state.tableCat));
       function renderValidationTable() {
+        if (isSubHidden('latex_table')) return;
         const rows = getFilteredRows();
         const pills = { exact: '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Exact</span>', close: '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">≤ 5%</span>', moderate: '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">5–10%</span>', outlier: '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">&gt; 10%</span>' };
         document.getElementById('valTbody').innerHTML = rows.map(r => {
@@ -674,14 +798,20 @@
         UI.syncPillGroup('.t3layout-btn', 't3layout', l3, 't3layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 't3layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
       }
 
-      function setActiveTab(tab) {
-        if (tab === state.activeTab) return;
+      function setActiveTab(tab, force = false, triggerRender = true) {
+        if (!tab || isTabHidden(tab)) return;
+        if (tab === state.activeTab && !force) return;
         state.activeTab = tab; state.openDropdown = null; renderAllShowHide();
-        ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab));
-        document.getElementById('auditSection').classList.toggle('hidden', tab === 'tab3');
+        ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => {
+          const el = document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`);
+          if (el) el.classList.toggle('hidden', t !== tab || isTabHidden(t));
+        });
+        document.getElementById('auditSection').classList.toggle('hidden', tab === 'tab3' || !hasAny1BlockVisible());
         UI.syncPillGroup('.tab-btn', 'tab', tab, 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
         syncTakeaway();
-        if (tab === 'tab4') renderValidationTable(); else requestAnimationFrame(rebuildCharts);
+        if (triggerRender) {
+          if (tab === 'tab4') renderValidationTable(); else requestAnimationFrame(rebuildCharts);
+        }
       }
 
       function setTheme(theme) {
@@ -691,16 +821,18 @@
       }
 
       function syncTakeaway() {
-        document.getElementById('takeawayWrap').classList.toggle('hidden', state.activeTab === 'tab4');
-        if (state.activeTab !== 'tab4') { const ta = document.getElementById('takeawayInput'); ta.value = state.takeaways[state.activeTab] || ''; UI.autoResize(ta); }
+        const hide = !state.activeTab || state.activeTab === 'tab4' || isTabHidden(state.activeTab);
+        document.getElementById('takeawayWrap').classList.toggle('hidden', hide);
+        if (!hide) { const ta = document.getElementById('takeawayInput'); ta.value = state.takeaways[state.activeTab] || ''; UI.autoResize(ta); }
       }
 
       function runExport(kind) {
-        if (state.activeTab === 'tab4') { UI.showToast('Switch to V1, V2, or V3 to export PNG/SVG'); return; }
+        if (!state.activeTab || isTabHidden(state.activeTab)) { UI.showToast('No visible chart section to export'); return; }
+        if (state.activeTab === 'tab4') { UI.showToast('Use CSV or LaTeX export for the HBD table'); return; }
         let plan;
         if (state.activeTab === 'tab1') plan = state.tab1Layout === 'v1a' ? { keys: ['V1A'], mode: 'single', tag: 'V1A_Deviation', title: 'V1A. IEAGHG HBD Deviation Profile (%)', sub: `1-block benchmark: ${STATS.within5Count}/16 within ±5%.` } : (state.tab1Layout === 'v1b' ? { keys: ['V1B'], mode: 'single', tag: 'V1B_Parity', title: 'V1B. Log-Scale Parity Plot', sub: `R² = ${STATS.r2Log.toFixed(4)} across 16 parameters.` } : { keys: ['V1A', 'V1B'], mode: 'side', splitFrac: 0.56, tag: 'V1_HBD_Validation', title: 'V1. IEAGHG HBD Boundary Validation', sub: `1-block benchmark: ${STATS.exactCount}/16 exact (≤1%), ${STATS.within5Count}/16 within ±5%.` });
         else if (state.activeTab === 'tab2') plan = state.tab2Layout === 'v2a' ? { keys: ['V2A'], mode: 'single', tag: `V2A_${state.v2aMode}`, title: 'V2A. Cycle Thermal/Pressure Boundaries', sub: 'Model vs. IEAGHG HBD.' } : (state.tab2Layout === 'v2b' ? { keys: ['V2B'], mode: 'single', tag: `V2B_${state.v2bMode}`, title: 'V2B. Cycle Mass Flow Benchmark', sub: 'Model vs. IEAGHG HBD.' } : { keys: ['V2A', 'V2B'], mode: 'side', splitFrac: 0.50, tag: 'V2_Subsystems', title: 'V2. Subsystem Benchmarks: Model vs. IEAGHG HBD', sub: 'Side-by-side comparison.' });
-        else plan = state.tab3Layout === 'v3a' ? { keys: ['V3A'], mode: 'single', tag: 'V3A_1200MW_Power', title: 'V3A. 2-Block 1200 MW Power Balance Calibration', sub: 'This Work vs. Net Power in IEAGHG & IEAGHG AmecFWI.' } : (state.tab3Layout === 'v3b' ? { keys: ['V3B'], mode: 'single', tag: `V3B_1200MW_${state.v3bMode}`, title: 'V3B. 1200 MW Calibration Benchmark', sub: 'Deviation & Net Efficiency comparison.' } : { keys: ['V3A', 'V3B'], mode: 'side', splitFrac: 0.58, tag: 'V3_1200MW_Calibration', title: 'V3. 1200 MW 2-Block Plant Calibration (No CO₂ Emissions)', sub: 'This Work (930.8 MW, 58.87%) vs. Net Power IEAGHG & AmecFWI.' });
+        else plan = state.tab3Layout === 'v3a' ? { keys: ['V3A'], mode: 'single', tag: 'V3A_1200MW_Power', title: 'V3A. 2-Block 1200 MW Power Balance Calibration', sub: 'This Work vs. Net Power in IEAGHG & IEAGHG AmecFWI.' } : (state.tab3Layout === 'v3b' ? { keys: ['V3B'], mode: 'single', tag: `V3B_1200MW_${state.v3bMode}`, title: 'V3B. 1200 MW Calibration Benchmark', sub: 'Deviation & Net Efficiency comparison.' } : { keys: ['V3A', 'V3B'], mode: 'side', splitFrac: 0.58, tag: 'V3_1200MW_Calibration', title: 'V3. 1200 MW 2-Block Plant Calibration', sub: 'This Work (930.8 MW, 58.87%) vs. Net Power IEAGHG & AmecFWI.' });
         const opts = { presetKey: state.exportPreset, plan, builders: BUILDERS, journalClean: state.journalClean, takeawayText: state.takeaways[state.activeTab], theme: getTheme(), callouts: state.callouts, isCalloutVisible, getAnchor: getCalloutAnchor, accentBarColor: '#0d9488', filePrefix: 'sCO2_Studio4' };
         if (kind === 'png') CH.exportPNG(opts); else CH.exportSVG(opts);
       }
@@ -734,6 +866,7 @@
         document.getElementById('btnCancelAddCallout').addEventListener('click', () => document.getElementById('addCalloutForm').classList.add('hidden'));
         document.getElementById('addCalloutForm').addEventListener('submit', e => {
           e.preventDefault();
+          if (isSubHidden('error_parity')) return;
           const pid = document.getElementById('newCalloutTarget').value, r = VAL_DATA.find(x => x.id === pid) || VAL_DATA[0];
           state.callouts.push({ id: `c${state.nextCalloutId++}`, chartKey: 'V1B', paramId: pid, title: document.getElementById('newCalloutTitle').value.trim() || `${r.short} (${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(1)}%)`, detail: document.getElementById('newCalloutDetail').value.trim() || `${fmtVal(r, r.model)} vs. ${fmtVal(r, r.hbd)} ${displayUnit(r)}`, accent: '#0284c7', x: 0.25, y: 0.36 });
           state.showCallouts = true; document.getElementById('toggleCallouts').checked = true; state.vis.V1B.elements.callouts = true; renderAllShowHide();
@@ -755,7 +888,7 @@
         document.getElementById('btnExportSVG').addEventListener('click', () => runExport('svg'));
         document.getElementById('btnDrawerPNG').addEventListener('click', () => { UI.closeDrawer(); runExport('png'); });
         document.getElementById('btnDrawerSVG').addEventListener('click', () => { UI.closeDrawer(); runExport('svg'); });
-        const dCsv = document.getElementById('btnDrawerCSV'); if (dCsv) dCsv.addEventListener('click', () => { UI.closeDrawer(); UI.downloadFile('\uFEFF' + generateHbdCSV(), 'Allam_IEAGHG_HBD_Validation.csv', 'text/csv;charset=utf-8;'); });
+        const dCsv = document.getElementById('btnDrawerCSV'); if (dCsv) dCsv.addEventListener('click', () => { if (isSubHidden('latex_table')) return; UI.closeDrawer(); UI.downloadFile('\uFEFF' + generateHbdCSV(), 'Allam_IEAGHG_HBD_Validation.csv', 'text/csv;charset=utf-8;'); });
         document.getElementById('btnToggleAudit').addEventListener('click', e => { state.auditCollapsed = !state.auditCollapsed; document.getElementById('auditBody').classList.toggle('hidden', state.auditCollapsed); e.currentTarget.textContent = state.auditCollapsed ? 'Expand' : 'Collapse'; });
         const ta = document.getElementById('takeawayInput'); ta.addEventListener('input', () => { state.takeaways[state.activeTab] = ta.value; UI.autoResize(ta); });
         document.getElementById('btnResetTakeaway').addEventListener('click', () => { state.takeaways[state.activeTab] = DEFAULT_TAKEAWAYS[state.activeTab]; syncTakeaway(); UI.showToast('Takeaway restored'); });
@@ -763,7 +896,7 @@
         let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderActiveCallouts, 110); });
       }
 
-      window.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('DOMContentLoaded', async () => {
         UI.mountSettingsDrawer(document.getElementById('drawerMount'), {
           showFlowUnits: true, showCallouts: true,
           calloutCharts: [{ value: 'V1B', label: 'V1B · Parity Plot' }],
@@ -771,11 +904,39 @@
           calloutTargetOptions: VAL_DATA.map(r => ({ value: r.id, label: `${r.name} (${r.pctDiff > 0 ? '+' : ''}${r.pctDiff.toFixed(1)}%)` })),
           csvButtonLabel: 'Download 1-Block Validation (CSV)'
         });
-        renderKPIsAndCalibTable(); renderAuditBar(); renderAllShowHide(); syncTakeaway(); applyLayouts(); renderValidationTable(); rebuildCharts(); bindEvents();
+        renderAuditBar(); renderAllShowHide(); applyLayouts(); bindEvents();
+
+        // Load published suite_config.js before first render so hidden subsections never flash
+        const cfg = (typeof UI.loadSuiteConfig === 'function') ? await UI.loadSuiteConfig() : (window.ALLAM_SUITE_CONFIG || {});
+        applyHiddenSubsections(cfg, false);
+
+        // Support deep-linking directly to a visible subsection via ?sub=...
+        try {
+          const subParam = new URLSearchParams(window.location.search || '').get('sub');
+          if (subParam && SUBSECTION_TO_TAB[subParam] && !isSubHidden(subParam)) {
+            setActiveTab(SUBSECTION_TO_TAB[subParam], true, false);
+          }
+        } catch (_) {}
+
+        syncTakeaway();
+        if (state.activeTab === 'tab4') renderValidationTable();
+        else rebuildCharts();
 
         UI.initSync({
-          onDataUpdate: sd => { loadValidationData(sd); renderKPIsAndCalibTable(); renderAuditBar(); renderValidationTable(); rebuildCharts(); },
-          onThemeSync: t => setTheme(t)
+          studioId: '04',
+          onDataUpdate: sd => {
+            loadValidationData(sd);
+            renderKPIsAndCalibTable();
+            renderAuditBar();
+            if (!isSubHidden('latex_table')) renderValidationTable();
+            rebuildCharts();
+          },
+          onThemeSync: t => setTheme(t),
+          onVisibilitySync: hSet => applyHiddenSubsections(hSet, true),
+          onFocusSubsection: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab && !isTabHidden(targetTab)) setActiveTab(targetTab);
+          }
         });
       });
     })();
