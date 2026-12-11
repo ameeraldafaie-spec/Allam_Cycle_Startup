@@ -7,10 +7,10 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./suite_config.js"></script>
-  <script src="./07_pfd_config.js"></script>
+  <script src="./07_pfd_config.js?v=20261212"></script>
   <script src="./allam_data.js"></script>
-  <script src="./allam_studio_ui.js"></script>
-  <script src="./07_pfd_engine.js"></script>
+  <script src="./allam_studio_ui.js?v=20261212"></script>
+  <script src="./07_pfd_engine.js?v=20261212"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -148,6 +148,7 @@
 
   <!-- ==================== MAIN WORKSPACE ==================== -->
   <main id="mainWorkspace" class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3 flex-1">
+    <div id="engineDiagBanner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 no-print"></div>
 
     <!-- Phase Selector Scrubber -->
     <section id="scrubberSection" class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 no-print">
@@ -338,9 +339,21 @@
       'use strict';
       const UI = window.ALLAM_UI, PFD = window.ALLAM_PFD;
       const SESSION_DRAFT_KEY = 'allam_pfd07_admin_draft_v1';
+      const SESSION_ADMIN_KEY = 'allam_suite_admin_session_v1';
       const deepClone = o => JSON.parse(JSON.stringify(o));
 
-      let PHASES = (UI.getSuiteData() || window.ALLAM_SUITE).phases;
+      const DEFAULT_Q_ASU = (PFD && typeof DEFAULT_Q_ASU === 'number') ? DEFAULT_Q_ASU : 123;
+      const ENGINE_UP_TO_DATE = Boolean(PFD && typeof PFD.fmtQ === 'function' && PFD.DEFAULT_BOXES);
+      const FALLBACK_BOXES = (PFD && PFD.DEFAULT_BOXES) ? PFD.DEFAULT_BOXES : {};
+      const fmtQ = val => {
+        if (PFD && typeof PFD.fmtQ === 'function') return fmtQ(val);
+        const num = Number(val);
+        if (!Number.isFinite(num)) return String(DEFAULT_Q_ASU);
+        return Math.abs(num - Math.round(num)) < 0.05 ? String(Math.round(num)) : num.toFixed(1);
+      };
+
+      const suiteObj = (UI && typeof UI.getSuiteData === 'function' ? UI.getSuiteData() : null) || window.ALLAM_SUITE;
+      let PHASES = (suiteObj && Array.isArray(suiteObj.phases)) ? suiteObj.phases : [];
       let publishedConfig = null;
       let lastBoxMap = {};
 
@@ -376,12 +389,16 @@
       function detectUrlAdmin() {
         try {
           const p = new URLSearchParams(window.location.search || '');
-          return p.get('admin') === '1' || p.get('admin') === 'true';
-        } catch (_) { return false; }
+          if (p.get('admin') === '1' || p.get('admin') === 'true') return true;
+        } catch (_) {}
+        try {
+          if (sessionStorage.getItem(SESSION_ADMIN_KEY) === '1') return true;
+        } catch (_) {}
+        return false;
       }
 
       function defaultTakeaway(view, d, qAsuMW) {
-        const qStr = PFD.fmtQ(qAsuMW);
+        const qStr = fmtQ(qAsuMW);
         if (view === 'matrix') return `Four-stage cold-startup progression of the Allam cycle: zero-fuel motoring with external preheating (P0, η_is = 0), FSNL ignition with LOX and pump startup (P1), ASU-decoupled base load with V-CUS CO₂ bleed open (P9), and the ASU-integrated design point (P10, Q_ASU = ${qStr} MWth, 583.2 MW, 76.0% efficiency).`;
         if (view === 'recup') return `Multi-stream recuperator control volume at P${d.p} (${d.mode}): post-diffuser exhaust (${d.texh.toFixed(1)} °C, ${d.pexh.toFixed(1)} bar) heats dense-phase HP CO₂ (${d.hpFlow.toFixed(1)} kg/s) with exclusive ${d.p === 10 ? `Q_ASU (${qStr} MWth) + compressor (${d.compQRejTotalMW.toFixed(1)} MW)` : `compressor (${d.compQRejTotalMW.toFixed(1)} MW)`} thermal integration, delivering ${d.tDil.toFixed(1)} °C diluent and ${d.tCoolSupply.toFixed(0)} °C blade coolant.`;
         return `Planar process flow diagram at P${d.p} (${d.mode}): 6-stage sCO₂ turbine (η_is = ${d.turbineStages[0].eta.toFixed(2)}) expands into the static-recovery diffuser (S6 exit ${d.s6OutP.toFixed(1)} bar / ${d.s6OutT.toFixed(1)} °C → diffuser exit ${d.pexh.toFixed(1)} bar / ${d.texh.toFixed(1)} °C), feeding the multi-stream recuperator${d.p === 10 ? ` with Q_ASU = ${qStr} MWth thermal integration` : ''} under the 100% CO₂ lumped flow basis and 80.0 bar / 15 °C pump suction boundary.`;
@@ -399,7 +416,7 @@
         journalClean: true,
         exportPreset: 'exact-3x',
         exportTitle: 'Allam Cycle sCO₂ Planar Process Flow Diagram (+ Diffuser)',
-        qAsuMW: PFD.DEFAULT_Q_ASU_MW,
+        qAsuMW: DEFAULT_Q_ASU,
         vivaMode: false,
         vis: { telemetryPills: true, thermalInt: true, basisNote: true },
         boxSizes: {},
@@ -462,7 +479,7 @@
           : 'Allam Cycle sCO₂ Planar Process Flow Diagram (+ Diffuser)';
         state.qAsuMW = (typeof cfg.qAsuMW === 'number' && Number.isFinite(cfg.qAsuMW) && cfg.qAsuMW >= 0)
           ? cfg.qAsuMW
-          : PFD.DEFAULT_Q_ASU_MW;
+          : DEFAULT_Q_ASU;
         state.vis = Object.fromEntries(SHOW_HIDE_ITEMS.map(i => [
           i.key,
           (cfg.vis && typeof cfg.vis[i.key] === 'boolean') ? cfg.vis[i.key] : i.def
@@ -653,7 +670,7 @@
 
       function renderSnapshot() {
         const d = PHASES[state.activeP] || PHASES[10];
-        const qStr = PFD.fmtQ(state.qAsuMW);
+        const qStr = fmtQ(state.qAsuMW);
         document.getElementById('snapHeader').textContent = `P${d.p} · ${d.cond} State Summary`;
         document.getElementById('snapEta').innerHTML = `&eta;<sub>is</sub> = ${d.turbineStages[0].eta.toFixed(2)}`;
         const items = [
@@ -792,7 +809,7 @@
           return;
         }
         sizeWrap.classList.remove('hidden');
-        const fallbackBox = PFD.DEFAULT_BOXES[id] || { w: 120, h: 32 };
+        const fallbackBox = FALLBACK_BOXES[id] || { w: 120, h: 32 };
         const bm = lastBoxMap[id] || { w: fallbackBox.w, h: fallbackBox.h, autoW: fallbackBox.w, autoH: fallbackBox.h };
         const sz = getBoxSizeEntry(id);
         const curW = sz.w || bm.w;
@@ -841,7 +858,7 @@
         if (!meta) return;
         const pop = document.getElementById('quickEditPopover');
         document.getElementById('quickEditTitle').textContent = `Edit: ${meta.label}`;
-        const fallbackBox = PFD.DEFAULT_BOXES[id] || { w: 120, h: 32 };
+        const fallbackBox = FALLBACK_BOXES[id] || { w: 120, h: 32 };
         const bm = lastBoxMap[id] || { w: fallbackBox.w, h: fallbackBox.h };
         const sz = getBoxSizeEntry(id);
         const body = document.getElementById('quickEditBody');
@@ -985,7 +1002,7 @@
           state.labels = { ...PFD.DEFAULT_LABELS };
           state.boxSizes = {};
           state.fontScale = 100; state.cornerRadius = 8;
-          state.qAsuMW = PFD.DEFAULT_Q_ASU_MW;
+          state.qAsuMW = DEFAULT_Q_ASU;
           saveAdminDraft(); syncControlsFromState(); renderEditorFields(); renderSnapshot(); renderDiagram();
           UI.showToast('All PFD labels, sizes & Q_ASU restored');
         });
@@ -1092,71 +1109,91 @@
         });
       }
 
+      function showDiagBanner(htmlMsg) {
+        const el = document.getElementById('engineDiagBanner');
+        if (!el) return;
+        el.innerHTML = htmlMsg;
+        el.classList.remove('hidden');
+      }
+
       window.addEventListener('DOMContentLoaded', async () => {
-        populateLabelDropdown();
-        bindEvents();
-
-        // Load published suite_config.js and 07_pfd_config.js before first render
-        const [suiteCfg, pfdCfg] = await Promise.all([
-          (typeof UI.loadSuiteConfig === 'function') ? UI.loadSuiteConfig() : Promise.resolve(window.ALLAM_SUITE_CONFIG || {}),
-          loadPublishedPfdConfig()
-        ]);
-        publishedConfig = pfdCfg;
-        let initialPfdCfg = publishedConfig;
-        if (state.adminMode) {
-          try {
-            const draft = sessionStorage.getItem(SESSION_DRAFT_KEY);
-            if (draft) initialPfdCfg = JSON.parse(draft);
-          } catch (_) {}
-        }
-
-        applyPfdConfig(initialPfdCfg);
-        applyAdminUI();
-        applyHiddenSubsections(suiteCfg, false);
-
-        // Support deep-linking directly to a visible subsection via ?sub=...
         try {
-          const subParam = new URLSearchParams(window.location.search || '').get('sub');
-          if (subParam && SUBSECTION_TO_VIEW[subParam] && !isSubHidden(subParam)) {
-            setView(SUBSECTION_TO_VIEW[subParam], true, false);
+          if (!PFD || !UI || !PHASES.length) {
+            showDiagBanner('<strong>Missing Studio 07 files:</strong> Ensure <code>allam_data.js</code>, <code>allam_studio_ui.js</code>, and <code>07_pfd_engine.js</code> are uploaded to the same folder, then hard-reload (Ctrl+F5).');
+            return;
           }
-        } catch (_) {}
+          if (!ENGINE_UP_TO_DATE) {
+            showDiagBanner('<strong>Cached or outdated <code>07_pfd_engine.js</code> detected:</strong> Upload the latest <code>07_pfd_engine.js</code> (exact filename, without <code>_3</code>) to GitHub and press <strong>Ctrl+F5</strong> to enable box resizing and Q_ASU display.');
+          }
 
-        renderScrubber();
-        renderSnapshot();
-        renderEditorFields();
-        syncTakeawayDisplay();
-        renderDiagram();
+          populateLabelDropdown();
+          bindEvents();
 
-        UI.initSync({
-          studioId: '07',
-          onDataUpdate: sd => {
-            if (!sd || !sd.phases) return;
-            PHASES = sd.phases;
-            renderScrubber(); renderSnapshot(); syncTakeawayDisplay(); renderDiagram();
-          },
-          onPhaseSync: p => { if (p !== null) setPhase(p, false); },
-          onThemeSync: t => setTheme(t),
-          onVisibilitySync: (hSet, adminUnlocked) => {
-            const nextAdmin = Boolean(adminUnlocked) || detectUrlAdmin();
-            if (nextAdmin !== state.adminMode) {
-              state.adminMode = nextAdmin;
-              if (!nextAdmin) {
-                try { sessionStorage.removeItem(SESSION_DRAFT_KEY); } catch (_) {}
-                applyPfdConfig(publishedConfig || {});
-                renderScrubber();
-                renderSnapshot();
-              }
-              applyAdminUI();
-              renderEditorFields();
+          // Load published suite_config.js and 07_pfd_config.js before first render
+          const [suiteCfg, pfdCfg] = await Promise.all([
+            (typeof UI.loadSuiteConfig === 'function') ? UI.loadSuiteConfig() : Promise.resolve(window.ALLAM_SUITE_CONFIG || {}),
+            loadPublishedPfdConfig()
+          ]);
+          publishedConfig = pfdCfg;
+          let initialPfdCfg = publishedConfig;
+          if (state.adminMode) {
+            try {
+              const draft = sessionStorage.getItem(SESSION_DRAFT_KEY);
+              if (draft) initialPfdCfg = JSON.parse(draft);
+            } catch (_) {}
+          }
+
+          applyPfdConfig(initialPfdCfg);
+          applyAdminUI();
+          applyHiddenSubsections(suiteCfg, false);
+
+          // Support deep-linking directly to a visible subsection via ?sub=...
+          try {
+            const subParam = new URLSearchParams(window.location.search || '').get('sub');
+            if (subParam && SUBSECTION_TO_VIEW[subParam] && !isSubHidden(subParam)) {
+              setView(SUBSECTION_TO_VIEW[subParam], true, false);
             }
-            applyHiddenSubsections(hSet, true);
-          },
-          onFocusSubsection: subKey => {
-            const tv = SUBSECTION_TO_VIEW[subKey];
-            if (tv && !isViewHidden(tv)) setView(tv);
-          }
-        });
+          } catch (_) {}
+
+          renderScrubber();
+          renderSnapshot();
+          renderEditorFields();
+          syncTakeawayDisplay();
+          renderDiagram();
+
+          UI.initSync({
+            studioId: '07',
+            onDataUpdate: sd => {
+              if (!sd || !sd.phases) return;
+              PHASES = sd.phases;
+              renderScrubber(); renderSnapshot(); syncTakeawayDisplay(); renderDiagram();
+            },
+            onPhaseSync: p => { if (p !== null) setPhase(p, false); },
+            onThemeSync: t => setTheme(t),
+            onVisibilitySync: (hSet, adminUnlocked) => {
+              const nextAdmin = Boolean(adminUnlocked) || detectUrlAdmin();
+              if (nextAdmin !== state.adminMode) {
+                state.adminMode = nextAdmin;
+                if (!nextAdmin) {
+                  try { sessionStorage.removeItem(SESSION_DRAFT_KEY); } catch (_) {}
+                  applyPfdConfig(publishedConfig || {});
+                  renderScrubber();
+                  renderSnapshot();
+                }
+                applyAdminUI();
+                renderEditorFields();
+              }
+              applyHiddenSubsections(hSet, true);
+            },
+            onFocusSubsection: subKey => {
+              const tv = SUBSECTION_TO_VIEW[subKey];
+              if (tv && !isViewHidden(tv)) setView(tv);
+            }
+          });
+        } catch (err) {
+          console.error('Studio 07 init error:', err);
+          showDiagBanner(`<strong>Studio 07 startup error:</strong> <code>${UI ? UI.escapeHtml(err && err.message ? err.message : String(err)) : String(err)}</code> — verify <code>07_pfd_engine.js</code> and <code>07_pfd_config.js</code> are updated with exact filenames and press Ctrl+F5.`);
+        }
       });
     })();
   </script>

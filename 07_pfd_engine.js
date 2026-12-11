@@ -481,6 +481,7 @@
   }
 
   global.ALLAM_PFD = {
+    ENGINE_VERSION: '2026.12.12',
     THEMES,
     DEFAULT_Q_ASU_MW,
     DEFAULT_BOXES,
