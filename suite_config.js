@@ -3,9 +3,10 @@
  * Upload this file alongside index.html on GitHub Pages to apply your exact view across all browsers.
  */
 window.ALLAM_SUITE_CONFIG = /*__SUITE_CONFIG_START__*/{
-  "configVersion": "2026-12-11T17:20:00.000Z",
+  "configVersion": "2026-12-11T20:35:00.000Z",
   "adminPinHash": "6da7924f87fc47c7b5abda8c405686a9703c742c397de6fa3c416b479306e394",
   "hiddenStudios": [],
+  "hiddenSubsections": {},
   "defaultView": "home",
   "defaultTheme": "web",
   "defaultPhase": null,

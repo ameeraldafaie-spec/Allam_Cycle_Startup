@@ -352,19 +352,24 @@
       </div>
 
       <div class="p-4 space-y-4 overflow-y-auto flex-1 slim-scroll text-xs">
-        <!-- Visible Studios (01–09) -->
+        <!-- Visible Studios & Subsections (01–09) -->
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Visible Studios (01–09)</label>
-            <div class="flex items-center gap-2 text-[11px]">
-              <button id="btnAdminShowAllStudios" type="button" class="font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Select All (01–09)</button>
+            <div>
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Visible Studios &amp; Subsections (01–09)</label>
+              <p class="text-[10.5px] text-slate-500">Uncheck any subsection to hide it, or click <strong class="text-slate-700">Only</strong> to show that subsection exclusively.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <button id="btnAdminShowAllStudios" type="button" class="font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Select All</button>
+              <span class="text-slate-300">|</span>
+              <button id="btnAdminResetSubsections" type="button" class="font-medium text-emerald-700 hover:text-emerald-900 cursor-pointer">All Subsections</button>
               <span class="text-slate-300">|</span>
               <button id="btnAdminOnly0108" type="button" class="font-medium text-slate-600 hover:text-slate-900 cursor-pointer">01–08 Only</button>
               <span class="text-slate-300">|</span>
               <button id="btnAdminHideAllStudios" type="button" class="font-medium text-rose-600 hover:text-rose-800 cursor-pointer">Uncheck All</button>
             </div>
           </div>
-          <div id="adminStudiosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          <div id="adminStudiosGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
         </div>
 
         <!-- Overview & Workspace Section Checkboxes -->
@@ -500,83 +505,113 @@
         {
           id: '01', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Fuel-Driven Studio',
-          shortDesc: 'Output, Willans, Firing Temps, Loop Bleed',
-          description: 'Connects natural gas firing rate (P0–P10) to gross electrical output, turbine efficiency, Willans trajectory, firing and diluent temperatures, and pure-CO₂ loop mass bleed closure.',
+          descPrefix: 'Connects natural gas firing rate (P0–P10) to ',
           defaultFile: './01_fuel_driven_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-amber-400', accentHex: '#f59e0b', badgeBg: 'bg-amber-50 text-amber-900 border-amber-200',
-          tags: ['Output & Willans', 'Firing & Diluent Temps', 'Reactants & Loop Bleed']
+          subsections: [
+            { key: 'output_willans',  label: 'Output & Willans',       descClause: 'gross electrical output, turbine efficiency, and Willans trajectory' },
+            { key: 'firing_temps',    label: 'Firing & Diluent Temps', descClause: 'firing and diluent temperature profiles' },
+            { key: 'reactants_bleed', label: 'Reactants & Loop Bleed', descClause: 'pure-CO₂ loop mass bleed closure and reactant ratios' }
+          ]
         },
         {
           id: '02', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Pressure-Driven Studio',
-          shortDesc: '80 bara Split, Coupling, BWR, Stage Train',
-          description: 'Isolates the 80.0 bar / 15 °C multi-stage sCO₂ pump suction boundary, compression-work coupling, expansion waterfall and back-work ratio, and the CO₂ compressor and pump intercooler train.',
+          descPrefix: 'Isolates ',
           defaultFile: './02_pressure_driven_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-indigo-400', accentHex: '#6366f1', badgeBg: 'bg-indigo-50 text-indigo-900 border-indigo-200',
-          tags: ['80 bara Split', 'Coupling', 'Waterfall & BWR', 'Stage Train']
+          subsections: [
+            { key: 'bara_split',    label: '80 bara Split',   descClause: 'the 80.0 bar / 15 °C multi-stage sCO₂ pump suction boundary' },
+            { key: 'coupling',      label: 'Coupling',        descClause: 'compression-work coupling' },
+            { key: 'waterfall_bwr', label: 'Waterfall & BWR', descClause: 'expansion waterfall and back-work ratio' },
+            { key: 'stage_train',   label: 'Stage Train',     descClause: 'the CO₂ compressor and pump intercooler train' }
+          ]
         },
         {
           id: '03', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Comparison & Workbench',
-          shortDesc: 'Phase A→B Delta, Multi-Y XY, Master Table',
-          description: 'Interactive phase-to-phase delta analyzer (P9→P10 ASU integration), 6-axis milestone radar, dual-axis XY cross-plot workbench, and structured LaTeX and CSV data export including S6 and diffuser exit.',
+          descPrefix: 'Provides ',
           defaultFile: './03_comparison_workbench_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-emerald-400', accentHex: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-900 border-emerald-200',
-          tags: ['Phase A→B & Radar', 'Multi-Y XY Sandbox', 'Master Data & LaTeX']
+          subsections: [
+            { key: 'delta_radar',  label: 'Phase A→B & Radar',   descClause: 'interactive phase-to-phase delta analysis (P9→P10 ASU integration) and 6-axis milestone radar' },
+            { key: 'xy_sandbox',   label: 'Multi-Y XY Sandbox',  descClause: 'a dual-axis XY cross-plot workbench' },
+            { key: 'master_table', label: 'Master Data & LaTeX', descClause: 'structured LaTeX and CSV data export including S6 and diffuser exit' }
+          ]
         },
         {
           id: '04', group: 'validation', groupLabel: 'Validation & Turbomachinery',
           title: 'IEAGHG HBD Validation',
-          shortDesc: '1-Block HBD + 1200 MW 2-Block Calibration',
-          description: 'Benchmarks the 1-block design point (P10) against IEAGHG HBD across 16 parameters and calibrates the 2-block 1200 MW plant against published IEAGHG reference net power models.',
+          descPrefix: 'Delivers ',
           defaultFile: './04_ieaghg_hbd_validation_studio_allam_cycle_model_benchmark.html',
           dotClass: 'bg-teal-400', accentHex: '#14b8a6', badgeBg: 'bg-teal-50 text-teal-900 border-teal-200',
-          tags: ['Error & Parity', 'Subsystems', '1200 MW Calibration', 'LaTeX Table']
+          subsections: [
+            { key: 'error_parity', label: 'Error & Parity',      descClause: '1-block design point (P10) benchmarking against IEAGHG HBD across 16 parameters' },
+            { key: 'subsystems',   label: 'Subsystems',          descClause: 'subsystem-level validation comparisons' },
+            { key: 'calib_1200',   label: '1200 MW Calibration', descClause: '2-block 1200 MW plant calibration against published IEAGHG reference net power models' },
+            { key: 'latex_table',  label: 'LaTeX Table',         descClause: 'publication-ready validation tables' }
+          ]
         },
         {
           id: '05', group: 'validation', groupLabel: 'Validation & Turbomachinery',
           title: '6-Stage sCO₂ Turbine',
-          shortDesc: 'P/T + S6/Diffuser, PR Shift, h–s / T–s Mollier',
-          description: 'Examines internal 6-stage expansion physics (η_is = 0.92 fired, 0.00 motoring at P0): S1–S6 to diffuser exit cascades, flow-function choking behavior, stage work distribution, and h–s / T–s Mollier plots.',
+          descPrefix: 'Examines internal 6-stage expansion physics (η_is = 0.92 fired, 0.00 motoring at P0), including ',
           defaultFile: './05_6_stage_sco_turbine_expansion_studio_internal_stage_physics.html',
           dotClass: 'bg-violet-400', accentHex: '#8b5cf6', badgeBg: 'bg-violet-50 text-violet-900 border-violet-200',
-          tags: ['P & T + Diffuser', 'PR, Work & Φ', 'h–s / T–s Mollier', 'Stage Table']
+          subsections: [
+            { key: 'pt_diffuser', label: 'P & T + Diffuser', descClause: 'S1–S6 to diffuser exit pressure and temperature cascades' },
+            { key: 'pr_work_phi', label: 'PR, Work & Φ',     descClause: 'pressure-ratio shift, stage work distribution, and flow-function choking behavior' },
+            { key: 'mollier',     label: 'h–s / T–s Mollier', descClause: 'h–s and T–s Mollier expansion trajectories' },
+            { key: 'stage_table', label: 'Stage Table',      descClause: 'detailed stage-by-stage thermodynamic tables' }
+          ]
         },
         {
           id: '06', group: 'control', groupLabel: 'Control Logic & Process Schematics',
           title: 'Startup Control Flowchart',
-          shortDesc: 'Supervisory State Transitions, SVG/PNG & TikZ',
-          description: 'Supervisory startup control flowchart linking optimization objectives (P0–P8) and steady-state benchmarks (P9–P10) to sequential state-transition gates, with high-resolution PNG, SVG, and TikZ export.',
+          descPrefix: 'Supervisory startup control flowchart featuring ',
           defaultFile: './06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html',
           dotClass: 'bg-sky-400', accentHex: '#0ea5e9', badgeBg: 'bg-sky-50 text-sky-900 border-sky-200',
-          tags: ['Supervisory Gates', 'Single-View Toggles', 'SVG / PNG / TikZ']
+          subsections: [
+            { key: 'supervisory_gates', label: 'Supervisory Gates',   descClause: 'sequential state-transition gates linking optimization objectives (P0–P8) and steady-state benchmarks (P9–P10)' },
+            { key: 'single_view',       label: 'Single-View Toggles', descClause: 'configurable layer and detail toggles' },
+            { key: 'exports',           label: 'SVG / PNG / TikZ',    descClause: 'high-resolution PNG, SVG, and TikZ export' }
+          ]
         },
         {
           id: '07', group: 'control', groupLabel: 'Control Logic & Process Schematics',
           title: 'Phase Schematics & PFD',
-          shortDesc: 'Planar PFD + Diffuser, Editable Labels, CV',
-          description: 'Zero-crossing planar PFD incorporating the turbine diffuser, exclusive ASU and compressor thermal integration, 100% CO₂ lumped flow basis, 2×2 progression matrix, recuperator CV, and editable labels.',
+          descPrefix: 'Process flow schematic studio featuring ',
           defaultFile: './07_phase_schematics_pfd_studio_allam_cycle_startup_asu_integration.html',
           dotClass: 'bg-cyan-400', accentHex: '#06b6d4', badgeBg: 'bg-cyan-50 text-cyan-900 border-cyan-200',
-          tags: ['PFD + Diffuser', '4-Panel Matrix (2×2)', 'Editable Labels']
+          subsections: [
+            { key: 'pfd_diffuser',    label: 'PFD + Diffuser',       descClause: 'zero-crossing planar PFD incorporating the turbine diffuser and ASU/compressor thermal integration' },
+            { key: 'matrix_2x2',      label: '4-Panel Matrix (2×2)', descClause: 'a 2×2 startup progression matrix and recuperator control volume' },
+            { key: 'editable_labels', label: 'Editable Labels',      descClause: 'editable stream and equipment labels' }
+          ]
         },
         {
           id: '08', group: 'simulation', groupLabel: 'Dynamic Simulation & ASU Coupling',
           title: 'HMB Startup Sequence',
-          shortDesc: 'Animated P0–P10 Heat & Mass Balance',
-          description: 'Animated heat and mass balance diagram stepping across startup phases P0–P10 with smooth transitions, editable component labels, and live temperature, pressure, mass flow, and power delta readouts.',
+          descPrefix: 'Dynamic heat and mass balance studio featuring ',
           defaultFile: './08_hmb_movie_studio_allam_cycle_startup.html',
           dotClass: 'bg-rose-400', accentHex: '#f43f5e', badgeBg: 'bg-rose-50 text-rose-900 border-rose-200',
-          tags: ['Animated P0–P10 HMB', 'Live Delta Readout', 'Editable Labels']
+          subsections: [
+            { key: 'animated_hmb',   label: 'Animated P0–P10 HMB', descClause: 'animated heat and mass balance transitions across P0–P10' },
+            { key: 'delta_readout',  label: 'Live Delta Readout',  descClause: 'live temperature, pressure, mass flow, and power delta readouts' },
+            { key: 'editable_boxes', label: 'Editable Labels',     descClause: 'editable component labels' }
+          ]
         },
         {
           id: '09', group: 'simulation', groupLabel: 'Dynamic Simulation & ASU Coupling',
           title: 'ASU Startup Calculator',
-          shortDesc: 'Part-Load ASU Coupling, Sweeps & Power Balance',
-          description: 'Interactive Air Separation Unit coupling calculator comparing ASU-enabled versus decoupled part-load operation across P2–P8, with sweep charts, P0–P10 power breakdowns, CSV export, and mathematical principles.',
+          descPrefix: 'Interactive Air Separation Unit coupling calculator featuring ',
           defaultFile: './09_startup_calculator_studio_allam_cycle.html',
           dotClass: 'bg-fuchsia-400', accentHex: '#d946ef', badgeBg: 'bg-fuchsia-50 text-fuchsia-900 border-fuchsia-200',
-          tags: ['P2–P8 ASU Sweeps', 'P0–P10 Power Tables', 'Mathematical Principles']
+          subsections: [
+            { key: 'asu_sweeps',      label: 'P2–P8 ASU Sweeps',        descClause: 'part-load ASU-enabled versus decoupled sweep comparisons across P2–P8' },
+            { key: 'power_tables',    label: 'P0–P10 Power Tables',     descClause: 'P0–P10 power balance breakdowns and CSV export' },
+            { key: 'math_principles', label: 'Mathematical Principles', descClause: 'documented mathematical principles and calibration logic' }
+          ]
         }
       ];
 
@@ -664,10 +699,19 @@
             if (typeof src.features[k] === 'boolean') feats[k] = src.features[k];
           });
         }
+        const hiddenSubsections = {};
+        if (src.hiddenSubsections && typeof src.hiddenSubsections === 'object') {
+          Object.entries(src.hiddenSubsections).forEach(([sid, arr]) => {
+            if (Array.isArray(arr) && arr.length) {
+              hiddenSubsections[String(sid).padStart(2, '0')] = Array.from(new Set(arr.map(String)));
+            }
+          });
+        }
         return {
           configVersion: typeof src.configVersion === 'string' ? src.configVersion : null,
           adminPinHash: (typeof src.adminPinHash === 'string' && src.adminPinHash.length === 64) ? src.adminPinHash : FALLBACK_PIN_HASH,
           hiddenStudios: Array.isArray(src.hiddenStudios) ? src.hiddenStudios.map(String) : [],
+          hiddenSubsections,
           defaultView: typeof src.defaultView === 'string' ? src.defaultView : 'home',
           defaultTheme: ['web', 'viva', 'journal', 'bw'].includes(src.defaultTheme) ? src.defaultTheme : 'web',
           defaultPhase: (src.defaultPhase === null || src.defaultPhase === undefined || src.defaultPhase === 'none') ? null : Number(src.defaultPhase),
@@ -711,6 +755,16 @@
 
       let publishedConfig = normalizeConfig(window.ALLAM_SUITE_CONFIG);
 
+      function cloneHiddenSubMap(obj) {
+        const out = {};
+        if (obj && typeof obj === 'object') {
+          Object.entries(obj).forEach(([sid, arr]) => {
+            if (Array.isArray(arr) && arr.length) out[sid] = Array.from(new Set(arr.map(String)));
+          });
+        }
+        return out;
+      }
+
       const state = {
         adminUnlocked: false,
         adminPinHash: publishedConfig.adminPinHash,
@@ -718,6 +772,8 @@
         filter: 'all',
         search: '',
         hiddenStudios: new Set(publishedConfig.hiddenStudios),
+        hiddenSubsections: cloneHiddenSubMap(publishedConfig.hiddenSubsections),
+        pendingFocusSub: null,
         defaultView: publishedConfig.defaultView,
         globalTheme: publishedConfig.defaultTheme,
         globalPhase: publishedConfig.defaultPhase,
@@ -732,6 +788,7 @@
         publishedConfig = cfg;
         state.adminPinHash = cfg.adminPinHash;
         state.hiddenStudios = new Set(cfg.hiddenStudios);
+        state.hiddenSubsections = cloneHiddenSubMap(cfg.hiddenSubsections);
         state.defaultView = cfg.defaultView;
         state.globalTheme = cfg.defaultTheme;
         state.globalPhase = cfg.defaultPhase;
@@ -747,6 +804,7 @@
               const d = normalizeConfig(JSON.parse(draftRaw));
               state.adminPinHash = d.adminPinHash;
               state.hiddenStudios = new Set(d.hiddenStudios);
+              state.hiddenSubsections = cloneHiddenSubMap(d.hiddenSubsections);
               state.defaultView = d.defaultView;
               state.globalTheme = d.defaultTheme;
               state.globalPhase = d.defaultPhase;
@@ -765,16 +823,82 @@
       }
 
       function buildConfigObject() {
+        const cleanSubs = {};
+        Object.keys(state.hiddenSubsections || {}).sort().forEach(sid => {
+          const arr = state.hiddenSubsections[sid];
+          if (Array.isArray(arr) && arr.length) cleanSubs[sid] = Array.from(new Set(arr)).sort();
+        });
         return {
           configVersion: new Date().toISOString(),
           adminPinHash: state.adminPinHash || FALLBACK_PIN_HASH,
           hiddenStudios: Array.from(state.hiddenStudios).sort(),
+          hiddenSubsections: cleanSubs,
           defaultView: state.defaultView || 'home',
           defaultTheme: state.globalTheme || 'web',
           defaultPhase: state.globalPhase,
           features: { ...state.features },
           customPaths: { ...state.customPaths }
         };
+      }
+
+      function getHiddenSubSet(studioId) {
+        return new Set(state.hiddenSubsections[String(studioId)] || []);
+      }
+
+      function isSubsectionHidden(studioId, subKey) {
+        const arr = state.hiddenSubsections[String(studioId)];
+        return Array.isArray(arr) && arr.includes(String(subKey));
+      }
+
+      function getVisibleSubsections(studio) {
+        const hidden = getHiddenSubSet(studio.id);
+        return (studio.subsections || []).filter(sub => !hidden.has(sub.key));
+      }
+
+      function buildDynamicStudioDesc(studio) {
+        const vis = getVisibleSubsections(studio);
+        if (!vis.length) return studio.title + '.';
+        const clauses = vis.map(v => v.descClause);
+        return `${studio.descPrefix || ''}${formatPhraseList(clauses)}.`;
+      }
+
+      function buildDynamicShortDesc(studio) {
+        const vis = getVisibleSubsections(studio);
+        return vis.map(v => v.label).join(', ');
+      }
+
+      function setSubsectionVisibility(studioId, subKey, visible) {
+        const sid = String(studioId);
+        const studio = getStudioById(sid);
+        if (!studio) return;
+        const set = getHiddenSubSet(sid);
+        if (visible) {
+          set.delete(subKey);
+          state.hiddenStudios.delete(sid);
+        } else {
+          set.add(subKey);
+        }
+        const allKeys = (studio.subsections || []).map(s => s.key);
+        if (allKeys.length && allKeys.every(k => set.has(k))) {
+          // All subsections unchecked -> hide entire studio cleanly
+          state.hiddenStudios.add(sid);
+          if (state.defaultView === sid) state.defaultView = 'home';
+          delete state.hiddenSubsections[sid];
+        } else if (set.size > 0) {
+          state.hiddenSubsections[sid] = Array.from(set);
+        } else {
+          delete state.hiddenSubsections[sid];
+        }
+      }
+
+      function showOnlySubsection(studioId, subKey) {
+        const sid = String(studioId);
+        const studio = getStudioById(sid);
+        if (!studio) return;
+        state.hiddenStudios.delete(sid);
+        const others = (studio.subsections || []).map(s => s.key).filter(k => k !== subKey);
+        if (others.length) state.hiddenSubsections[sid] = others;
+        else delete state.hiddenSubsections[sid];
       }
 
       function downloadSuiteConfigJS() {
@@ -838,27 +962,31 @@
       // =========================================================================
       // GLOBAL SYNC BROADCAST (postMessage to mounted studios)
       // =========================================================================
-      function buildSyncPayload() {
-        if (!activeSuite) return null;
-        return {
+      function buildSyncPayload(extra = {}) {
+        const payload = {
           type: 'ALLAM_SUITE_SYNC',
           phase: state.globalPhase,
           theme: state.globalTheme,
-          suiteData: {
+          adminUnlocked: Boolean(state.adminUnlocked),
+          hiddenSubsections: cloneHiddenSubMap(state.hiddenSubsections),
+          ...extra
+        };
+        if (activeSuite) {
+          payload.suiteData = {
             meta: activeSuite.meta,
             constants: activeSuite.constants,
             refProfile: activeSuite.refProfile,
             phases: activeSuite.phases,
             ieaghgBoundary: activeSuite.ieaghgBoundary,
             plantCalibration1200: activeSuite.plantCalibration1200
-          }
-        };
+          };
+        }
+        return payload;
       }
 
-      function syncFrame(iframe) {
+      function syncFrame(iframe, extra = {}) {
         if (!iframe || !iframe.contentWindow) return;
-        const payload = buildSyncPayload();
-        if (!payload) return;
+        const payload = buildSyncPayload(extra);
         try { iframe.contentWindow.postMessage(payload, '*'); } catch (_) {}
       }
 
@@ -1129,7 +1257,7 @@
       // =========================================================================
       // NAVIGATION & EMBEDDED MULTI-VIEW STAGE
       // =========================================================================
-      function navigateTo(viewId, updateHash = true) {
+      function navigateTo(viewId, updateHash = true, focusSubKey = null) {
         let target = (viewId === 'home' || !getStudioById(viewId)) ? 'home' : viewId;
         if (target !== 'home' && isStudioHidden(target)) {
           target = resolveDefaultLandingView();
@@ -1160,12 +1288,19 @@
 
           const studio = getStudioById(target);
           const desiredUrl = getStudioUrl(studio);
+          if (focusSubKey) state.pendingFocusSub = { studioId: target, key: focusSubKey };
           if (!state.mountedFrames[target]) {
             const iframe = document.createElement('iframe');
             iframe.className = 'studio-frame';
             iframe.title = `${studio.id} · ${studio.title}`;
             iframe.dataset.currentSrc = desiredUrl;
-            iframe.addEventListener('load', () => syncFrame(iframe));
+            iframe.addEventListener('load', () => {
+              const extra = (state.pendingFocusSub && state.pendingFocusSub.studioId === target)
+                ? { targetStudio: target, focusSubsection: state.pendingFocusSub.key }
+                : {};
+              syncFrame(iframe, extra);
+              if (extra.focusSubsection) state.pendingFocusSub = null;
+            });
             iframe.src = desiredUrl;
             iframeStage.appendChild(iframe);
             state.mountedFrames[target] = iframe;
@@ -1176,7 +1311,8 @@
 
           const activeFrame = state.mountedFrames[target];
           activeFrame.classList.remove('hidden');
-          syncFrame(activeFrame);
+          const syncExtra = focusSubKey ? { targetStudio: target, focusSubsection: focusSubKey } : {};
+          syncFrame(activeFrame, syncExtra);
 
           requestAnimationFrame(() => {
             try { if (activeFrame.contentWindow) activeFrame.contentWindow.dispatchEvent(new Event('resize')); } catch (_) {}
@@ -1293,8 +1429,9 @@
               <div class="px-2.5 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 sb-hide-collapsed">${grp.label}</div>
               ${items.map(s => {
                 const isAct = state.activeView === s.id;
+                const dynShort = buildDynamicShortDesc(s);
                 return `
-                  <button type="button" data-nav="${s.id}" title="${s.id} · ${s.title} — ${s.shortDesc}"
+                  <button type="button" data-nav="${s.id}" title="${s.id} · ${s.title}${dynShort ? ' — ' + escapeHtml(dynShort) : ''}"
                     class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition cursor-pointer sb-center-collapsed ${
                       isAct ? 'bg-slate-800 text-white ring-1 ring-slate-700 shadow-xs' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
                     }">
@@ -1306,7 +1443,7 @@
                     </span>
                     <div class="min-w-0 flex-1 sb-hide-collapsed">
                       <div class="text-xs font-semibold truncate ${isAct ? 'text-white' : 'text-slate-200'}">${s.title}</div>
-                      <div class="text-[10px] text-slate-400 truncate mt-0.5">${s.shortDesc}</div>
+                      ${dynShort ? `<div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(dynShort)}</div>` : ''}
                     </div>
                   </button>
                 `;
@@ -1328,7 +1465,8 @@
         const filtered = visible.filter(s => {
           if (state.filter !== 'all' && s.group !== state.filter) return false;
           if (!q) return true;
-          const hay = `${s.id} ${s.title} ${s.shortDesc} ${s.description} ${s.tags.join(' ')}`.toLowerCase();
+          const visSubs = getVisibleSubsections(s);
+          const hay = `${s.id} ${s.title} ${buildDynamicStudioDesc(s)} ${visSubs.map(v => v.label).join(' ')}`.toLowerCase();
           return hay.includes(q);
         });
 
@@ -1343,6 +1481,8 @@
 
         grid.innerHTML = filtered.map(s => {
           const url = getStudioUrl(s);
+          const visSubs = getVisibleSubsections(s);
+          const dynDesc = buildDynamicStudioDesc(s);
           return `
             <article class="bg-white rounded-xl border border-slate-200 shadow-2xs hover:shadow-md hover:border-slate-300 transition flex flex-col overflow-hidden">
               <div class="h-1.5 w-full" style="background:${s.accentHex}"></div>
@@ -1356,10 +1496,10 @@
                     <h3 class="text-sm font-bold text-slate-900 truncate">${s.title}</h3>
                   </div>
                 </div>
-                <p class="text-xs text-slate-600 leading-relaxed flex-1">${s.description}</p>
-                <div class="flex flex-wrap gap-1.5">
-                  ${s.tags.map(t => `<button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-medium cursor-pointer transition">${t}</button>`).join('')}
-                </div>
+                <p class="text-xs text-slate-600 leading-relaxed flex-1">${escapeHtml(dynDesc)}</p>
+                ${visSubs.length ? `<div class="flex flex-wrap gap-1.5">
+                  ${visSubs.map(sub => `<button type="button" data-launch="${s.id}" data-launch-sub="${sub.key}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-medium cursor-pointer transition">${escapeHtml(sub.label)}</button>`).join('')}
+                </div>` : ''}
                 <div class="pt-1 flex items-center gap-2">
                   <button type="button" data-launch="${s.id}" class="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition cursor-pointer">Open in Workspace &rarr;</button>
                   ${showNewTab ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition" title="Open in new tab">
@@ -1372,7 +1512,7 @@
         }).join('');
 
         grid.querySelectorAll('button[data-launch]').forEach(btn => {
-          btn.addEventListener('click', () => navigateTo(btn.dataset.launch));
+          btn.addEventListener('click', () => navigateTo(btn.dataset.launch, true, btn.dataset.launchSub || null));
         });
       }
 
@@ -1382,6 +1522,7 @@
         renderCategoryFilters();
         renderDynamicOverviewData();
         renderHomeCards();
+        broadcastSync();
         if (state.activeView !== 'home' && isStudioHidden(state.activeView)) {
           navigateTo(resolveDefaultLandingView());
         } else {
@@ -1411,21 +1552,38 @@
       function renderAdminPanelContent() {
         const sGrid = document.getElementById('adminStudiosGrid');
         sGrid.innerHTML = STUDIOS.map(s => {
-          const checked = !isStudioHidden(s.id);
+          const studioVisible = !isStudioHidden(s.id);
+          const subs = s.subsections || [];
+          const visSubs = studioVisible ? getVisibleSubsections(s) : [];
+          const hasHiddenSubs = studioVisible && visSubs.length < subs.length;
           return `
-            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer select-none transition ${
-              checked ? 'border-blue-200 bg-blue-50/50' : 'border-slate-200 bg-slate-50 opacity-70'
+            <div class="rounded-xl border p-2.5 space-y-2 transition ${
+              studioVisible ? 'border-blue-200 bg-blue-50/35' : 'border-slate-200 bg-slate-50/80 opacity-75'
             }">
-              <input type="checkbox" data-admin-studio="${s.id}" ${checked ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer shrink-0" />
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
+              <div class="flex items-center justify-between gap-1.5">
+                <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer select-none">
+                  <input type="checkbox" data-admin-studio="${s.id}" ${studioVisible ? 'checked' : ''} class="w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer shrink-0" />
                   <span class="w-2 h-2 rounded-full ${s.dotClass} shrink-0"></span>
-                  <span class="font-mono font-bold text-slate-800">${s.id}</span>
+                  <span class="font-mono font-bold text-slate-800 shrink-0">${s.id}</span>
                   <span class="font-semibold text-slate-900 truncate">${s.title}</span>
-                </div>
-                <div class="text-[10.5px] text-slate-500 truncate mt-0.5">${s.shortDesc}</div>
+                </label>
+                ${hasHiddenSubs ? `<button type="button" data-admin-sub-all="${s.id}" class="px-1.5 py-0.5 rounded bg-white border border-blue-200 text-blue-700 hover:bg-blue-50 text-[10px] font-semibold cursor-pointer shrink-0" title="Show all subsections of Studio ${s.id}">All (${visSubs.length}/${subs.length})</button>` : ''}
               </div>
-            </label>
+              <div class="pl-5 space-y-1 border-l-2 ${studioVisible ? 'border-blue-200/80' : 'border-slate-200'}">
+                ${subs.map(sub => {
+                  const subChecked = studioVisible && !isSubsectionHidden(s.id, sub.key);
+                  return `
+                    <div class="flex items-center justify-between gap-1 text-[11px]">
+                      <label class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer select-none ${subChecked ? 'text-slate-800 font-medium' : 'text-slate-400'}">
+                        <input type="checkbox" data-admin-sub-studio="${s.id}" data-admin-sub-key="${sub.key}" ${subChecked ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-indigo-600 accent-indigo-600 cursor-pointer shrink-0" />
+                        <span class="truncate">${escapeHtml(sub.label)}</span>
+                      </label>
+                      <button type="button" data-admin-sub-only-studio="${s.id}" data-admin-sub-only-key="${sub.key}" class="px-1.5 py-0.2 rounded border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800 text-slate-500 text-[9.5px] font-semibold cursor-pointer transition shrink-0" title="Show ONLY ${escapeHtml(sub.label)} inside Studio ${s.id}">Only</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
           `;
         }).join('');
 
@@ -1437,6 +1595,35 @@
               state.hiddenStudios.add(sid);
               if (state.defaultView === sid) state.defaultView = 'home';
             }
+            saveAdminDraftToSession();
+            renderAdminPanelContent();
+            refreshEntirePortal();
+          });
+        });
+
+        sGrid.querySelectorAll('input[data-admin-sub-key]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            setSubsectionVisibility(cb.dataset.adminSubStudio, cb.dataset.adminSubKey, cb.checked);
+            saveAdminDraftToSession();
+            renderAdminPanelContent();
+            refreshEntirePortal();
+          });
+        });
+
+        sGrid.querySelectorAll('button[data-admin-sub-only-key]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            showOnlySubsection(btn.dataset.adminSubOnlyStudio, btn.dataset.adminSubOnlyKey);
+            saveAdminDraftToSession();
+            renderAdminPanelContent();
+            refreshEntirePortal();
+          });
+        });
+
+        sGrid.querySelectorAll('button[data-admin-sub-all]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sid = btn.dataset.adminSubAll;
+            state.hiddenStudios.delete(sid);
+            delete state.hiddenSubsections[sid];
             saveAdminDraftToSession();
             renderAdminPanelContent();
             refreshEntirePortal();
@@ -1726,6 +1913,13 @@
 
         document.getElementById('btnAdminShowAllStudios').addEventListener('click', () => {
           state.hiddenStudios.clear();
+          state.hiddenSubsections = {};
+          saveAdminDraftToSession();
+          renderAdminPanelContent();
+          refreshEntirePortal();
+        });
+        document.getElementById('btnAdminResetSubsections').addEventListener('click', () => {
+          state.hiddenSubsections = {};
           saveAdminDraftToSession();
           renderAdminPanelContent();
           refreshEntirePortal();

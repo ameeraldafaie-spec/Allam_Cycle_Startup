@@ -112,15 +112,190 @@
     return global.ALLAM_SUITE || null;
   }
 
+  // Load shared suite_config.js (fresh no-store fetch on HTTP/HTTPS, window fallback offline)
+  let _cachedSuiteConfig = null;
+  async function loadSuiteConfig(forceFresh = false) {
+    if (_cachedSuiteConfig && !forceFresh) return _cachedSuiteConfig;
+    const fallback = (global.ALLAM_SUITE_CONFIG && typeof global.ALLAM_SUITE_CONFIG === 'object')
+      ? global.ALLAM_SUITE_CONFIG
+      : {};
+    if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+      try {
+        const resp = await fetch(`./suite_config.js?t=${Date.now()}`, { cache: 'no-store' });
+        if (resp.ok) {
+          const text = await resp.text();
+          const m = text.match(/\/\*__SUITE_CONFIG_START__\*\/([\s\S]*?)\/\*__SUITE_CONFIG_END__\*\//);
+          if (m && m[1]) {
+            const parsed = JSON.parse(m[1]);
+            global.ALLAM_SUITE_CONFIG = parsed;
+            _cachedSuiteConfig = parsed;
+            return parsed;
+          }
+        }
+      } catch (_) {}
+    }
+    _cachedSuiteConfig = fallback;
+    return fallback;
+  }
+
+  function getHiddenSubsections(studioId, configObj) {
+    const sid = String(studioId || '').padStart(2, '0');
+    const cfg = (configObj && typeof configObj === 'object')
+      ? configObj
+      : ((global.ALLAM_SUITE_CONFIG && typeof global.ALLAM_SUITE_CONFIG === 'object') ? global.ALLAM_SUITE_CONFIG : {});
+    const map = (cfg.hiddenSubsections && typeof cfg.hiddenSubsections === 'object') ? cfg.hiddenSubsections : cfg;
+    const arr = (map && Array.isArray(map[sid])) ? map[sid] : ((map && Array.isArray(map[String(studioId)])) ? map[String(studioId)] : []);
+    return new Set(arr.map(String));
+  }
+
+  function _setElHidden(el, hidden) {
+    if (!el) return;
+    if (hidden) {
+      el.dataset.allamSubHidden = '1';
+      el.style.setProperty('display', 'none', 'important');
+      el.setAttribute('aria-hidden', 'true');
+    } else if (el.dataset.allamSubHidden === '1') {
+      delete el.dataset.allamSubHidden;
+      el.style.removeProperty('display');
+      el.removeAttribute('aria-hidden');
+    }
+  }
+
+  function applySubsectionVisibility(studioId, sectionsMap, hiddenInput, opts = {}) {
+    const items = Array.isArray(sectionsMap) ? sectionsMap : [];
+    const hiddenSet = (hiddenInput instanceof Set)
+      ? hiddenInput
+      : new Set(Array.isArray(hiddenInput) ? hiddenInput.map(String) : Array.from(getHiddenSubsections(studioId, hiddenInput)));
+
+    const visibleKeys = [];
+    items.forEach(item => {
+      const isHidden = hiddenSet.has(item.key);
+      if (!isHidden) visibleKeys.push(item.key);
+
+      const selectors = [];
+      if (item.tabSelector) selectors.push(item.tabSelector);
+      if (item.panelSelector) selectors.push(item.panelSelector);
+      if (Array.isArray(item.extraSelectors)) selectors.push(...item.extraSelectors);
+      selectors.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => _setElHidden(el, isHidden));
+      });
+
+      if (Array.isArray(item.optionValues) && item.optionValues.length) {
+        item.optionValues.forEach(val => {
+          document.querySelectorAll(`option[value="${String(val).replace(/"/g, '\"')}"]`).forEach(opt => {
+            opt.hidden = isHidden;
+            opt.disabled = isHidden;
+          });
+        });
+      }
+    });
+
+    // Hide redundant tab bar when 0 or 1 subsection remains visible
+    if (opts.tabBarSelector && opts.hideTabBarIfSingle !== false) {
+      const hideBar = visibleKeys.length <= 1;
+      document.querySelectorAll(opts.tabBarSelector).forEach(el => _setElHidden(el, hideBar));
+    }
+
+    // Ensure active subsection is visible; if hidden, switch to first visible subsection
+    if (visibleKeys.length > 0) {
+      const curKey = typeof opts.getActiveKey === 'function' ? opts.getActiveKey() : null;
+      if (!curKey || hiddenSet.has(curKey)) {
+        const firstKey = visibleKeys[0];
+        if (typeof opts.activate === 'function') {
+          opts.activate(firstKey);
+        } else {
+          const firstItem = items.find(i => i.key === firstKey);
+          if (firstItem && firstItem.tabSelector) {
+            const tabBtn = document.querySelector(firstItem.tabSelector);
+            if (tabBtn && typeof tabBtn.click === 'function') tabBtn.click();
+          }
+        }
+      }
+    }
+
+    if (typeof opts.onAfterApply === 'function') {
+      opts.onAfterApply(visibleKeys, hiddenSet);
+    }
+    return { visibleKeys, hiddenSet };
+  }
+
+  function initSubsectionControl(studioId, sectionsMap, opts = {}) {
+    const sid = String(studioId || '').padStart(2, '0');
+    let lastHidden = new Set();
+
+    const applyMap = hiddenMapOrSet => {
+      const nextSet = (hiddenMapOrSet instanceof Set)
+        ? hiddenMapOrSet
+        : getHiddenSubsections(sid, hiddenMapOrSet);
+      lastHidden = nextSet;
+      return applySubsectionVisibility(sid, sectionsMap, nextSet, opts);
+    };
+
+    const focusSection = key => {
+      if (!key || lastHidden.has(key)) return;
+      if (typeof opts.activate === 'function') {
+        opts.activate(key);
+      } else {
+        const match = (sectionsMap || []).find(i => i.key === key);
+        if (match && match.tabSelector) {
+          const tabBtn = document.querySelector(match.tabSelector);
+          if (tabBtn && typeof tabBtn.click === 'function') tabBtn.click();
+        }
+      }
+    };
+
+    // Apply immediately from loaded suite_config.js (works standalone in New Tab & offline)
+    loadSuiteConfig().then(cfg => {
+      applyMap(cfg);
+      try {
+        const p = new URLSearchParams(window.location.search || '');
+        const subParam = p.get('sub') || p.get('section');
+        if (subParam) focusSection(subParam);
+      } catch (_) {}
+    });
+
+    // Listen for live updates from parent index.html Admin Panel
+    window.addEventListener('message', e => {
+      const msg = e.data;
+      if (!msg || typeof msg !== 'object' || msg.type !== 'ALLAM_SUITE_SYNC') return;
+      if (msg.hiddenSubsections && typeof msg.hiddenSubsections === 'object') {
+        applyMap(msg.hiddenSubsections);
+      }
+      if (msg.focusSubsection && (!msg.targetStudio || String(msg.targetStudio).padStart(2, '0') === sid)) {
+        focusSection(msg.focusSubsection);
+      }
+    });
+
+    return {
+      apply: applyMap,
+      focus: focusSection,
+      getHidden: () => new Set(lastHidden)
+    };
+  }
+
   // Bidirectional postMessage sync with parent index.html
-  function initSync({ onDataUpdate, onPhaseSync, onThemeSync } = {}) {
+  function initSync({ studioId, onDataUpdate, onPhaseSync, onThemeSync, onVisibilitySync, onFocusSubsection } = {}) {
     window.addEventListener('message', e => {
       const msg = e.data;
       if (!msg || typeof msg !== 'object' || msg.type !== 'ALLAM_SUITE_SYNC') return;
       if (msg.suiteData && typeof onDataUpdate === 'function') onDataUpdate(msg.suiteData);
       if (msg.theme && typeof onThemeSync === 'function') onThemeSync(msg.theme);
       if (msg.phase !== undefined && typeof onPhaseSync === 'function') onPhaseSync(msg.phase);
+      if (msg.hiddenSubsections && typeof onVisibilitySync === 'function') {
+        const hSet = studioId ? getHiddenSubsections(studioId, msg.hiddenSubsections) : msg.hiddenSubsections;
+        onVisibilitySync(hSet, Boolean(msg.adminUnlocked), msg.hiddenSubsections);
+      }
+      if (msg.focusSubsection && typeof onFocusSubsection === 'function') {
+        if (!studioId || !msg.targetStudio || String(msg.targetStudio).padStart(2, '0') === String(studioId).padStart(2, '0')) {
+          onFocusSubsection(msg.focusSubsection);
+        }
+      }
     });
+    if (studioId && typeof onVisibilitySync === 'function') {
+      loadSuiteConfig().then(cfg => {
+        onVisibilitySync(getHiddenSubsections(studioId, cfg), false, cfg.hiddenSubsections || {});
+      });
+    }
     try {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({ type: 'ALLAM_CHILD_READY' }, '*');
@@ -501,6 +676,10 @@
     phaseShortTag,
     buildDefaultVisibility,
     getSuiteData,
+    loadSuiteConfig,
+    getHiddenSubsections,
+    applySubsectionVisibility,
+    initSubsectionControl,
     initSync,
     notifyParentPhase,
     showToast,
