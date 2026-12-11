@@ -123,7 +123,7 @@
 
     <!-- Sidebar Footer: Live JSON Import, Path Config & Shortcuts -->
     <div class="p-2 border-t border-slate-800 shrink-0 space-y-1.5">
-      <button id="btnImportJson" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-sky-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Import structured dataset JSON to live-update all studios">
+      <button id="btnImportJson" type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-sky-200 hover:text-white text-[11px] font-semibold transition cursor-pointer sb-center-collapsed" title="Import allam_dashboard_data.json to live-update all studios">
         <svg class="w-4 h-4 shrink-0 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"/></svg>
         <span class="sb-hide-collapsed truncate">Import JSON Data</span>
       </button>
@@ -442,6 +442,7 @@
             <input id="chkPresenterLock" type="checkbox" class="w-3.5 h-3.5 rounded text-violet-600 cursor-pointer" />
             <span>Presenter Lock</span>
           </label>
+          <button id="btnManagePinInAdmin" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer transition">PIN Settings</button>
           <button id="btnLockAdminNow" type="button" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold cursor-pointer transition">Lock Session</button>
           <button id="btnAdminReset" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer transition">Reset All Checked</button>
           <button id="btnAdminApplyClose" type="button" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs cursor-pointer transition">Apply &amp; Close</button>
@@ -555,8 +556,8 @@
         },
         {
           id: '04', group: 'validation', groupLabel: 'Validation & Turbomachinery',
-          title: 'Benchmark & Calibration Studio',
-          shortDesc: 'Single-Unit & Multi-Unit Reference Comparison',
+          title: 'IEAGHG HBD Validation',
+          shortDesc: '1-Block HBD + 1200 MW 2-Block Calibration',
           leadDesc: 'Compares operating points against reference plant data',
           clauses: [ { featureKey: 'v1_parity', text: 'error and parity metrics' }, { featureKey: 'v2_subsystems', text: 'subsystem-level indicators' }, { featureKey: 'v3_1200mw', text: 'multi-unit net power scaling' }, { featureKey: 'v4_table', text: 'reference comparison tables' } ],
           defaultFile: './04_ieaghg_hbd_validation_studio_allam_cycle_model_benchmark.html',
@@ -593,7 +594,7 @@
           clauses: [ { featureKey: 'flowchart_canvas', text: 'sequential supervisory control transitions' }, { featureKey: 'editor_sidebar', text: 'interactive node editing and diagram export' } ],
           defaultFile: './06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html',
           dotClass: 'bg-sky-400', accentHex: '#0ea5e9', badgeBg: 'bg-sky-50 text-sky-900 border-sky-200',
-          tags: ['3-Col Transitions', 'Sequential Presets', 'Pure SVG / PNG / TikZ'],
+          tags: ['3-Col Transitions', 'Dynamic Presets', 'Pure SVG / PNG / TikZ'],
           features: [
             { key: 'flowchart_canvas', label: '3-Column Control Flowchart Canvas', defaultOn: true, selectors: ['#flowchartHost', '#svgStage'] },
             { key: 'editor_sidebar', label: 'Live Node Editor & TikZ/SVG Export', defaultOn: true, selectors: ['aside', '#editorPanel'] }
@@ -1279,6 +1280,7 @@
         grid.innerHTML = filtered.map(s => {
           const isLoaded = !!state.mountedFrames[s.id];
           const url = getStudioUrl(s);
+          const cleanFile = url.replace(/^\.\//, '');
           return `
             <article class="bg-white rounded-xl border border-slate-200 shadow-2xs hover:shadow-md hover:border-slate-300 transition flex flex-col overflow-hidden">
               <div class="h-1.5 w-full" style="background:${s.accentHex}"></div>
@@ -1365,6 +1367,7 @@
           `;
         }).join('');
 
+        // Bind studio toggle checkboxes
         host.querySelectorAll('input[data-admin-studio]').forEach(cb => {
           cb.addEventListener('change', () => {
             const id = cb.dataset.adminStudio;
@@ -1374,6 +1377,7 @@
           });
         });
 
+        // Bind feature checkboxes
         host.querySelectorAll('input[data-admin-feat-studio]').forEach(cb => {
           cb.addEventListener('change', () => {
             const sid = cb.dataset.adminFeatStudio;
@@ -1384,6 +1388,7 @@
           });
         });
 
+        // Bind per-studio All / None feature helpers
         host.querySelectorAll('button[data-admin-all-feats]').forEach(btn => {
           btn.addEventListener('click', () => {
             const sid = btn.dataset.adminAllFeats;
@@ -1478,7 +1483,7 @@
       function openAdminModal() {
         checkAutoLock();
         touchActivity();
-        if (!state.adminUnlocked) {
+        if (getSavedPinHash() && !state.adminUnlocked) {
           openPinModal();
           return;
         }
@@ -1596,6 +1601,7 @@
         if (triggered) {
           state.adminRevealed = true;
           applyPresenterLockUI();
+          // Scrub secret fragment from URL so it isn't left visible in address bar
           try {
             const cleanUrl = window.location.pathname + window.location.search + '#home';
             window.history.replaceState(null, '', cleanUrl);
@@ -1635,6 +1641,7 @@
         document.getElementById('btnZenMode').addEventListener('click', () => setZenMode(true));
         document.getElementById('btnZenExit').addEventListener('click', () => setZenMode(false));
 
+        // Global Phase & Theme Sync
         document.getElementById('globalPhaseSelect').addEventListener('change', e => {
           state.globalPhase = e.target.value === 'none' ? null : Number(e.target.value);
           broadcastSync();
@@ -1647,6 +1654,7 @@
           showToast(`Synced theme: ${e.target.options[e.target.selectedIndex].text}`);
         });
 
+        // Live JSON Import
         document.getElementById('btnImportJson').addEventListener('click', () => document.getElementById('fileImportJson').click());
         document.getElementById('fileImportJson').addEventListener('change', e => {
           const file = e.target.files && e.target.files[0];
@@ -1663,7 +1671,7 @@
               showToast(`Loaded ${file.name} and synced all studios`);
             } catch (err) {
               console.error('JSON import error:', err);
-              showToast('Could not parse JSON dataset');
+              showToast('Could not parse JSON — use allam_dashboard_data.json');
             } finally {
               e.target.value = '';
             }
@@ -1671,6 +1679,7 @@
           reader.readAsText(file);
         });
 
+        // Charts CSV Downloads
         document.getElementById('btnTopExportCsv').addEventListener('click', () => downloadCsv(false));
         document.getElementById('btnRoadmapCsvFull').addEventListener('click', () => downloadCsv(true));
 
@@ -1810,7 +1819,28 @@
           }
         });
 
+        document.getElementById('btnManagePinInAdmin').addEventListener('click', () => {
+          const hasPin = !!getSavedPinHash();
+          if (hasPin) {
+            setSavedPinHash('');
+            setSavedRecoveryHash('');
+            clearLockoutState();
+            state.adminUnlocked = false;
+            closeAdminModal();
+            openPinModal();
+            showToast('PIN cleared — set a new PIN or leave unlocked');
+          } else {
+            closeAdminModal();
+            openPinModal();
+          }
+        });
         document.getElementById('btnLockAdminNow').addEventListener('click', () => {
+          if (!getSavedPinHash()) {
+            closeAdminModal();
+            openPinModal();
+            showToast('Set a PIN first to lock the session');
+            return;
+          }
           state.adminUnlocked = false;
           closeAdminModal();
           showToast('Admin session locked');
