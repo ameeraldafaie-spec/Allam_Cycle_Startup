@@ -7,6 +7,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="./suite_config.js"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
   <script src="./allam_chart_engine.js"></script>
@@ -57,7 +58,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
           01 &middot; Fuel-Driven Studio
         </span>
-        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+        <div id="studioTabList" class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
           <button type="button" data-tab="tab1" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">F2 &middot; Output, Eff. &amp; Willans</button>
           <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">F3 &middot; Firing &amp; Diluent Temps</button>
           <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">F1 &middot; Reactants &amp; Loop Bleed</button>
@@ -98,8 +99,8 @@
           <span id="telemetryNote" class="text-[11px] text-slate-600 font-medium"></span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-mono font-semibold">
-            CH<sub>4</sub> LHV = 50,009 kJ/kg &middot; O<sub>2</sub>/Fuel = 4.00 &middot; Rev3 CoolProp Cached
+          <span id="telemetryBasisBadge" class="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-mono font-semibold">
+            CH<sub>4</sub> LHV = 50,009 kJ/kg &middot; O<sub>2</sub>/Fuel = 4.00
           </span>
           <button id="btnToggleTelemetry" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded hover:bg-slate-200/70 cursor-pointer transition">Collapse</button>
         </div>
@@ -211,6 +212,11 @@
             <div id="layer-F1A" class="absolute inset-0 pointer-events-none z-20"></div>
           </div>
         </div>
+      </div>
+
+      <!-- Empty State (shown only if all subsections are hidden) -->
+      <div id="emptySubsectionState" class="hidden p-10 text-center text-xs text-slate-500">
+        No sections are currently enabled for display in this studio.
       </div>
 
       <!-- Editable Takeaway -->
@@ -339,8 +345,92 @@
         vis: UI.buildDefaultVisibility(SHOW_HIDE_SCHEMA),
         takeaways: buildDefaultTakeaways(),
         callouts: buildDefaultCallouts(),
+        hiddenSubs: new Set(),
         nextCalloutId: 50
       };
+
+      const SUBSECTION_TO_TAB = {
+        output_willans: 'tab1',
+        firing_temps: 'tab2',
+        reactants_bleed: 'tab3'
+      };
+      const TAB_TO_SUBSECTION = {
+        tab1: 'output_willans',
+        tab2: 'firing_temps',
+        tab3: 'reactants_bleed'
+      };
+      const STUDIO_SUBSECTIONS = [
+        { key: 'output_willans',  tabSelector: 'button.tab-btn[data-tab="tab1"]', panelSelector: '#viewTab1', optionValues: ['F2A', 'F2B'] },
+        { key: 'firing_temps',    tabSelector: 'button.tab-btn[data-tab="tab2"]', panelSelector: '#viewTab2', optionValues: ['F3A'] },
+        { key: 'reactants_bleed', tabSelector: 'button.tab-btn[data-tab="tab3"]', panelSelector: '#viewTab3', optionValues: ['F1B', 'F1A'] }
+      ];
+
+      function isSubHidden(key) {
+        return state.hiddenSubs.has(key);
+      }
+
+      function isTabHidden(tab) {
+        const subKey = TAB_TO_SUBSECTION[tab];
+        return subKey ? isSubHidden(subKey) : false;
+      }
+
+      function firstVisibleTab() {
+        for (const t of ['tab1', 'tab2', 'tab3']) {
+          if (!isTabHidden(t)) return t;
+        }
+        return null;
+      }
+
+      function syncCalloutChartOptions() {
+        const sel = document.getElementById('newCalloutChart');
+        if (!sel) return;
+        const curOpt = Array.from(sel.options).find(o => o.value === sel.value);
+        if (!curOpt || curOpt.disabled || curOpt.hidden) {
+          const firstValid = Array.from(sel.options).find(o => !o.disabled && !o.hidden);
+          if (firstValid) sel.value = firstValid.value;
+        }
+      }
+
+      function applyHiddenSubsections(hiddenSetOrMap, rebuild = true) {
+        const nextSet = (hiddenSetOrMap instanceof Set)
+          ? new Set(hiddenSetOrMap)
+          : UI.getHiddenSubsections('01', hiddenSetOrMap);
+        state.hiddenSubs = nextSet;
+
+        const res = UI.applySubsectionVisibility('01', STUDIO_SUBSECTIONS, nextSet, {
+          tabBarSelector: '#studioTabList',
+          hideTabBarIfSingle: true,
+          getActiveKey: () => TAB_TO_SUBSECTION[state.activeTab],
+          activate: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab) setActiveTab(targetTab, true, false);
+          }
+        });
+
+        const hasAny = res.visibleKeys.length > 0;
+        const emptyEl = document.getElementById('emptySubsectionState');
+        const taWrap = document.getElementById('takeawayWrap');
+        if (emptyEl) emptyEl.classList.toggle('hidden', hasAny);
+        if (taWrap) taWrap.classList.toggle('hidden', !hasAny);
+
+        const basisBadge = document.getElementById('telemetryBasisBadge');
+        if (basisBadge) {
+          basisBadge.innerHTML = isSubHidden('reactants_bleed')
+            ? 'CH<sub>4</sub> LHV = 50,009 kJ/kg'
+            : 'CH<sub>4</sub> LHV = 50,009 kJ/kg &middot; O<sub>2</sub>/Fuel = 4.00';
+        }
+
+        if (hasAny) {
+          const validTab = isTabHidden(state.activeTab) ? firstVisibleTab() : state.activeTab;
+          if (validTab) setActiveTab(validTab, true, false);
+        } else {
+          Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+        }
+
+        syncCalloutChartOptions();
+        updateTelemetry();
+        if (rebuild && hasAny) requestAnimationFrame(rebuildCharts);
+      }
 
       const charts = { F2A: null, F2B: null, F3A: null, F1B: null, F1A: null };
       const getTheme = () => UI.getTheme(state.theme);
@@ -407,7 +497,7 @@
             interaction: { mode: 'index', intersect: false }, ...inter,
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, afterBody: it => { const d = vis[it[0].dataIndex]; return `\nNet of Pump: ${d.netOfPumpMW.toFixed(1)} MW · Heat Input Qin: ${d.qInMW.toFixed(1)} MW\nFuel: ${d.fuel.toFixed(3)} kg/s · Diluent Tdil: ${d.tDil.toFixed(1)} °C · Fuel Comp: ${d.wFuelCompMW.toFixed(2)} MW`; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, afterBody: it => { const d = vis[it[0].dataIndex]; const row2 = [`Fuel: ${d.fuel.toFixed(3)} kg/s`]; if (!isSubHidden('firing_temps')) row2.push(`Diluent Tdil: ${d.tDil.toFixed(1)} °C`); row2.push(`Fuel Comp: ${d.wFuelCompMW.toFixed(2)} MW`); return `\nNet of Pump: ${d.netOfPumpMW.toFixed(1)} MW · Heat Input Qin: ${d.qInMW.toFixed(1)} MW\n${row2.join(' · ')}`; } } },
               phaseDecor: { enabled: true, showRegimeShading: state.showRegimeShading, showTopStrip: showStrip, showDivider: showStrip, visibleData: vis, activeP: getActiveP(), pinnedP: state.pinnedP, scaleFactor: sf, theme: th, isExport },
               smartLabels: { enabled: true, labelMode: state.labelMode, visibleData: vis, scaleFactor: sf, theme: th }
             },
@@ -445,7 +535,7 @@
             onClick: isExport ? undefined : (e, els) => { if (els && els.length && datasets[els[0].datasetIndex]._isTrajectory) togglePinPhase(vis[els[0].index].p); },
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return [` Fuel: ${d.fuel.toFixed(3)} kg/s (Qin ${d.qInMW.toFixed(1)} MW)`, ` Gross Output: ${d.grossMW.toFixed(1)} MW`, ` Efficiency: ${d.eff === null ? 'N/A' : d.eff.toFixed(1) + '%'} · Tdil ${d.tDil.toFixed(1)} °C`]; } } },
+              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, filter: it => datasets[it.datasetIndex]._isTrajectory, callbacks: { title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`, label: it => { const d = vis[it.dataIndex]; return [` Fuel: ${d.fuel.toFixed(3)} kg/s (Qin ${d.qInMW.toFixed(1)} MW)`, ` Gross Output: ${d.grossMW.toFixed(1)} MW`, ` Efficiency: ${d.eff === null ? 'N/A' : d.eff.toFixed(1) + '%'}${isSubHidden('firing_temps') ? '' : ' · Tdil ' + d.tDil.toFixed(1) + ' °C'}`]; } } },
               scatterDecor: { enabled: true, labelMode: state.labelMode, showArrows: cv.elements.arrows, allArrows: false, activeP: getActiveP(), scaleFactor: sf, theme: th, isExport }
             },
             scales: {
@@ -633,6 +723,7 @@
 
       function rebuildCharts() {
         Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+        if (!state.activeTab || isTabHidden(state.activeTab)) return;
         if (state.activeTab === 'tab1') {
           if (state.tab1Layout !== 'f2b') charts.F2A = new Chart(document.getElementById('canvas-F2A'), buildF2AConfig(1, false));
           if (state.tab1Layout !== 'f2a') charts.F2B = new Chart(document.getElementById('canvas-F2B'), buildF2BConfig(1, false));
@@ -686,17 +777,29 @@
         badge.textContent = d.p === 9 ? 'P9 (ASU Decoupled)' : (d.p === 10 ? 'P10 (Reference Point)' : `P${d.p} · ${d.mode}`);
         document.getElementById('telemetryNote').textContent = state.hoveredP !== null ? 'Live hover preview' : (state.pinnedP !== null ? 'Pinned across suite' : 'Showing P10 (Reference Point)');
 
-        const tiles = [
-          { k: 'Gross Output',     v: `${d.grossMW.toFixed(1)} MW`, sub: `Net Pump: ${d.netOfPumpMW.toFixed(1)} MW`, accent: 'text-blue-700' },
-          { k: 'Elec. Eff.',       v: d.eff === null ? 'N/A (P0)' : `${d.eff.toFixed(1)}%`, sub: `Qin: ${d.qInMW.toFixed(1)} MW`, accent: 'text-emerald-700' },
-          { k: 'Fuel / O₂',        v: `${d.fuel.toFixed(2)} / ${d.o2.toFixed(2)}`, sub: `Total ${d.reactantTotal.toFixed(2)} kg/s`, accent: 'text-amber-800' },
-          { k: 'Tin / Diff. Texh', v: `${d.tin.toFixed(1)} / ${d.texh.toFixed(1)} °C`, sub: `S6 Exit: ${d.s6OutT.toFixed(1)} °C · ΔT ${d.deltaT.toFixed(1)}`, accent: 'text-red-700' },
-          { k: 'Diluent Tdil',     v: `${d.tDil.toFixed(1)} °C`, sub: `Coolant: ${d.coolFlow.toFixed(1)} kg/s`, accent: 'text-teal-700' },
-          { k: 'Exh / HP CO₂',     v: `${d.exhFlow.toFixed(1)} / ${d.hpFlow.toFixed(1)}`, sub: 'kg/s main loop', accent: 'text-blue-900' },
-          { k: 'Loop Mass Bleed',  v: `${d.extraction.toFixed(2)} kg/s`, sub: d.extraction > 0 ? 'Exact Fuel+O₂ match' : 'Closed loop', accent: 'text-rose-700' },
-          { k: 'Pump / Fuel Comp', v: `${d.pumpMW.toFixed(1)} / ${d.wFuelCompMW.toFixed(2)} MW`, sub: `Pmax: ${d.pMax.toFixed(1)} bar`, accent: 'text-slate-700' }
+        const allTiles = [
+          { subKey: 'output_willans',  k: 'Gross Output',     v: `${d.grossMW.toFixed(1)} MW`, sub: `Net Pump: ${d.netOfPumpMW.toFixed(1)} MW`, accent: 'text-blue-700' },
+          { subKey: 'output_willans',  k: 'Elec. Eff.',       v: d.eff === null ? 'N/A (P0)' : `${d.eff.toFixed(1)}%`, sub: `Qin: ${d.qInMW.toFixed(1)} MW`, accent: 'text-emerald-700' },
+          { subKey: 'reactants_bleed', k: 'Fuel / O₂',        v: `${d.fuel.toFixed(2)} / ${d.o2.toFixed(2)}`, sub: `Total ${d.reactantTotal.toFixed(2)} kg/s`, accent: 'text-amber-800' },
+          { subKey: 'firing_temps',    k: 'Tin / Diff. Texh', v: `${d.tin.toFixed(1)} / ${d.texh.toFixed(1)} °C`, sub: `S6 Exit: ${d.s6OutT.toFixed(1)} °C · ΔT ${d.deltaT.toFixed(1)}`, accent: 'text-red-700' },
+          { subKey: 'firing_temps',    k: 'Diluent Tdil',     v: `${d.tDil.toFixed(1)} °C`, sub: `Coolant: ${d.coolFlow.toFixed(1)} kg/s`, accent: 'text-teal-700' },
+          { subKey: 'reactants_bleed', k: 'Exh / HP CO₂',     v: `${d.exhFlow.toFixed(1)} / ${d.hpFlow.toFixed(1)}`, sub: 'kg/s main loop', accent: 'text-blue-900' },
+          { subKey: 'reactants_bleed', k: 'Loop Mass Bleed',  v: `${d.extraction.toFixed(2)} kg/s`, sub: d.extraction > 0 ? 'Exact Fuel+O₂ match' : 'Closed loop', accent: 'text-rose-700' },
+          { subKey: 'output_willans',  k: 'Pump / Fuel Comp', v: `${d.pumpMW.toFixed(1)} / ${d.wFuelCompMW.toFixed(2)} MW`, sub: `Pmax: ${d.pMax.toFixed(1)} bar`, accent: 'text-slate-700' }
         ];
-        document.getElementById('telemetryGrid').innerHTML = tiles.map(t => `<div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5"><div class="text-[10px] font-sans font-semibold uppercase tracking-wide text-slate-500">${t.k}</div><div class="text-xs sm:text-[13px] font-bold ${t.accent} mt-0.5 truncate">${t.v}</div><div class="text-[10px] font-sans text-slate-500 truncate">${t.sub}</div></div>`).join('');
+        const tiles = allTiles.filter(t => !isSubHidden(t.subKey));
+        const gridEl = document.getElementById('telemetryGrid');
+        const colCls = tiles.length <= 2
+          ? 'grid-cols-1 sm:grid-cols-2'
+          : (tiles.length === 3
+            ? 'grid-cols-1 sm:grid-cols-3'
+            : (tiles.length === 5
+              ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+              : (tiles.length === 6
+                ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+                : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-8')));
+        gridEl.className = `grid ${colCls} gap-2 text-xs font-mono tabular-nums`;
+        gridEl.innerHTML = tiles.map(t => `<div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5"><div class="text-[10px] font-sans font-semibold uppercase tracking-wide text-slate-500">${t.k}</div><div class="text-xs sm:text-[13px] font-bold ${t.accent} mt-0.5 truncate">${t.v}</div><div class="text-[10px] font-sans text-slate-500 truncate">${t.sub}</div></div>`).join('');
       }
 
       function syncActivePhaseUI() {
@@ -712,7 +815,7 @@
 
       function getExportPlan() {
         if (state.activeTab === 'tab1') {
-          if (state.tab1Layout === 'f2a') return { keys: ['F2A'], mode: 'single', tag: 'F2A_Output_Efficiency', title: 'F2A. Gross Electrical Output & Turbine Efficiency (P0–P10)', sub: 'Rev3 CoolProp cached values; P0 motoring (η_is=0) through P10 Reference Point.' };
+          if (state.tab1Layout === 'f2a') return { keys: ['F2A'], mode: 'single', tag: 'F2A_Output_Efficiency', title: 'F2A. Gross Electrical Output & Turbine Efficiency (P0–P10)', sub: 'CoolProp thermodynamic model; P0 motoring (η_is=0) through P10 Reference Point.' };
           if (state.tab1Layout === 'f2b') return { keys: ['F2B'], mode: 'single', tag: 'F2B_Willans_Line', title: 'F2B. Willans Line (Gross Electrical Output vs. Fuel Mass Flow)', sub: `Linear P1–P5 ramp (${WILLANS.slope.toFixed(1)} MW/(kg/s), R²=${WILLANS.r2.toFixed(3)}) + P9→P10 ASU integration jump.` };
           return { keys: ['F2A', 'F2B'], mode: 'side', splitFrac: 0.56, tag: 'F2_Output_Efficiency_Willans', title: 'F2. Gross Electrical Output, Efficiency & Willans Line', sub: 'Connecting fuel firing rate directly to output, efficiency, and ASU integration gains.' };
         }
@@ -723,6 +826,7 @@
       }
 
       function runExport(kind) {
+        if (!state.activeTab || isTabHidden(state.activeTab)) { UI.showToast('No visible section to export'); return; }
         const opts = { presetKey: state.exportPreset, plan: getExportPlan(), builders: BUILDERS, journalClean: state.journalClean, takeawayText: state.takeaways[state.activeTab], theme: getTheme(), callouts: state.callouts, isCalloutVisible, getAnchor: getCalloutAnchor, accentBarColor: '#1d4ed8', filePrefix: 'sCO2_Studio1', syncStacked: true };
         if (kind === 'png') CH.exportPNG(opts); else CH.exportSVG(opts);
       }
@@ -748,13 +852,22 @@
         UI.syncPillGroup('.t3layout-btn', 't3layout', l, 't3layout-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 't3layout-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
       }
 
-      function setActiveTab(tab) {
-        if (tab === state.activeTab) return;
+      function setActiveTab(tab, force = false, triggerRebuild = true) {
+        if (!tab || isTabHidden(tab)) return;
+        if (tab === state.activeTab && !force) return;
         state.activeTab = tab; state.openDropdown = null; renderAllShowHide();
-        ['tab1', 'tab2', 'tab3'].forEach(t => document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab));
+        ['tab1', 'tab2', 'tab3'].forEach(t => {
+          const el = document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`);
+          if (el) el.classList.toggle('hidden', t !== tab || isTabHidden(t));
+        });
         UI.syncPillGroup('.tab-btn', 'tab', tab, 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
-        const nc = document.getElementById('newCalloutChart'); if (nc) nc.value = tab === 'tab1' ? 'F2A' : (tab === 'tab2' ? 'F3A' : 'F1A');
-        syncTakeaway(); requestAnimationFrame(rebuildCharts);
+        const nc = document.getElementById('newCalloutChart');
+        if (nc) {
+          nc.value = tab === 'tab1' ? 'F2A' : (tab === 'tab2' ? 'F3A' : 'F1A');
+          syncCalloutChartOptions();
+        }
+        syncTakeaway();
+        if (triggerRebuild) requestAnimationFrame(rebuildCharts);
       }
 
       function setTheme(theme) {
@@ -840,7 +953,7 @@
         let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (state.activeTab === 'tab3' && charts.F1B && charts.F1A) CH.syncStackedAxisWidth(charts.F1B, charts.F1A, 1); renderActiveCallouts(); }, 110); });
       }
 
-      window.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('DOMContentLoaded', async () => {
         UI.mountSettingsDrawer(document.getElementById('drawerMount'), {
           showRange: true, showRegimeToggle: true, showCallouts: true,
           calloutCharts: [
@@ -851,10 +964,26 @@
             { value: 'F1A', label: 'F1A · Reactants & Loop Mass Bleed' }
           ]
         });
-        renderDynamicHeadersAndCards(); renderAllShowHide(); renderScrubber(); updateTelemetry(); syncTakeaway();
-        applyTab1Layout(); applyTab3Layout(); rebuildCharts(); bindEvents();
+        renderDynamicHeadersAndCards(); renderAllShowHide(); renderScrubber();
+        applyTab1Layout(); applyTab3Layout(); bindEvents();
+
+        // Load published suite_config.js before first chart paint so hidden subsections never flash
+        const cfg = (typeof UI.loadSuiteConfig === 'function') ? await UI.loadSuiteConfig() : (window.ALLAM_SUITE_CONFIG || {});
+        applyHiddenSubsections(cfg, false);
+
+        // Support deep-linking directly to a visible subsection via ?sub=...
+        try {
+          const subParam = new URLSearchParams(window.location.search || '').get('sub');
+          if (subParam && SUBSECTION_TO_TAB[subParam] && !isSubHidden(subParam)) {
+            setActiveTab(SUBSECTION_TO_TAB[subParam], true, false);
+          }
+        } catch (_) {}
+
+        syncTakeaway();
+        rebuildCharts();
 
         UI.initSync({
+          studioId: '01',
           onDataUpdate: sd => {
             if (!sd || !sd.phases) return;
             DATA = sd.phases; WILLANS = computeWillans();
@@ -862,7 +991,12 @@
             renderDynamicHeadersAndCards(); renderScrubber(); updateTelemetry(); syncTakeaway(); rebuildCharts();
           },
           onPhaseSync: p => { state.pinnedP = p; renderScrubber(); syncActivePhaseUI(); },
-          onThemeSync: t => setTheme(t)
+          onThemeSync: t => setTheme(t),
+          onVisibilitySync: hSet => applyHiddenSubsections(hSet, true),
+          onFocusSubsection: subKey => {
+            const targetTab = SUBSECTION_TO_TAB[subKey];
+            if (targetTab && !isTabHidden(targetTab)) setActiveTab(targetTab);
+          }
         });
       });
     })();
