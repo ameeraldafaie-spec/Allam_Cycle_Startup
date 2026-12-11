@@ -6,6 +6,8 @@
   <title>07 · Phase Schematics &amp; PFD Studio — Allam Cycle Startup &amp; ASU Integration</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./suite_config.js"></script>
+  <script src="./07_pfd_config.js"></script>
   <script src="./allam_data.js"></script>
   <script src="./allam_studio_ui.js"></script>
   <script src="./07_pfd_engine.js"></script>
@@ -51,14 +53,23 @@
           <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
           07 &middot; Phase Schematics &amp; PFD
         </span>
-        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
+        <div id="studioViewList" class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="tablist">
           <button type="button" data-view="pfd" class="view-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">Planar PFD (+ Diffuser)</button>
           <button type="button" data-view="matrix" class="view-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">2&times;2 Progression Matrix</button>
           <button type="button" data-view="recup" class="view-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">Recuperator &amp; Thermal CV</button>
         </div>
+        <!-- Admin-Only Badge (hidden from visitors) -->
+        <span id="adminModeBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-900 border border-amber-300 shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          Admin Edit Mode
+        </span>
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Admin-Only Save View Button (hidden from visitors) -->
+        <button id="btnTopSaveConfig" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer" title="Download 07_pfd_config.js to publish edited labels, box sizes, Q_ASU &amp; layers globally">
+          Save View (.js)
+        </button>
         <button id="btnExportPNG" type="button" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">PNG</button>
         <button id="btnExportSVG" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">SVG</button>
         <button id="btnPrint" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition cursor-pointer"><span class="hidden sm:inline">Print</span></button>
@@ -93,6 +104,19 @@
         </div>
       </div>
 
+      <!-- Admin-Only Global Geometry & Typography -->
+      <div id="drawerAdminGeometry" class="hidden space-y-3 pt-3 border-t border-slate-100">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Global Geometry &amp; Typography</label>
+        <div>
+          <div class="flex justify-between text-[11px] mb-1"><span class="font-medium text-slate-700">Global Font Scale</span><span id="lblFontScale" class="font-mono font-bold text-slate-900">100%</span></div>
+          <input id="rangeFontScale" type="range" min="80" max="125" value="100" class="w-full accent-blue-600 cursor-pointer" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] mb-1"><span class="font-medium text-slate-700">Box Corner Radius</span><span id="lblCornerRadius" class="font-mono font-bold text-slate-900">8 px</span></div>
+          <input id="rangeCornerRadius" type="range" min="0" max="14" value="8" class="w-full accent-blue-600 cursor-pointer" />
+        </div>
+      </div>
+
       <!-- Export Controls -->
       <div class="space-y-2 pt-3 border-t border-slate-100">
         <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Export Controls</label>
@@ -109,7 +133,10 @@
             <div class="text-[10.5px] text-sky-800/80 mt-0.5">ON: Pure schematic SVG/PNG. OFF: Adds header title &amp; takeaway caption box.</div>
           </div>
         </label>
-        <input id="inputExportTitle" type="text" value="Allam Cycle sCO₂ Planar Process Flow Diagram (+ Diffuser)" class="w-full px-2 py-1.5 rounded border border-slate-300 text-[11px] font-semibold" />
+        <!-- Admin-Only Export Title Input -->
+        <div id="drawerAdminExportMeta" class="hidden pt-1">
+          <input id="inputExportTitle" type="text" value="Allam Cycle sCO₂ Planar Process Flow Diagram (+ Diffuser)" class="w-full px-2 py-1.5 rounded border border-slate-300 text-[11px] font-semibold" />
+        </div>
       </div>
     </div>
 
@@ -133,12 +160,12 @@
 
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
-      <!-- LEFT / MAIN: PFD CANVAS STAGE -->
-      <section id="primaryCard" class="xl:col-span-9 bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
+      <!-- LEFT / MAIN: PFD CANVAS STAGE (Full width xl:col-span-12 for Visitors; xl:col-span-9 in Admin Mode) -->
+      <section id="primaryCard" class="xl:col-span-12 bg-white rounded-xl border border-slate-200 shadow-xs overflow-visible flex flex-col">
         <div class="px-3.5 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 viva-hide no-print">
           <div class="flex items-center gap-2 flex-wrap">
             <span id="stageTitle" class="text-xs font-bold text-slate-800">Planar Process Flow Diagram (+ Diffuser)</span>
-            <span id="stageDimsBadge" class="text-[10.5px] font-mono text-slate-500">Click any box, zone, or stream pill to edit</span>
+            <span id="stageDimsBadge" class="text-[10.5px] font-mono text-slate-500"></span>
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
@@ -150,7 +177,7 @@
               <button id="btnZoomFit" type="button" class="px-2 py-0.5 rounded hover:bg-white cursor-pointer text-blue-700 font-semibold border-l border-slate-200 ml-0.5">Fit</button>
             </div>
 
-            <!-- Show / Hide Layers Dropdown -->
+            <!-- Show / Hide Layers Dropdown (Available to Visitors & Admins) -->
             <div class="relative">
               <button id="btnShowHideToggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer transition">
                 <span id="showHideLabel">Show / Hide</span><span class="text-[9px]">&#9662;</span>
@@ -168,47 +195,116 @@
         </div>
 
         <!-- SVG Render Canvas -->
-        <div class="p-3 sm:p-4 overflow-auto bg-white">
+        <div id="canvasOuterWrap" class="p-3 sm:p-4 overflow-auto bg-white">
           <div id="svgCanvasHost" class="w-full"></div>
         </div>
 
-        <!-- Editable Takeaway -->
-        <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
-          <div class="flex items-center justify-between gap-2 mb-1 no-print">
-            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Editable Figure Caption / Takeaway <span class="font-normal normal-case text-slate-400">(included in export when Journal-Clean is OFF)</span></span>
+        <!-- Empty State (shown only if all 3 subsections are hidden) -->
+        <div id="emptySubsectionState" class="hidden p-10 text-center text-xs text-slate-500">
+          No schematic views are currently enabled for display in this studio.
+        </div>
+
+        <!-- Figure Caption / Takeaway (Read-only for Visitors; Editable for Admins) -->
+        <div id="takeawayWrap" class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
+          <div id="takeawayAdminHdr" class="hidden flex items-center justify-between gap-2 mb-1 no-print">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Editable Figure Caption / Takeaway <span class="font-normal normal-case text-slate-400">(saved in 07_pfd_config.js)</span></span>
             <button id="btnResetTakeaway" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset</button>
           </div>
-          <textarea id="takeawayInput" rows="2" class="takeaway-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30"></textarea>
+          <p id="takeawayReadonly" class="text-xs text-slate-700 leading-relaxed"></p>
+          <textarea id="takeawayInput" rows="2" class="hidden takeaway-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30"></textarea>
         </div>
       </section>
 
-      <!-- RIGHT: LIVE BOX / ZONE / STREAM LABEL EDITOR + PHASE SNAPSHOT -->
-      <aside class="xl:col-span-3 space-y-3 viva-hide no-print sticky top-16">
+      <!-- RIGHT: ADMIN-ONLY LABEL, BOX SIZE & Q_ASU EDITOR (Completely hidden from Visitors) -->
+      <aside id="adminRightAside" class="hidden xl:col-span-3 space-y-3 viva-hide no-print sticky top-16">
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div class="px-3.5 py-2.5 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-xs font-bold text-slate-900">Editable Labels &amp; Streams</h2>
-              <p class="text-[10.5px] text-slate-500">Click any box, zone, or stream pill on the PFD</p>
+              <h2 class="text-xs font-bold">Admin PFD Editor</h2>
+              <p class="text-[10px] text-slate-300">Click or double-click any box, zone, or pill</p>
             </div>
-            <button id="btnResetAllLabels" type="button" class="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[10.5px] font-semibold cursor-pointer">Reset All</button>
+            <button id="btnResetAllLabels" type="button" class="px-2 py-1 rounded-md border border-rose-400/50 bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 text-[10.5px] font-semibold cursor-pointer shrink-0">Reset All</button>
           </div>
 
-          <div class="p-3.5 space-y-3 text-xs">
+          <div class="p-3.5 space-y-3 text-xs max-h-[calc(100vh-220px)] overflow-y-auto">
+            <!-- Selected Element Dropdown -->
             <div>
               <label for="selectEditLabel" class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">Selected Element</label>
               <select id="selectEditLabel" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer"></select>
             </div>
 
+            <!-- Label Fields -->
             <div id="labelEditorFields" class="space-y-2.5 pt-2 border-t border-slate-100"></div>
 
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-              <button id="btnResetOneLabel" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer">Reset Element</button>
-              <button id="btnClearSelection" type="button" class="text-[11px] font-medium text-slate-500 hover:text-slate-900 cursor-pointer">Clear Highlight</button>
+            <!-- Individual Box Size Controls (Same workflow as Studio 06) -->
+            <div id="boxSizeControls" class="space-y-2.5 pt-2.5 border-t border-slate-100">
+              <div class="flex items-center justify-between">
+                <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Individual Box Size</span>
+                <button id="btnResetBoxSize" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Auto Size</button>
+              </div>
+
+              <!-- Box Width -->
+              <div>
+                <div class="flex items-center justify-between text-[11px] mb-1">
+                  <span class="font-medium text-slate-700">Width (px)</span>
+                  <div class="flex items-center gap-1">
+                    <input id="numBoxW" type="number" min="60" max="420" step="2" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[11px] text-right font-semibold" />
+                    <span id="tagBoxWAuto" class="text-[9.5px] font-mono text-slate-400">Auto</span>
+                  </div>
+                </div>
+                <input id="rangeBoxW" type="range" min="60" max="380" step="2" class="w-full accent-indigo-600 cursor-pointer" />
+              </div>
+
+              <!-- Box Height -->
+              <div>
+                <div class="flex items-center justify-between text-[11px] mb-1">
+                  <span class="font-medium text-slate-700">Height (px)</span>
+                  <div class="flex items-center gap-1">
+                    <input id="numBoxH" type="number" min="18" max="340" step="2" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[11px] text-right font-semibold" />
+                    <span id="tagBoxHAuto" class="text-[9.5px] font-mono text-slate-400">Auto</span>
+                  </div>
+                </div>
+                <input id="rangeBoxH" type="range" min="18" max="320" step="2" class="w-full accent-indigo-600 cursor-pointer" />
+              </div>
+
+              <!-- Box Font Scale -->
+              <div>
+                <div class="flex items-center justify-between text-[11px] mb-1">
+                  <span class="font-medium text-slate-700">Box Font Scale</span>
+                  <span id="lblBoxFont" class="font-mono font-bold text-slate-900">100%</span>
+                </div>
+                <input id="rangeBoxFont" type="range" min="65" max="155" step="1" value="100" class="w-full accent-indigo-600 cursor-pointer" />
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <button id="btnResetOneLabel" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer">Reset Element</button>
+                <button id="btnClearSelection" type="button" class="text-[11px] font-medium text-slate-500 hover:text-slate-900 cursor-pointer">Deselect</button>
+              </div>
+            </div>
+
+            <!-- ASU Thermal Energy Input (Q_ASU) Setting -->
+            <div class="space-y-2 pt-2.5 border-t border-slate-100">
+              <div class="flex items-center justify-between">
+                <label for="inputQAsuMW" class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">ASU Thermal Input (P10)</label>
+                <span class="text-[10px] font-mono text-orange-700 font-semibold">Q_ASU</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="inputQAsuMW" type="number" min="0" max="500" step="0.5" value="123" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500/30" />
+                <span class="px-2 py-1.5 rounded-lg bg-orange-50 border border-orange-200 font-mono text-[11px] font-bold text-orange-900">MWth</span>
+              </div>
+              <p class="text-[10px] text-slate-500">Shown on the ASU &rarr; Recuperator arrow, ASU &amp; Zone 3 boxes, and Recuperator CV at P10.</p>
+            </div>
+
+            <!-- Reset All Sizes & Save -->
+            <div class="pt-2.5 border-t border-slate-100 space-y-2">
+              <button id="btnResetAllSizes" type="button" class="w-full py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer">Reset All Box Sizes</button>
+              <button id="btnSideSaveConfig" type="button" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer transition">Save View (07_pfd_config.js)</button>
+              <p class="text-[10px] text-slate-500 text-center">Upload <code>07_pfd_config.js</code> to GitHub to publish globally.</p>
             </div>
           </div>
         </div>
 
-        <!-- Active Phase Snapshot -->
+        <!-- Active Phase Snapshot (Admin Reference) -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <span id="snapHeader" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">P10 State Summary</span>
@@ -220,6 +316,19 @@
     </div>
   </main>
 
+  <!-- ==================== ADMIN-ONLY FLOATING DOUBLE-CLICK QUICK EDITOR ==================== -->
+  <div id="quickEditPopover" class="hidden fixed z-50 w-[310px] max-w-[92vw] bg-white rounded-xl shadow-2xl border border-blue-300 overflow-hidden no-print">
+    <div class="px-3 py-2 bg-slate-900 text-white flex items-center justify-between gap-2">
+      <span id="quickEditTitle" class="text-[11px] font-bold truncate">Quick Edit Box</span>
+      <button id="btnCloseQuickEdit" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold cursor-pointer">&times;</button>
+    </div>
+    <div id="quickEditBody" class="p-3 space-y-2 text-xs"></div>
+    <div class="px-3 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px]">
+      <span class="text-slate-500">Changes apply live</span>
+      <button id="btnDoneQuickEdit" type="button" class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer">Done</button>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
     <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700"><span id="toastText">Done</span></div>
   </div>
@@ -228,8 +337,13 @@
     (function () {
       'use strict';
       const UI = window.ALLAM_UI, PFD = window.ALLAM_PFD;
+      const SESSION_DRAFT_KEY = 'allam_pfd07_admin_draft_v1';
+      const deepClone = o => JSON.parse(JSON.stringify(o));
 
       let PHASES = (UI.getSuiteData() || window.ALLAM_SUITE).phases;
+      let publishedConfig = null;
+      let lastBoxMap = {};
+
       const SHOW_HIDE_ITEMS = [
         { key: 'telemetryPills', label: 'Stream Telemetry Pills',         def: true },
         { key: 'thermalInt',     label: 'ASU / Comp. Heat Integration',   def: true },
@@ -243,27 +357,283 @@
         'thesis-4x3':   { mode: 'fixed', width: 2400, height: 1800, tag: 'Thesis_4x3' }
       };
 
-      function defaultTakeaway(view, d) {
-        if (view === 'matrix') return 'Four-stage cold-startup progression of the Allam cycle (Rev3): zero-fuel motoring with external preheating (P0, η_is = 0), FSNL ignition with LOX and pump startup (P1), ASU-decoupled base load with V-CUS CO₂ bleed open (P9), and the ASU-integrated design point (P10, 583.2 MW, 76.0% efficiency).';
-        if (view === 'recup') return `Multi-stream recuperator control volume at P${d.p} (${d.mode}): post-diffuser exhaust (${d.texh.toFixed(1)} °C, ${d.pexh.toFixed(1)} bar) heats dense-phase HP CO₂ (${d.hpFlow.toFixed(1)} kg/s) exclusively with ASU/compressor thermal integration (no air cooling), delivering ${d.tDil.toFixed(1)} °C diluent and ${d.tCoolSupply.toFixed(0)} °C blade coolant.`;
-        return `Planar process flow diagram at P${d.p} (${d.mode}): 6-stage sCO₂ turbine (η_is = ${d.turbineStages[0].eta.toFixed(2)}) expands into the static-recovery diffuser (S6 exit ${d.s6OutP.toFixed(1)} bar / ${d.s6OutT.toFixed(1)} °C → diffuser exit ${d.pexh.toFixed(1)} bar / ${d.texh.toFixed(1)} °C), feeding the multi-stream recuperator under the 100% CO₂ lumped flow basis and 80.0 bar / 15 °C pump suction boundary.`;
+      const SUBSECTION_TO_VIEW = {
+        pfd_diffuser: 'pfd',
+        matrix_2x2: 'matrix',
+        recup_cv: 'recup'
+      };
+      const VIEW_TO_SUBSECTION = {
+        pfd: 'pfd_diffuser',
+        matrix: 'matrix_2x2',
+        recup: 'recup_cv'
+      };
+      const STUDIO_SUBSECTIONS = [
+        { key: 'pfd_diffuser', tabSelector: 'button.view-btn[data-view="pfd"]' },
+        { key: 'matrix_2x2',   tabSelector: 'button.view-btn[data-view="matrix"]' },
+        { key: 'recup_cv',     tabSelector: 'button.view-btn[data-view="recup"]' }
+      ];
+
+      function detectUrlAdmin() {
+        try {
+          const p = new URLSearchParams(window.location.search || '');
+          return p.get('admin') === '1' || p.get('admin') === 'true';
+        } catch (_) { return false; }
+      }
+
+      function defaultTakeaway(view, d, qAsuMW) {
+        const qStr = PFD.fmtQ(qAsuMW);
+        if (view === 'matrix') return `Four-stage cold-startup progression of the Allam cycle: zero-fuel motoring with external preheating (P0, η_is = 0), FSNL ignition with LOX and pump startup (P1), ASU-decoupled base load with V-CUS CO₂ bleed open (P9), and the ASU-integrated design point (P10, Q_ASU = ${qStr} MWth, 583.2 MW, 76.0% efficiency).`;
+        if (view === 'recup') return `Multi-stream recuperator control volume at P${d.p} (${d.mode}): post-diffuser exhaust (${d.texh.toFixed(1)} °C, ${d.pexh.toFixed(1)} bar) heats dense-phase HP CO₂ (${d.hpFlow.toFixed(1)} kg/s) with exclusive ${d.p === 10 ? `Q_ASU (${qStr} MWth) + compressor (${d.compQRejTotalMW.toFixed(1)} MW)` : `compressor (${d.compQRejTotalMW.toFixed(1)} MW)`} thermal integration, delivering ${d.tDil.toFixed(1)} °C diluent and ${d.tCoolSupply.toFixed(0)} °C blade coolant.`;
+        return `Planar process flow diagram at P${d.p} (${d.mode}): 6-stage sCO₂ turbine (η_is = ${d.turbineStages[0].eta.toFixed(2)}) expands into the static-recovery diffuser (S6 exit ${d.s6OutP.toFixed(1)} bar / ${d.s6OutT.toFixed(1)} °C → diffuser exit ${d.pexh.toFixed(1)} bar / ${d.texh.toFixed(1)} °C), feeding the multi-stream recuperator${d.p === 10 ? ` with Q_ASU = ${qStr} MWth thermal integration` : ''} under the 100% CO₂ lumped flow basis and 80.0 bar / 15 °C pump suction boundary.`;
       }
 
       const state = {
+        adminMode: detectUrlAdmin(),
         view: 'pfd',
         activeP: 10,
         theme: 'web',
+        fontScale: 100,
+        cornerRadius: 8,
         zoomPct: 0,
-        selectedId: 'eq_diff',
+        selectedId: null,
         journalClean: true,
         exportPreset: 'exact-3x',
+        exportTitle: 'Allam Cycle sCO₂ Planar Process Flow Diagram (+ Diffuser)',
+        qAsuMW: PFD.DEFAULT_Q_ASU_MW,
         vivaMode: false,
         vis: { telemetryPills: true, thermalInt: true, basisNote: true },
+        boxSizes: {},
         labels: { ...PFD.DEFAULT_LABELS },
-        customTakeaway: false,
-        takeaway: ''
+        customTakeaways: {},
+        takeaway: '',
+        hiddenSubs: new Set()
       };
-      state.takeaway = defaultTakeaway('pfd', PHASES[10]);
+
+      function isSubHidden(key) {
+        return state.hiddenSubs.has(key);
+      }
+
+      function isViewHidden(view) {
+        const subKey = VIEW_TO_SUBSECTION[view];
+        return subKey ? isSubHidden(subKey) : false;
+      }
+
+      function firstVisibleView() {
+        for (const v of ['pfd', 'matrix', 'recup']) {
+          if (!isViewHidden(v)) return v;
+        }
+        return null;
+      }
+
+      // Fetch fresh 07_pfd_config.js on HTTP/HTTPS to bypass GitHub Pages caching
+      async function loadPublishedPfdConfig() {
+        const fallback = (window.ALLAM_PFD_CONFIG && typeof window.ALLAM_PFD_CONFIG === 'object')
+          ? window.ALLAM_PFD_CONFIG
+          : {};
+        if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') {
+          return fallback;
+        }
+        try {
+          const resp = await fetch(`./07_pfd_config.js?t=${Date.now()}`, { cache: 'no-store' });
+          if (resp.ok) {
+            const text = await resp.text();
+            const m = text.match(/\/\*__PFD07_CONFIG_START__\*\/([\s\S]*?)\/\*__PFD07_CONFIG_END__\*\//);
+            if (m && m[1]) {
+              const parsed = JSON.parse(m[1]);
+              window.ALLAM_PFD_CONFIG = parsed;
+              return parsed;
+            }
+          }
+        } catch (_) {}
+        return fallback;
+      }
+
+      function applyPfdConfig(rawCfg) {
+        const cfg = (rawCfg && typeof rawCfg === 'object') ? rawCfg : {};
+        state.activeP = (typeof cfg.defaultPhase === 'number' && PHASES[cfg.defaultPhase]) ? cfg.defaultPhase : 10;
+        state.theme = PFD.THEMES[cfg.theme] ? cfg.theme : 'web';
+        state.fontScale = typeof cfg.fontScale === 'number' ? cfg.fontScale : 100;
+        state.cornerRadius = typeof cfg.cornerRadius === 'number' ? cfg.cornerRadius : 8;
+        state.zoomPct = typeof cfg.zoomPct === 'number' ? cfg.zoomPct : 0;
+        state.journalClean = typeof cfg.journalClean === 'boolean' ? cfg.journalClean : true;
+        state.exportPreset = EXPORT_PRESETS[cfg.exportPreset] ? cfg.exportPreset : 'exact-3x';
+        state.exportTitle = (typeof cfg.exportTitle === 'string' && cfg.exportTitle.length)
+          ? cfg.exportTitle
+          : 'Allam Cycle sCO₂ Planar Process Flow Diagram (+ Diffuser)';
+        state.qAsuMW = (typeof cfg.qAsuMW === 'number' && Number.isFinite(cfg.qAsuMW) && cfg.qAsuMW >= 0)
+          ? cfg.qAsuMW
+          : PFD.DEFAULT_Q_ASU_MW;
+        state.vis = Object.fromEntries(SHOW_HIDE_ITEMS.map(i => [
+          i.key,
+          (cfg.vis && typeof cfg.vis[i.key] === 'boolean') ? cfg.vis[i.key] : i.def
+        ]));
+        state.boxSizes = (cfg.boxSizes && typeof cfg.boxSizes === 'object') ? deepClone(cfg.boxSizes) : {};
+        state.labels = { ...PFD.DEFAULT_LABELS };
+        if (cfg.labels && typeof cfg.labels === 'object') {
+          Object.keys(PFD.DEFAULT_LABELS).forEach(k => {
+            if (typeof cfg.labels[k] === 'string') state.labels[k] = cfg.labels[k];
+          });
+        }
+        state.customTakeaways = (cfg.customTakeaways && typeof cfg.customTakeaways === 'object')
+          ? { ...cfg.customTakeaways }
+          : {};
+
+        syncControlsFromState();
+      }
+
+      function buildPublishPfdConfig() {
+        const diffLabels = {};
+        Object.keys(PFD.DEFAULT_LABELS).forEach(k => {
+          if (state.labels[k] !== PFD.DEFAULT_LABELS[k]) diffLabels[k] = state.labels[k];
+        });
+        const cleanSizes = {};
+        Object.entries(state.boxSizes || {}).forEach(([id, sz]) => {
+          if (!sz || typeof sz !== 'object') return;
+          const entry = {};
+          if (sz.w !== null && sz.w !== undefined && sz.w !== '') entry.w = Number(sz.w);
+          if (sz.h !== null && sz.h !== undefined && sz.h !== '') entry.h = Number(sz.h);
+          if (sz.fontScale !== null && sz.fontScale !== undefined && sz.fontScale !== '' && Number(sz.fontScale) !== 100) entry.fontScale = Number(sz.fontScale);
+          if (Object.keys(entry).length) cleanSizes[id] = entry;
+        });
+        const cleanTakeaways = {};
+        ['pfd', 'matrix', 'recup'].forEach(v => {
+          if (typeof state.customTakeaways[v] === 'string' && state.customTakeaways[v].trim().length) {
+            cleanTakeaways[v] = state.customTakeaways[v];
+          }
+        });
+        return {
+          configVersion: new Date().toISOString(),
+          defaultPhase: state.activeP,
+          theme: state.theme,
+          fontScale: state.fontScale,
+          cornerRadius: state.cornerRadius,
+          zoomPct: state.zoomPct,
+          journalClean: state.journalClean,
+          exportPreset: state.exportPreset,
+          exportTitle: state.exportTitle,
+          qAsuMW: state.qAsuMW,
+          vis: { ...state.vis },
+          boxSizes: cleanSizes,
+          labels: diffLabels,
+          customTakeaways: cleanTakeaways
+        };
+      }
+
+      function saveAdminDraft() {
+        if (!state.adminMode) return;
+        try { sessionStorage.setItem(SESSION_DRAFT_KEY, JSON.stringify(buildPublishPfdConfig())); } catch (_) {}
+      }
+
+      function downloadPfdConfigJS() {
+        const cfg = buildPublishPfdConfig();
+        const S_MARK = '/*' + '__PFD07_CONFIG_' + 'START__' + '*/';
+        const E_MARK = '/*' + '__PFD07_CONFIG_' + 'END__' + '*/';
+        const content = [
+          '/**',
+          ' * Allam Cycle Suite — Studio 07 Published PFD & Schematics Configuration',
+          ' * Upload this file alongside index.html on GitHub Pages to apply your edited labels, box sizes, Q_ASU value, default layers, and captions across all browsers.',
+          ' */',
+          `window.ALLAM_PFD_CONFIG = ${S_MARK}${JSON.stringify(cfg, null, 2)}${E_MARK};`,
+          ''
+        ].join('\n');
+        UI.downloadFile(content, '07_pfd_config.js', 'application/javascript;charset=utf-8');
+        saveAdminDraft();
+        UI.showToast('Saved 07_pfd_config.js — upload to GitHub to publish globally');
+      }
+
+      function resolveCurrentTakeaway() {
+        if (state.customTakeaways[state.view]) return state.customTakeaways[state.view];
+        return defaultTakeaway(state.view, PHASES[state.activeP] || PHASES[10], state.qAsuMW);
+      }
+
+      function syncTakeawayDisplay() {
+        state.takeaway = resolveCurrentTakeaway();
+        const ta = document.getElementById('takeawayInput');
+        const ro = document.getElementById('takeawayReadonly');
+        if (ta) { ta.value = state.takeaway; if (state.adminMode) UI.autoResize(ta); }
+        if (ro) ro.textContent = state.takeaway;
+      }
+
+      function syncControlsFromState() {
+        UI.syncPillGroup('.theme-pill', 'theme', state.theme,
+          'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition',
+          'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
+        document.getElementById('rangeFontScale').value = String(state.fontScale);
+        document.getElementById('lblFontScale').textContent = `${state.fontScale}%`;
+        document.getElementById('rangeCornerRadius').value = String(state.cornerRadius);
+        document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`;
+        document.getElementById('lblZoom').textContent = state.zoomPct === 0 ? 'Fit' : `${state.zoomPct}%`;
+        document.getElementById('selectExportPreset').value = state.exportPreset;
+        document.getElementById('toggleJournalClean').checked = state.journalClean;
+        const jb = document.getElementById('journalBadge');
+        jb.textContent = state.journalClean ? 'ON' : 'OFF';
+        jb.className = state.journalClean ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white' : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
+        document.getElementById('inputExportTitle').value = state.exportTitle;
+        document.getElementById('inputQAsuMW').value = String(state.qAsuMW);
+        renderShowHideList();
+        syncTakeawayDisplay();
+      }
+
+      function applyAdminUI() {
+        const isAdm = Boolean(state.adminMode);
+        const card = document.getElementById('primaryCard');
+        const aside = document.getElementById('adminRightAside');
+
+        if (isAdm) {
+          card.classList.remove('xl:col-span-12'); card.classList.add('xl:col-span-9');
+          aside.classList.remove('hidden');
+          if (!state.selectedId) state.selectedId = 'eq_asu';
+        } else {
+          card.classList.remove('xl:col-span-9'); card.classList.add('xl:col-span-12');
+          aside.classList.add('hidden');
+          state.selectedId = null;
+          closeQuickEdit();
+        }
+
+        document.getElementById('adminModeBadge').classList.toggle('hidden', !isAdm);
+        document.getElementById('btnTopSaveConfig').classList.toggle('hidden', !isAdm);
+        document.getElementById('drawerAdminGeometry').classList.toggle('hidden', !isAdm);
+        document.getElementById('drawerAdminExportMeta').classList.toggle('hidden', !isAdm);
+        document.getElementById('takeawayAdminHdr').classList.toggle('hidden', !isAdm);
+        document.getElementById('takeawayInput').classList.toggle('hidden', !isAdm);
+        document.getElementById('takeawayReadonly').classList.toggle('hidden', isAdm);
+        syncTakeawayDisplay();
+      }
+
+      function applyHiddenSubsections(hiddenSetOrMap, render = true) {
+        const nextSet = (hiddenSetOrMap instanceof Set)
+          ? new Set(hiddenSetOrMap)
+          : UI.getHiddenSubsections('07', hiddenSetOrMap);
+        state.hiddenSubs = nextSet;
+
+        const res = UI.applySubsectionVisibility('07', STUDIO_SUBSECTIONS, nextSet, {
+          tabBarSelector: '#studioViewList',
+          hideTabBarIfSingle: true,
+          getActiveKey: () => VIEW_TO_SUBSECTION[state.view],
+          activate: subKey => {
+            const tv = SUBSECTION_TO_VIEW[subKey];
+            if (tv) setView(tv, true, false);
+          }
+        });
+
+        const hasAny = res.visibleKeys.length > 0;
+        document.getElementById('canvasOuterWrap').classList.toggle('hidden', !hasAny);
+        document.getElementById('takeawayWrap').classList.toggle('hidden', !hasAny);
+        document.getElementById('emptySubsectionState').classList.toggle('hidden', hasAny);
+
+        ['btnExportPNG', 'btnExportSVG', 'btnDrawerPNG', 'btnDrawerSVG'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !hasAny);
+        });
+
+        if (hasAny) {
+          const validView = isViewHidden(state.view) ? firstVisibleView() : state.view;
+          if (validView) setView(validView, true, render);
+        } else {
+          document.getElementById('scrubberSection').classList.add('hidden');
+          document.getElementById('svgCanvasHost').innerHTML = '';
+        }
+      }
 
       function renderScrubber() {
         UI.renderPhaseScrubber(document.getElementById('phaseScrubber'), {
@@ -275,16 +645,15 @@
       function setPhase(p, notify = false) {
         if (p === null || p === undefined || !PHASES[p]) return;
         state.activeP = p;
-        if (!state.customTakeaway) {
-          state.takeaway = defaultTakeaway(state.view, PHASES[p]);
-          const ta = document.getElementById('takeawayInput'); ta.value = state.takeaway; UI.autoResize(ta);
-        }
+        saveAdminDraft();
+        syncTakeawayDisplay();
         if (notify) UI.notifyParentPhase(p);
         renderScrubber(); renderSnapshot(); renderDiagram();
       }
 
       function renderSnapshot() {
         const d = PHASES[state.activeP] || PHASES[10];
+        const qStr = PFD.fmtQ(state.qAsuMW);
         document.getElementById('snapHeader').textContent = `P${d.p} · ${d.cond} State Summary`;
         document.getElementById('snapEta').innerHTML = `&eta;<sub>is</sub> = ${d.turbineStages[0].eta.toFixed(2)}`;
         const items = [
@@ -294,7 +663,7 @@
           ['Diluent T_dil', `${d.tDil.toFixed(1)} °C`, `${d.dilFlow.toFixed(0)} kg/s`],
           ['Gross / Eff.', `${d.grossMW.toFixed(1)} MW`, d.eff === null ? 'N/A (P0)' : `${d.eff.toFixed(1)}%`],
           ['Comp / Pump', `${d.compMW.toFixed(1)} / ${d.pumpMW.toFixed(1)}`, `Qrej ${d.compQRejTotalMW.toFixed(1)} MW`],
-          ['Exh / HP CO₂', `${d.exhFlow.toFixed(0)} / ${d.hpFlow.toFixed(0)}`, 'kg/s'],
+          ['Q_ASU Heat', d.p === 10 ? `${qStr} MWth` : '0 MWth', d.p === 10 ? 'ASU Integrated' : 'Decoupled'],
           ['V-CUS Bleed', `${d.extraction.toFixed(2)} kg/s`, d.extraction > 0 ? 'OPEN' : 'CLOSED']
         ];
         document.getElementById('snapGrid').innerHTML = items.map(([k, v1, v2]) => `
@@ -314,49 +683,64 @@
       }
 
       function renderDiagram() {
-        const res = buildActiveSVG(false);
+        if (!state.view || isViewHidden(state.view)) return;
+        const res = buildActiveSVG(!state.adminMode);
+        if (res.boxMap && Object.keys(res.boxMap).length) lastBoxMap = res.boxMap;
         const host = document.getElementById('svgCanvasHost');
         host.innerHTML = res.svg;
         const svgEl = host.querySelector('svg');
         if (svgEl) {
           if (state.zoomPct === 0) { svgEl.style.width = '100%'; svgEl.style.maxWidth = `${res.width}px`; }
           else { svgEl.style.maxWidth = 'none'; svgEl.style.width = `${Math.round(res.width * (state.zoomPct / 100))}px`; }
-          svgEl.querySelectorAll('.pfd-editable').forEach(el => {
-            el.addEventListener('click', e => { e.stopPropagation(); selectLabel(el.dataset.editId); });
-          });
+          if (state.adminMode) {
+            svgEl.querySelectorAll('.pfd-editable').forEach(el => {
+              el.addEventListener('click', e => {
+                e.stopPropagation();
+                selectLabel(el.dataset.editId);
+              });
+              el.addEventListener('dblclick', e => {
+                e.stopPropagation();
+                selectLabel(el.dataset.editId);
+                openQuickEdit(el.dataset.editId, e.clientX, e.clientY);
+              });
+            });
+          }
         }
         const titles = { pfd: 'Planar Process Flow Diagram (+ Diffuser)', matrix: '2×2 Startup Progression Matrix (P0, P1, P9, P10)', recup: 'Recuperator & Exclusive Thermal Integration Control Volume' };
         document.getElementById('stageTitle').textContent = titles[state.view];
-        document.getElementById('stageDimsBadge').textContent = `${res.width} × ${res.height} px · ${state.view === 'pfd' ? 'Click any box, zone, or stream pill to edit' : 'Live Rev3 telemetry'}`;
+        document.getElementById('stageDimsBadge').textContent = (state.adminMode && state.view === 'pfd')
+          ? `${res.width} × ${res.height} px · Click or double-click any box, zone, or stream pill to edit text & size`
+          : `${res.width} × ${res.height} px`;
+        if (state.adminMode) syncBoxSizeInputs();
       }
 
       function populateLabelDropdown() {
         const groups = {};
-        PFD.LABEL_CATALOG.forEach(it => { (groups[it.group] = groups[it.group] || []).push(it); });
+        PFD.LABEL_CATALOG.filter(it => !it.isSub).forEach(it => { (groups[it.group] = groups[it.group] || []).push(it); });
         document.getElementById('selectEditLabel').innerHTML = Object.entries(groups).map(([g, items]) =>
           `<optgroup label="${UI.escapeHtml(g)}">${items.map(i => `<option value="${i.id}">${UI.escapeHtml(i.label)}</option>`).join('')}</optgroup>`
         ).join('');
-        document.getElementById('selectEditLabel').value = state.selectedId || 'eq_diff';
+        document.getElementById('selectEditLabel').value = state.selectedId || 'eq_asu';
       }
 
       function selectLabel(id) {
+        if (!state.adminMode) return;
         state.selectedId = id;
         const sel = document.getElementById('selectEditLabel');
         if (sel && id) sel.value = id;
         renderEditorFields(); renderDiagram();
       }
 
-      function renderEditorFields() {
-        const host = document.getElementById('labelEditorFields'), id = state.selectedId;
+      function buildLabelFieldsHtml(id) {
         const meta = PFD.LABEL_CATALOG.find(x => x.id === id);
-        if (!meta) { host.innerHTML = '<p class="text-[11px] text-slate-500 italic">Click any box, recuperator zone, or stream pill on the PFD to rename it.</p>'; return; }
+        if (!meta) return '';
         const subId = SUBTITLE_PAIRS[id], isStream = id.startsWith('st_');
         let html = `
           <div>
             <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">${UI.escapeHtml(meta.label)}</label>
             <input type="text" data-lid="${id}" value="${UI.escapeHtml(state.labels[id] || '')}" placeholder="${isStream ? 'Leave blank for live auto-telemetry' : 'Enter custom label...'}"
               class="lbl-inp w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs ${isStream ? 'font-mono' : ''} focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
-            ${isStream ? '<p class="text-[10px] text-slate-400 mt-1">Clear this field to restore dynamic phase telemetry.</p>' : ''}
+            ${isStream ? '<p class="text-[10px] text-slate-400 mt-1">Clear this field to restore live dynamic telemetry.</p>' : ''}
           </div>
         `;
         if (subId) {
@@ -369,10 +753,126 @@
             </div>
           `;
         }
-        host.innerHTML = html;
-        host.querySelectorAll('.lbl-inp').forEach(inp => {
-          inp.addEventListener('input', () => { state.labels[inp.dataset.lid] = inp.value; renderDiagram(); });
+        return html;
+      }
+
+      function wireLabelInputs(containerEl, syncOtherFn) {
+        containerEl.querySelectorAll('.lbl-inp').forEach(inp => {
+          inp.addEventListener('input', () => {
+            state.labels[inp.dataset.lid] = inp.value;
+            saveAdminDraft();
+            renderDiagram();
+            if (typeof syncOtherFn === 'function') syncOtherFn();
+          });
         });
+      }
+
+      function getBoxSizeEntry(id) {
+        return (state.boxSizes && state.boxSizes[id]) ? state.boxSizes[id] : {};
+      }
+
+      function setBoxSizeField(id, field, val) {
+        if (!id) return;
+        if (!state.boxSizes[id]) state.boxSizes[id] = {};
+        if (val === null || val === undefined || val === '' || Number.isNaN(Number(val))) {
+          delete state.boxSizes[id][field];
+        } else {
+          state.boxSizes[id][field] = Number(val);
+        }
+        if (Object.keys(state.boxSizes[id]).length === 0) delete state.boxSizes[id];
+        saveAdminDraft();
+        renderDiagram();
+      }
+
+      function syncBoxSizeInputs() {
+        const id = state.selectedId;
+        const sizeWrap = document.getElementById('boxSizeControls');
+        if (!id || !state.adminMode) {
+          if (sizeWrap) sizeWrap.classList.add('hidden');
+          return;
+        }
+        sizeWrap.classList.remove('hidden');
+        const fallbackBox = PFD.DEFAULT_BOXES[id] || { w: 120, h: 32 };
+        const bm = lastBoxMap[id] || { w: fallbackBox.w, h: fallbackBox.h, autoW: fallbackBox.w, autoH: fallbackBox.h };
+        const sz = getBoxSizeEntry(id);
+        const curW = sz.w || bm.w;
+        const curH = sz.h || bm.h;
+        const curF = sz.fontScale || 100;
+
+        const rW = document.getElementById('rangeBoxW');
+        const nW = document.getElementById('numBoxW');
+        const rH = document.getElementById('rangeBoxH');
+        const nH = document.getElementById('numBoxH');
+
+        rW.max = String(Math.max(380, curW + 80));
+        rW.value = String(curW);
+        nW.value = String(curW);
+        document.getElementById('tagBoxWAuto').textContent = sz.w ? 'Custom' : 'Auto';
+
+        rH.max = String(Math.max(320, curH + 60));
+        rH.value = String(curH);
+        nH.value = String(curH);
+        document.getElementById('tagBoxHAuto').textContent = sz.h ? 'Custom' : 'Auto';
+
+        document.getElementById('rangeBoxFont').value = String(curF);
+        document.getElementById('lblBoxFont').textContent = `${curF}%`;
+      }
+
+      function renderEditorFields() {
+        const host = document.getElementById('labelEditorFields');
+        const sizeWrap = document.getElementById('boxSizeControls');
+        if (!state.adminMode) { host.innerHTML = ''; return; }
+        const html = buildLabelFieldsHtml(state.selectedId);
+        if (!html) {
+          host.innerHTML = '<p class="text-[11px] text-slate-500 italic">Click any box, recuperator zone, or stream pill on the PFD to edit its text and size.</p>';
+          sizeWrap.classList.add('hidden');
+          return;
+        }
+        sizeWrap.classList.remove('hidden');
+        host.innerHTML = html;
+        wireLabelInputs(host);
+        syncBoxSizeInputs();
+      }
+
+      // Admin-only Floating Double-Click Quick Editor (Text + Width & Height)
+      function openQuickEdit(id, clientX, clientY) {
+        if (!state.adminMode) return;
+        const meta = PFD.LABEL_CATALOG.find(x => x.id === id);
+        if (!meta) return;
+        const pop = document.getElementById('quickEditPopover');
+        document.getElementById('quickEditTitle').textContent = `Edit: ${meta.label}`;
+        const fallbackBox = PFD.DEFAULT_BOXES[id] || { w: 120, h: 32 };
+        const bm = lastBoxMap[id] || { w: fallbackBox.w, h: fallbackBox.h };
+        const sz = getBoxSizeEntry(id);
+        const body = document.getElementById('quickEditBody');
+        body.innerHTML = buildLabelFieldsHtml(id) + `
+          <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Width (px)</label>
+              <input id="qeBoxW" type="number" min="60" max="420" step="2" value="${sz.w || bm.w}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono text-xs" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Height (px)</label>
+              <input id="qeBoxH" type="number" min="18" max="340" step="2" value="${sz.h || bm.h}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono text-xs" />
+            </div>
+          </div>
+        `;
+        wireLabelInputs(body, () => renderEditorFields());
+        document.getElementById('qeBoxW').addEventListener('input', e => setBoxSizeField(id, 'w', e.target.value));
+        document.getElementById('qeBoxH').addEventListener('input', e => setBoxSizeField(id, 'h', e.target.value));
+
+        pop.classList.remove('hidden');
+        const pw = 310, ph = Math.min(320, pop.offsetHeight || 220);
+        const left = Math.max(12, Math.min(window.innerWidth - pw - 12, (clientX || 200) - pw / 2));
+        const top = Math.max(12, Math.min(window.innerHeight - ph - 12, (clientY || 160) + 12));
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+        const firstInp = body.querySelector('input');
+        if (firstInp) firstInp.focus();
+      }
+
+      function closeQuickEdit() {
+        document.getElementById('quickEditPopover').classList.add('hidden');
       }
 
       function renderShowHideList() {
@@ -385,37 +885,43 @@
           </label>
         `).join('');
         document.querySelectorAll('#showHideList input').forEach(cb => {
-          cb.addEventListener('change', () => { state.vis[cb.dataset.viskey] = cb.checked; renderShowHideList(); renderDiagram(); });
+          cb.addEventListener('change', () => {
+            state.vis[cb.dataset.viskey] = cb.checked;
+            saveAdminDraft();
+            renderShowHideList();
+            renderDiagram();
+          });
         });
       }
 
-      function setView(v) {
-        if (v === state.view) return;
+      function setView(v, force = false, triggerRender = true) {
+        if (!v || isViewHidden(v)) return;
+        if (v === state.view && !force) return;
         state.view = v;
+        closeQuickEdit();
         document.getElementById('scrubberSection').classList.toggle('hidden', v === 'matrix');
         UI.syncPillGroup('.view-btn', 'view', v,
           'view-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition',
           'view-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
-        if (!state.customTakeaway) {
-          state.takeaway = defaultTakeaway(v, PHASES[state.activeP]);
-          const ta = document.getElementById('takeawayInput'); ta.value = state.takeaway; UI.autoResize(ta);
-        }
-        renderDiagram();
+        syncTakeawayDisplay();
+        if (triggerRender) renderDiagram();
       }
 
       function setTheme(theme) {
-        state.theme = PFD.THEMES[theme] ? theme : 'web';
+        const next = PFD.THEMES[theme] ? theme : 'web';
+        const changed = next !== state.theme;
+        state.theme = next;
         UI.syncPillGroup('.theme-pill', 'theme', state.theme,
           'theme-pill py-1.5 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition',
           'theme-pill py-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
-        renderDiagram();
+        if (changed) { saveAdminDraft(); renderDiagram(); }
       }
 
       function wrapFramedSVG(res) {
         if (state.journalClean) return res;
         const pad = 24, hdrH = 44, capH = 52, W = res.width + pad * 2, H = res.height + hdrH + capH + pad;
         const inner = res.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-        const title = UI.escapeHtml(document.getElementById('inputExportTitle').value || 'Allam Cycle sCO₂ PFD');
+        const title = UI.escapeHtml(state.exportTitle || 'Allam Cycle sCO₂ PFD');
         const cap = UI.escapeHtml(state.takeaway || '');
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
           <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
@@ -430,12 +936,14 @@
       }
 
       function exportSVG() {
+        if (!state.view || isViewHidden(state.view)) { UI.showToast('No visible schematic to export'); return; }
         const res = wrapFramedSVG(buildActiveSVG(true));
         const fname = `Allam_${state.view}_P${state.activeP}_${state.journalClean ? 'JournalClean' : 'Framed'}.svg`;
         UI.downloadFile(`<?xml version="1.0" encoding="UTF-8"?>\n${res.svg}`, fname, 'image/svg+xml;charset=utf-8');
       }
 
       function exportPNG() {
+        if (!state.view || isViewHidden(state.view)) { UI.showToast('No visible schematic to export'); return; }
         const res = wrapFramedSVG(buildActiveSVG(true));
         const preset = EXPORT_PRESETS[state.exportPreset] || EXPORT_PRESETS['exact-3x'];
         const blob = new Blob([res.svg], { type: 'image/svg+xml;charset=utf-8' });
@@ -465,18 +973,70 @@
         document.getElementById('btnStepNext').addEventListener('click', () => setPhase((state.activeP + 1) % 11, true));
 
         document.getElementById('selectEditLabel').addEventListener('change', e => selectLabel(e.target.value));
-        document.getElementById('btnClearSelection').addEventListener('click', () => { state.selectedId = null; renderEditorFields(); renderDiagram(); });
+        document.getElementById('btnClearSelection').addEventListener('click', () => { state.selectedId = null; closeQuickEdit(); renderEditorFields(); renderDiagram(); });
         document.getElementById('btnResetOneLabel').addEventListener('click', () => {
           const id = state.selectedId; if (!id) return;
           state.labels[id] = PFD.DEFAULT_LABELS[id];
           if (SUBTITLE_PAIRS[id]) state.labels[SUBTITLE_PAIRS[id]] = PFD.DEFAULT_LABELS[SUBTITLE_PAIRS[id]];
-          renderEditorFields(); renderDiagram(); UI.showToast('Label reset');
+          delete state.boxSizes[id];
+          saveAdminDraft(); renderEditorFields(); renderDiagram(); UI.showToast('Element label and size reset');
         });
         document.getElementById('btnResetAllLabels').addEventListener('click', () => {
-          state.labels = { ...PFD.DEFAULT_LABELS }; renderEditorFields(); renderDiagram(); UI.showToast('All PFD labels restored');
+          state.labels = { ...PFD.DEFAULT_LABELS };
+          state.boxSizes = {};
+          state.fontScale = 100; state.cornerRadius = 8;
+          state.qAsuMW = PFD.DEFAULT_Q_ASU_MW;
+          saveAdminDraft(); syncControlsFromState(); renderEditorFields(); renderSnapshot(); renderDiagram();
+          UI.showToast('All PFD labels, sizes & Q_ASU restored');
         });
 
-        const updZoom = () => { document.getElementById('lblZoom').textContent = state.zoomPct === 0 ? 'Fit' : `${state.zoomPct}%`; renderDiagram(); };
+        // Individual Box Size Controls
+        document.getElementById('rangeBoxW').addEventListener('input', e => setBoxSizeField(state.selectedId, 'w', e.target.value));
+        document.getElementById('numBoxW').addEventListener('input', e => setBoxSizeField(state.selectedId, 'w', e.target.value));
+        document.getElementById('rangeBoxH').addEventListener('input', e => setBoxSizeField(state.selectedId, 'h', e.target.value));
+        document.getElementById('numBoxH').addEventListener('input', e => setBoxSizeField(state.selectedId, 'h', e.target.value));
+        document.getElementById('rangeBoxFont').addEventListener('input', e => {
+          const v = Number(e.target.value);
+          setBoxSizeField(state.selectedId, 'fontScale', v === 100 ? null : v);
+        });
+        document.getElementById('btnResetBoxSize').addEventListener('click', () => {
+          if (!state.selectedId) return;
+          delete state.boxSizes[state.selectedId];
+          saveAdminDraft(); renderDiagram();
+          UI.showToast('Reset box to Auto size');
+        });
+        document.getElementById('btnResetAllSizes').addEventListener('click', () => {
+          state.boxSizes = {};
+          state.fontScale = 100; state.cornerRadius = 8;
+          saveAdminDraft(); syncControlsFromState(); renderDiagram();
+          UI.showToast('Reset all individual box sizes');
+        });
+
+        // Global Geometry in Drawer
+        document.getElementById('rangeFontScale').addEventListener('input', e => { state.fontScale = Number(e.target.value); document.getElementById('lblFontScale').textContent = `${state.fontScale}%`; saveAdminDraft(); renderDiagram(); });
+        document.getElementById('rangeCornerRadius').addEventListener('input', e => { state.cornerRadius = Number(e.target.value); document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`; saveAdminDraft(); renderDiagram(); });
+
+        // Q_ASU Live Input (Admin-only)
+        document.getElementById('inputQAsuMW').addEventListener('input', e => {
+          const v = parseFloat(e.target.value);
+          if (!Number.isFinite(v) || v < 0) return;
+          state.qAsuMW = v;
+          saveAdminDraft();
+          syncTakeawayDisplay();
+          renderSnapshot();
+          renderDiagram();
+        });
+
+        // Save View (.js) buttons
+        document.getElementById('btnTopSaveConfig').addEventListener('click', downloadPfdConfigJS);
+        document.getElementById('btnSideSaveConfig').addEventListener('click', downloadPfdConfigJS);
+
+        // Quick Edit Popover
+        document.getElementById('btnCloseQuickEdit').addEventListener('click', closeQuickEdit);
+        document.getElementById('btnDoneQuickEdit').addEventListener('click', closeQuickEdit);
+        document.getElementById('quickEditPopover').addEventListener('click', e => e.stopPropagation());
+
+        const updZoom = () => { document.getElementById('lblZoom').textContent = state.zoomPct === 0 ? 'Fit' : `${state.zoomPct}%`; saveAdminDraft(); renderDiagram(); };
         document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoomPct = state.zoomPct === 0 ? 115 : Math.min(200, state.zoomPct + 15); updZoom(); });
         document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoomPct = state.zoomPct === 0 ? 85 : Math.max(55, state.zoomPct - 15); updZoom(); });
         document.getElementById('btnZoomFit').addEventListener('click', () => { state.zoomPct = 0; updZoom(); });
@@ -484,45 +1044,118 @@
         const pop = document.getElementById('showHidePopover');
         document.getElementById('btnShowHideToggle').addEventListener('click', e => { e.stopPropagation(); pop.classList.toggle('hidden'); });
         document.getElementById('btnCloseShowHide').addEventListener('click', () => pop.classList.add('hidden'));
-        document.getElementById('btnResetShowHide').addEventListener('click', () => { SHOW_HIDE_ITEMS.forEach(i => { state.vis[i.key] = i.def; }); renderShowHideList(); renderDiagram(); });
+        document.getElementById('btnResetShowHide').addEventListener('click', () => { SHOW_HIDE_ITEMS.forEach(i => { state.vis[i.key] = i.def; }); saveAdminDraft(); renderShowHideList(); renderDiagram(); });
         pop.addEventListener('click', e => e.stopPropagation());
         document.addEventListener('click', () => pop.classList.add('hidden'));
 
-        document.getElementById('selectExportPreset').addEventListener('change', e => { state.exportPreset = e.target.value; });
+        document.getElementById('selectExportPreset').addEventListener('change', e => { state.exportPreset = e.target.value; saveAdminDraft(); });
         document.getElementById('toggleJournalClean').addEventListener('change', e => {
           state.journalClean = e.target.checked; const b = document.getElementById('journalBadge');
           b.textContent = state.journalClean ? 'ON' : 'OFF';
           b.className = state.journalClean ? 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white' : 'px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-500 text-white';
+          saveAdminDraft();
         });
+        document.getElementById('inputExportTitle').addEventListener('input', e => { state.exportTitle = e.target.value; saveAdminDraft(); });
 
         const ta = document.getElementById('takeawayInput');
-        ta.addEventListener('input', () => { state.takeaway = ta.value; state.customTakeaway = true; UI.autoResize(ta); });
-        document.getElementById('btnResetTakeaway').addEventListener('click', () => { state.customTakeaway = false; state.takeaway = defaultTakeaway(state.view, PHASES[state.activeP]); ta.value = state.takeaway; UI.autoResize(ta); UI.showToast('Caption restored'); });
+        ta.addEventListener('input', () => {
+          state.takeaway = ta.value;
+          state.customTakeaways[state.view] = ta.value;
+          document.getElementById('takeawayReadonly').textContent = state.takeaway;
+          UI.autoResize(ta);
+          saveAdminDraft();
+        });
+        document.getElementById('btnResetTakeaway').addEventListener('click', () => {
+          delete state.customTakeaways[state.view];
+          syncTakeawayDisplay();
+          saveAdminDraft();
+          UI.showToast('Caption restored');
+        });
 
         document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
         document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
         document.getElementById('btnDrawerPNG').addEventListener('click', () => { UI.closeDrawer(); exportPNG(); });
         document.getElementById('btnDrawerSVG').addEventListener('click', () => { UI.closeDrawer(); exportSVG(); });
-        document.getElementById('btnPrint').addEventListener('click', () => { state.selectedId = null; renderDiagram(); window.print(); });
-        document.getElementById('btnVivaMode').addEventListener('click', () => { state.vivaMode = true; document.body.classList.add('viva-mode'); UI.closeDrawer(); });
+        document.getElementById('btnPrint').addEventListener('click', () => { const prevSel = state.selectedId; state.selectedId = null; closeQuickEdit(); renderDiagram(); window.print(); state.selectedId = prevSel; if (state.adminMode) renderDiagram(); });
+        document.getElementById('btnVivaMode').addEventListener('click', () => { state.vivaMode = true; document.body.classList.add('viva-mode'); closeQuickEdit(); UI.closeDrawer(); });
         document.getElementById('vivaExitPill').addEventListener('click', () => { state.vivaMode = false; document.body.classList.remove('viva-mode'); });
         document.getElementById('btnOpenSettings').addEventListener('click', UI.openDrawer);
         document.getElementById('btnCloseSettings').addEventListener('click', UI.closeDrawer);
         document.getElementById('drawerBackdrop').addEventListener('click', UI.closeDrawer);
         window.addEventListener('keydown', e => {
-          if (e.key === 'Escape') { pop.classList.add('hidden'); if (state.vivaMode) { state.vivaMode = false; document.body.classList.remove('viva-mode'); } else UI.closeDrawer(); }
+          if (e.key === 'Escape') {
+            closeQuickEdit();
+            pop.classList.add('hidden');
+            if (state.vivaMode) { state.vivaMode = false; document.body.classList.remove('viva-mode'); }
+            else UI.closeDrawer();
+          }
         });
       }
 
-      window.addEventListener('DOMContentLoaded', () => {
-        populateLabelDropdown(); renderShowHideList(); renderScrubber(); renderSnapshot(); renderEditorFields();
-        const ta = document.getElementById('takeawayInput'); ta.value = state.takeaway; UI.autoResize(ta);
-        renderDiagram(); bindEvents();
+      window.addEventListener('DOMContentLoaded', async () => {
+        populateLabelDropdown();
+        bindEvents();
+
+        // Load published suite_config.js and 07_pfd_config.js before first render
+        const [suiteCfg, pfdCfg] = await Promise.all([
+          (typeof UI.loadSuiteConfig === 'function') ? UI.loadSuiteConfig() : Promise.resolve(window.ALLAM_SUITE_CONFIG || {}),
+          loadPublishedPfdConfig()
+        ]);
+        publishedConfig = pfdCfg;
+        let initialPfdCfg = publishedConfig;
+        if (state.adminMode) {
+          try {
+            const draft = sessionStorage.getItem(SESSION_DRAFT_KEY);
+            if (draft) initialPfdCfg = JSON.parse(draft);
+          } catch (_) {}
+        }
+
+        applyPfdConfig(initialPfdCfg);
+        applyAdminUI();
+        applyHiddenSubsections(suiteCfg, false);
+
+        // Support deep-linking directly to a visible subsection via ?sub=...
+        try {
+          const subParam = new URLSearchParams(window.location.search || '').get('sub');
+          if (subParam && SUBSECTION_TO_VIEW[subParam] && !isSubHidden(subParam)) {
+            setView(SUBSECTION_TO_VIEW[subParam], true, false);
+          }
+        } catch (_) {}
+
+        renderScrubber();
+        renderSnapshot();
+        renderEditorFields();
+        syncTakeawayDisplay();
+        renderDiagram();
 
         UI.initSync({
-          onDataUpdate: sd => { if (!sd || !sd.phases) return; PHASES = sd.phases; renderScrubber(); renderSnapshot(); renderDiagram(); },
+          studioId: '07',
+          onDataUpdate: sd => {
+            if (!sd || !sd.phases) return;
+            PHASES = sd.phases;
+            renderScrubber(); renderSnapshot(); syncTakeawayDisplay(); renderDiagram();
+          },
           onPhaseSync: p => { if (p !== null) setPhase(p, false); },
-          onThemeSync: t => setTheme(t)
+          onThemeSync: t => setTheme(t),
+          onVisibilitySync: (hSet, adminUnlocked) => {
+            const nextAdmin = Boolean(adminUnlocked) || detectUrlAdmin();
+            if (nextAdmin !== state.adminMode) {
+              state.adminMode = nextAdmin;
+              if (!nextAdmin) {
+                try { sessionStorage.removeItem(SESSION_DRAFT_KEY); } catch (_) {}
+                applyPfdConfig(publishedConfig || {});
+                renderScrubber();
+                renderSnapshot();
+              }
+              applyAdminUI();
+              renderEditorFields();
+            }
+            applyHiddenSubsections(hSet, true);
+          },
+          onFocusSubsection: subKey => {
+            const tv = SUBSECTION_TO_VIEW[subKey];
+            if (tv && !isViewHidden(tv)) setView(tv);
+          }
         });
       });
     })();

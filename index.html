@@ -438,7 +438,7 @@
               <button id="btnAdminTriggerImport" type="button" class="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-semibold cursor-pointer">Import JSON Data</button>
               <button id="btnAdminLockSession" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer">Lock Admin Session</button>
             </div>
-            <p class="text-[10.5px] text-slate-500">While unlocked, Studio 06 automatically opens in editable Admin Mode.</p>
+            <p class="text-[10.5px] text-slate-500">While unlocked, Studios 06 &amp; 07 automatically open in editable Admin Mode.</p>
           </div>
         </div>
       </div>
@@ -582,9 +582,9 @@
           defaultFile: './07_phase_schematics_pfd_studio_allam_cycle_startup_asu_integration.html',
           dotClass: 'bg-cyan-400', accentHex: '#06b6d4', badgeBg: 'bg-cyan-50 text-cyan-900 border-cyan-200',
           subsections: [
-            { key: 'pfd_diffuser',    label: 'PFD + Diffuser',       descClause: 'zero-crossing planar PFD incorporating the turbine diffuser and ASU/compressor thermal integration' },
-            { key: 'matrix_2x2',      label: '4-Panel Matrix (2×2)', descClause: 'a 2×2 startup progression matrix and recuperator control volume' },
-            { key: 'editable_labels', label: 'Editable Labels',      descClause: 'editable stream and equipment labels' }
+            { key: 'pfd_diffuser', label: 'Planar PFD (+ Diffuser)',  descClause: 'a zero-crossing planar PFD incorporating the turbine diffuser and ASU/compressor thermal integration' },
+            { key: 'matrix_2x2',   label: '2×2 Progression Matrix',   descClause: 'a 2×2 startup progression matrix' },
+            { key: 'recup_cv',     label: 'Recuperator & Thermal CV', descClause: 'a multi-stream recuperator and thermal integration control volume' }
           ]
         },
         {
@@ -935,24 +935,28 @@
       function isStudioHidden(id) { return state.hiddenStudios.has(String(id)); }
       function getVisibleStudios() { return STUDIOS.filter(s => !isStudioHidden(s.id)); }
 
+      const ADMIN_EDITABLE_STUDIOS = new Set(['06', '07']);
+
       function getStudioUrl(studio) {
         const base = (state.customPaths[studio.id] || '').trim() || studio.defaultFile;
-        if (!state.adminUnlocked || studio.id !== '06') return base;
+        if (!state.adminUnlocked || !ADMIN_EDITABLE_STUDIOS.has(studio.id)) return base;
         const [pathPart, hashPart] = base.split('#');
         if (/[?&]admin=(?:1|true)(?:&|$)/i.test(pathPart)) return base;
         const sep = pathPart.includes('?') ? '&' : '?';
         return `${pathPart}${sep}admin=1${hashPart ? '#' + hashPart : ''}`;
       }
 
-      function syncStudio06AdminFrame() {
-        const fr = state.mountedFrames['06'];
-        const s06 = getStudioById('06');
-        if (!fr || !s06) return;
-        const desired = getStudioUrl(s06);
-        if (fr.dataset.currentSrc !== desired) {
-          fr.dataset.currentSrc = desired;
-          fr.src = desired;
-        }
+      function syncAdminEditableFrames() {
+        ADMIN_EDITABLE_STUDIOS.forEach(sid => {
+          const fr = state.mountedFrames[sid];
+          const st = getStudioById(sid);
+          if (!fr || !st) return;
+          const desired = getStudioUrl(st);
+          if (fr.dataset.currentSrc !== desired) {
+            fr.dataset.currentSrc = desired;
+            fr.src = desired;
+          }
+        });
       }
 
       function resolveDefaultLandingView() {
@@ -1688,7 +1692,7 @@
         } catch (_) {}
         closeAdminPanel();
         applyConfigToState(publishedConfig);
-        syncStudio06AdminFrame();
+        syncAdminEditableFrames();
         refreshEntirePortal();
         showToast('Admin session locked');
       }
@@ -1900,10 +1904,10 @@
             state.adminUnlocked = true;
             try { sessionStorage.setItem(SESSION_ADMIN_KEY, '1'); } catch (_) {}
             closeAdminAuth();
-            syncStudio06AdminFrame();
+            syncAdminEditableFrames();
             applyFeatureVisibility();
             openAdminPanel();
-            showToast('Admin mode unlocked (Studio 06 editing enabled)');
+            showToast('Admin mode unlocked (Studios 06 & 07 editing enabled)');
           } else {
             document.getElementById('adminAuthError').classList.remove('hidden');
             document.getElementById('inputAdminPin').select();
