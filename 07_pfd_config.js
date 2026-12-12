@@ -3,7 +3,7 @@
  * Upload this file alongside index.html on GitHub Pages to apply your edited labels, box sizes, Q_ASU value, default layers, and captions across all browsers.
  */
 window.ALLAM_PFD_CONFIG = /*__PFD07_CONFIG_START__*/{
-  "configVersion": "2026-12-11T23:45:00.000Z",
+  "configVersion": "2026-12-12T12:27:06.217Z",
   "defaultPhase": 10,
   "theme": "web",
   "fontScale": 100,
@@ -11,14 +11,26 @@ window.ALLAM_PFD_CONFIG = /*__PFD07_CONFIG_START__*/{
   "zoomPct": 0,
   "journalClean": true,
   "exportPreset": "exact-3x",
-  "exportTitle": "Allam Cycle sCO\u2082 Planar Process Flow Diagram (+ Diffuser)",
+  "exportTitle": "Allam Cycle sCO₂ Planar Process Flow Diagram (+ Diffuser)",
   "qAsuMW": 123,
   "vis": {
     "telemetryPills": true,
     "thermalInt": true,
     "basisNote": true
   },
-  "boxSizes": {},
+  "boxSizes": {
+    "eq_bleed": {
+      "w": 146
+    },
+    "eq_asu": {
+      "w": 188,
+      "fontScale": 89
+    },
+    "st_qasu": {
+      "h": 20,
+      "fontScale": 94
+    }
+  },
   "labels": {},
   "customTakeaways": {}
 }/*__PFD07_CONFIG_END__*/;
