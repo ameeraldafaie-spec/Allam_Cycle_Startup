@@ -63,6 +63,7 @@
           <button type="button" data-tab="tab2" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">P3 &middot; 80 bara Coupling</button>
           <button type="button" data-tab="tab3" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">P4 &middot; Expansion, Waterfall &amp; BWR</button>
           <button type="button" data-tab="tab4" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">P5 &middot; Stage Train &amp; Intercooling</button>
+          <button type="button" data-tab="tab5" class="tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">P6 &middot; Pressure &amp; Stage Stack</button>
         </div>
       </div>
 
@@ -316,6 +317,26 @@
         </div>
       </div>
 
+      <!-- TAB 5: P6 · PRESSURE & STAGE STACK -->
+      <div id="viewTab5" class="hidden p-3 sm:p-4 space-y-3">
+        <div id="kpiRowTab5" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 text-xs viva-hide"></div>
+
+        <div id="wrap-P6A" class="space-y-1">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-700">P6A &middot; Governing Pressure Envelope &amp; Active Stage Stack (bar)</span>
+              <span id="subTagP6A" class="text-[11px] font-mono text-slate-500 hidden sm:inline"></span>
+            </div>
+            <div class="relative shrink-0 no-print" data-showhide-host="P6A"></div>
+          </div>
+          <div id="stage-P6A" class="stage-single relative w-full h-[460px] sm:h-[510px]">
+            <canvas id="canvas-P6A"></canvas>
+            <svg id="svg-P6A" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+            <div id="layer-P6A" class="absolute inset-0 pointer-events-none z-20"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- Empty State (shown only if all subsections are hidden) -->
       <div id="emptySubsectionState" class="hidden p-10 text-center text-xs text-slate-500">
         No sections are currently enabled for display in this studio.
@@ -363,7 +384,8 @@
         P4A: { series: [{ key: 'texh', label: 'Diffuser Exhaust Temp Texh (°C)', def: true }, { key: 'dt', label: 'Turbine Temp Drop ΔT (°C)', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'refLines', label: 'P9→P10 Ceiling Shift Arrows', def: true }, { key: 'callouts', label: 'Callouts', def: true }] },
         P4B: { series: [{ key: 'gross', label: 'Gross Output / Waterfall Bars (MW)', def: true }, { key: 'comp', label: 'Shaft Mech. Compressor (MW)', def: true }, { key: 'bwr', label: 'Back-Work Ratio BWR (%) [Right]', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'regimeStrip', label: 'Regime Strip & Divider', def: true }, { key: 'callouts', label: 'Callouts', def: true }] },
         P5A: { series: [{ key: 'work', label: 'Stage Work (MW)', def: true }, { key: 'qrej', label: 'Intercooler Heat Rejection (MW)', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }] },
-        P5B: { series: [{ key: 'pout', label: 'Stage Discharge Pressure (bar)', def: true }, { key: 'pin', label: 'Stage Suction Pressure (bar)', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'refLines', label: '73.8 bar Crit & 80 bar Lines', def: true }] }
+        P5B: { series: [{ key: 'pout', label: 'Stage Discharge Pressure (bar)', def: true }, { key: 'pin', label: 'Stage Suction Pressure (bar)', def: true }], elements: [{ key: 'legend', label: 'Legend', def: true }, { key: 'refLines', label: '73.8 bar Crit & 80 bar Lines', def: true }] },
+        P6A: { series: [{ key: 'compBar', label: 'Mechanical CO₂ Comp. Lift (≤80 bar)', def: true }, { key: 'pumpBar', label: 'Electrical CO₂ Pump Lift (>80 bar)', def: true }, { key: 'stageStep', label: 'Active Comp. Stages Step-Line [Right]', def: false }], elements: [{ key: 'stageLabels', label: 'Stage Labels (nC / mP)', def: true }, { key: 'legend', label: 'Legend', def: true }, { key: 'regimeStrip', label: 'Regime Strip & Divider', def: true }, { key: 'ref80', label: '80.0 bar Pump Suction Line', def: true }, { key: 'refCrit', label: '73.8 bar CO₂ Critical P Line', def: false }, { key: 'callouts', label: 'Callouts', def: true }] }
       };
 
       function buildDefaultTakeaways() {
@@ -373,7 +395,8 @@
           tab1: `Splitting the cycle at the 80.0 bar / 15 °C 3-stage sCO₂ pump boundary separates vapor compression from dense-phase pumping: across P2–P5 (61.15 bar plateau), compressor work stays near 18.5–19.4 MW while pump work climbs 14.6 → ${p5.pumpMW.toFixed(1)} MW (${p5.pumpSharePct}% share at P5). From P6 to P10, stepping Pexh down (56.0 → 31.2 bar) shifts dominance to the compressor at P7 (${DATA[7].compSharePct}%), reaching ${p10.compMW.toFixed(1)} MW of the ${p10.totalCompMW.toFixed(1)} MW total at P10.`,
           tab2: `Parametric decoupling proves the dense-phase advantage: pump power scales linearly with Pin at ${PUMP_FIT.slope.toFixed(3)} MW/bar (x₀ = ${PUMP_FIT.x0.toFixed(1)} bar, R² = ${PUMP_FIT.r2.toFixed(3)}), whereas vapor compression follows ln(80/Pexh) (R² = ${COMP_LOG.r2.toFixed(3)}). At P10, the 3-stage pump delivers 82% of total lift (${p10.dP_pump.toFixed(1)} bar) for ${p10.pumpSharePct.toFixed(1)}% of power—an ${adv}× lower work penalty per bar above 80.0 bar.`,
           tab3: `At the 1,150 °C TIT ceiling (P9 → P10), widening expansion ratio (7.66 → 9.61) cools diffuser exhaust by −${(DATA[9].texh - p10.texh).toFixed(1)} °C and adds +${(p10.wExpMW - DATA[9].wExpMW).toFixed(1)} MW raw expansion power. After +${(p10.compMW - DATA[9].compMW).toFixed(1)} MW added compression, gross electrical gain reaches +${(p10.grossMW - DATA[9].grossMW).toFixed(1)} MW; BWR bottoms out at ${mb.bwrPct.toFixed(1)}% at P${mb.p} before settling at ${p10.bwrPct.toFixed(1)}% at P10.`,
-          tab4: `The compression train scales dynamically with backpressure: from 1 supercritical stage at P0 (0.90 MW) and 2 active stages across P1–P5 to 9 stages at P10 (66.47 MW, 32.07 MW total intercooling, final stage crossing gas → supercritical at 66.9 → 80.0 bar), followed by 3 dense-phase liquid pump stages (80 → 140 → 245 → 305 bar).`
+          tab4: `The compression train scales dynamically with backpressure: from 1 supercritical stage at P0 (0.90 MW) and 2 active stages across P1–P5 to 9 stages at P10 (66.47 MW, 32.07 MW total intercooling, final stage crossing gas → supercritical at 66.9 → 80.0 bar), followed by 3 dense-phase liquid pump stages (80 → 140 → 245 → 305 bar).`,
+          tab5: `Mapping the governing pressure envelope onto active compression and pumping stage counts across P0–P10 illustrates how the 80.0 bar / 15 °C boundary partitions the compression train. At P0 (Pin = ${DATA[0].pin.toFixed(1)} bar < 80.0 bar), the pump remains idle (${DATA[0].activePumpStages}P) and ${DATA[0].activeCompStages} compressor stage (${DATA[0].activeCompStages}C) covers the pressure rise. Across the P2–P5 diffuser-exit plateau (${p5.pexh.toFixed(2)} bar), mechanical compression stays locked at ${p5.activeCompStages}C (ΔPc = ${p5.dP_comp.toFixed(1)} bar) while dense-phase pumping ramps to ${p5.activePumpStages}P. From P6 to P10, stepping Pexh down (${DATA[6].pexh.toFixed(1)} → ${p10.pexh.toFixed(1)} bar) drives rapid compressor staging (${DATA[6].activeCompStages}C → ${p10.activeCompStages}C), even as the ${p10.activePumpStages}-stage pump supplies ${Math.round((p10.dP_pump / p10.deltaP) * 100)}% of total lift (${p10.dP_pump.toFixed(1)} vs. ${p10.dP_comp.toFixed(1)} bar).`
         };
       }
 
@@ -391,7 +414,9 @@
           { id: 'cP4A-1', chartKey: 'P4A', seriesKey: 'texh',  phaseP: 10,   series: 'texh',  title: 'P9→P10 Exhaust −33.7 °C',   detail: '808.7→775.0 °C @ 1,150 °C ceiling', accent: '#0284c7', x: 0.44, y: 0.14 },
           { id: 'cP4A-2', chartKey: 'P4A', seriesKey: 'dt',    phaseP: 10,   series: 'dt',    title: `Widest ΔT = ${p10.deltaT.toFixed(1)} °C`, detail: 'PR 7.66 → 9.61 (+33.2 °C ΔT)', accent: '#dc2626', x: 0.44, y: 0.66 },
           { id: 'cP4B-1', chartKey: 'P4B', seriesKey: 'bwr',   phaseP: mb.p, series: 'bwr',   title: `P${mb.p} · Min BWR ${mb.bwrPct.toFixed(1)}%`, detail: `${mb.totalCompMW.toFixed(1)} MW / ${mb.wExpMW.toFixed(1)} MW`, accent: '#be123c', x: 0.22, y: 0.16 },
-          { id: 'cP4B-2', chartKey: 'P4B', seriesKey: 'gross', phaseP: 10,   series: 'wexp',  title: 'P9→P10 · +68.5 MW Wexp',    detail: '−15.7 MW comp → +52.9 MW gross', accent: '#0284c7', x: 0.52, y: 0.14 }
+          { id: 'cP4B-2', chartKey: 'P4B', seriesKey: 'gross', phaseP: 10,   series: 'wexp',  title: 'P9→P10 · +68.5 MW Wexp',    detail: '−15.7 MW comp → +52.9 MW gross', accent: '#0284c7', x: 0.52, y: 0.14 },
+          { id: 'cP6A-1', chartKey: 'P6A', seriesKey: 'compBar', phaseP: 3,  series: 'pexh',    title: `P2–P5 · ${DATA[3].activeCompStages}C Plateau @ ${DATA[3].pexh.toFixed(1)} bar`, detail: `Fixed ΔPc ${DATA[3].dP_comp.toFixed(1)} bar · ${DATA[3].activeCompStages} comp stages`, accent: '#4338ca', x: 0.11, y: 0.79 },
+          { id: 'cP6A-2', chartKey: 'P6A', seriesKey: 'compBar', phaseP: 9,  series: 'compMid', title: `P6→P10 · ${DATA[6].activeCompStages}C→${p10.activeCompStages}C Escalation`, detail: `Pexh ${DATA[6].pexh.toFixed(1)}→${p10.pexh.toFixed(1)} bar (+${p10.activeCompStages - DATA[6].activeCompStages} comp stages)`, accent: '#0f766e', x: 0.42, y: 0.15 }
         ];
       }
 
@@ -411,19 +436,22 @@
         bara_split: 'tab1',
         coupling: 'tab2',
         waterfall_bwr: 'tab3',
-        stage_train: 'tab4'
+        stage_train: 'tab4',
+        stage_progression: 'tab5'
       };
       const TAB_TO_SUBSECTION = {
         tab1: 'bara_split',
         tab2: 'coupling',
         tab3: 'waterfall_bwr',
-        tab4: 'stage_train'
+        tab4: 'stage_train',
+        tab5: 'stage_progression'
       };
       const STUDIO_SUBSECTIONS = [
-        { key: 'bara_split',    tabSelector: 'button.tab-btn[data-tab="tab1"]', panelSelector: '#viewTab1', optionValues: ['P2A', 'P1A'] },
-        { key: 'coupling',      tabSelector: 'button.tab-btn[data-tab="tab2"]', panelSelector: '#viewTab2', optionValues: ['P3A', 'P3B'] },
-        { key: 'waterfall_bwr', tabSelector: 'button.tab-btn[data-tab="tab3"]', panelSelector: '#viewTab3', optionValues: ['P4A', 'P4B'] },
-        { key: 'stage_train',   tabSelector: 'button.tab-btn[data-tab="tab4"]', panelSelector: '#viewTab4', optionValues: [] }
+        { key: 'bara_split',        tabSelector: 'button.tab-btn[data-tab="tab1"]', panelSelector: '#viewTab1', optionValues: ['P2A', 'P1A'] },
+        { key: 'coupling',          tabSelector: 'button.tab-btn[data-tab="tab2"]', panelSelector: '#viewTab2', optionValues: ['P3A', 'P3B'] },
+        { key: 'waterfall_bwr',     tabSelector: 'button.tab-btn[data-tab="tab3"]', panelSelector: '#viewTab3', optionValues: ['P4A', 'P4B'] },
+        { key: 'stage_train',       tabSelector: 'button.tab-btn[data-tab="tab4"]', panelSelector: '#viewTab4', optionValues: [] },
+        { key: 'stage_progression', tabSelector: 'button.tab-btn[data-tab="tab5"]', panelSelector: '#viewTab5', optionValues: ['P6A'] }
       ];
 
       function isSubHidden(key) {
@@ -436,7 +464,7 @@
       }
 
       function firstVisibleTab() {
-        for (const t of ['tab1', 'tab2', 'tab3', 'tab4']) {
+        for (const t of ['tab1', 'tab2', 'tab3', 'tab4', 'tab5']) {
           if (!isTabHidden(t)) return t;
         }
         return null;
@@ -494,8 +522,8 @@
         const basisEl = document.getElementById('telemetryBasisBadge');
         if (basisEl) {
           const parts = [];
-          if (!isSubHidden('bara_split') || !isSubHidden('coupling')) parts.push('80.0 bar / 15 &deg;C Boundary');
-          if (!isSubHidden('stage_train')) parts.push('1–9 Comp Stages &middot; 0–3 Pump Stages');
+          if (!isSubHidden('bara_split') || !isSubHidden('coupling') || !isSubHidden('stage_progression')) parts.push('80.0 bar / 15 &deg;C Boundary');
+          if (!isSubHidden('stage_train') || !isSubHidden('stage_progression')) parts.push('1–9 Comp Stages &middot; 0–3 Pump Stages');
           if (!parts.length && !isSubHidden('waterfall_bwr')) parts.push('Expansion Ratio &amp; Back-Work Ratio');
           parts.push('&eta;<sub>is</sub>=0.92');
           basisEl.innerHTML = parts.join(' &middot; ');
@@ -513,7 +541,7 @@
         if (rebuild && hasAny) requestAnimationFrame(rebuildCharts);
       }
 
-      const charts = { P2A: null, P1A: null, P3A: null, P3B: null, P4A: null, P4B: null, P5A: null, P5B: null };
+      const charts = { P2A: null, P1A: null, P3A: null, P3B: null, P4A: null, P4B: null, P5A: null, P5B: null, P6A: null };
       const getTheme = () => UI.getTheme(state.theme);
       const getVisibleData = () => { const [a, b] = UI.RANGE_MAP[state.range] || [0, 10]; return DATA.filter(d => d.p >= a && d.p <= b); };
       const getActiveP = () => (state.hoveredP !== null ? state.hoveredP : state.pinnedP);
@@ -791,7 +819,322 @@
         };
       }
 
-      const BUILDERS = { P2A: buildP2AConfig, P1A: buildP1AConfig, P3A: buildP3AConfig, P3B: buildP3BConfig, P4A: buildP4AConfig, P4B: buildP4BConfig, P5A: buildP5AConfig, P5B: buildP5BConfig };
+      // TAB 5: P6A (Floating Pressure Envelope & Active Stage Stack)
+      const P6_EDGE_MILESTONES = new Set([0, 1, 2, 5, 6, 7, 9, 10]);
+
+      function isDarkColorHex(c) {
+        if (typeof c !== 'string' || !c.startsWith('#')) return true;
+        let h = c.slice(1);
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        if (h.length !== 6) return true;
+        const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+        return (0.299 * r + 0.587 * g + 0.114 * b) < 155;
+      }
+
+      const p6StageLabelsPlugin = {
+        id: 'p6StageLabels',
+        afterDatasetsDraw(chart) {
+          const opts = chart.options && chart.options.plugins && chart.options.plugins.p6StageLabels;
+          if (!opts || !opts.enabled) return;
+          const vis = opts.visibleData || [];
+          if (!vis.length) return;
+          const yScale = chart.scales && chart.scales.y;
+          const xScale = chart.scales && chart.scales.x;
+          if (!yScale || !xScale || (chart.options.scales.y && chart.options.scales.y.display === false)) return;
+
+          const sf = opts.scaleFactor || 1;
+          const th = opts.theme || getTheme();
+          const fb = th.fontBump || 1;
+          const labelMode = opts.labelMode || 'milestones';
+          if (labelMode === 'off') return;
+
+          const ctx = chart.ctx;
+          const area = chart.chartArea;
+          const pMid = opts.pMid || P_MID;
+          const topExtra = new Array(vis.length).fill(0);
+          const botExtra = new Array(vis.length).fill(0);
+
+          let compMeta = null, pumpMeta = null;
+          chart.data.datasets.forEach((ds, idx) => {
+            if (!chart.isDatasetVisible(idx)) return;
+            if (ds._p6Role === 'compBar') compMeta = { ds, meta: chart.getDatasetMeta(idx) };
+            if (ds._p6Role === 'pumpBar') pumpMeta = { ds, meta: chart.getDatasetMeta(idx) };
+          });
+
+          const drawHaloText = (text, x, y, fillStyle, font, baseline = 'middle') => {
+            ctx.save();
+            ctx.font = font;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = baseline;
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+            ctx.lineWidth = 3 * sf;
+            ctx.strokeText(text, x, y);
+            ctx.fillStyle = fillStyle;
+            ctx.fillText(text, x, y);
+            ctx.restore();
+          };
+
+          const drawInsideText = (text, x, y, barColor, font) => {
+            ctx.save();
+            ctx.font = font;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = isDarkColorHex(barColor) ? '#ffffff' : '#0f172a';
+            ctx.fillText(text, x, y);
+            ctx.restore();
+          };
+
+          // 1) Inside-bar stage count labels (nC / mP)
+          if (opts.showStageLabels) {
+            for (let i = 0; i < vis.length; i++) {
+              const d = vis[i];
+              const hasPumpAtI = !!(pumpMeta && d.pin > pMid && pumpMeta.meta.data[i] && !pumpMeta.meta.data[i].skip);
+
+              if (compMeta && d.activeCompStages > 0) {
+                const el = compMeta.meta.data[i];
+                if (el && !el.skip) {
+                  const topY = Math.min(el.y, el.base);
+                  const botY = Math.max(el.y, el.base);
+                  const barH = botY - topY;
+                  const txt = `${d.activeCompStages}C`;
+                  if (barH >= 14 * sf) {
+                    const fSize = Math.min(10.5 * sf * fb, Math.max(8.4 * sf, barH * 0.62));
+                    drawInsideText(txt, el.x, (topY + botY) / 2, th.indigo, `700 ${fSize.toFixed(1)}px 'JetBrains Mono', ui-monospace, monospace`);
+                  } else {
+                    const fStr = `700 ${(9.6 * sf * fb).toFixed(1)}px 'JetBrains Mono', ui-monospace, monospace`;
+                    if (!hasPumpAtI) {
+                      const ly = Math.max(area.top + 8 * sf, topY - 7 * sf);
+                      drawHaloText(txt, el.x, ly, th.indigo, fStr, 'middle');
+                      topExtra[i] = 13 * sf;
+                    } else {
+                      const ly = Math.min(area.bottom - 8 * sf, botY + 8 * sf);
+                      drawHaloText(txt, el.x, ly, th.indigo, fStr, 'middle');
+                      botExtra[i] = 13 * sf;
+                    }
+                  }
+                }
+              }
+
+              if (hasPumpAtI && d.activePumpStages > 0) {
+                const el = pumpMeta.meta.data[i];
+                const topY = Math.min(el.y, el.base);
+                const botY = Math.max(el.y, el.base);
+                const barH = botY - topY;
+                const txt = `${d.activePumpStages}P`;
+                if (barH >= 14 * sf) {
+                  const fSize = Math.min(10.5 * sf * fb, Math.max(8.4 * sf, barH * 0.62));
+                  drawInsideText(txt, el.x, (topY + botY) / 2, th.teal, `700 ${fSize.toFixed(1)}px 'JetBrains Mono', ui-monospace, monospace`);
+                } else {
+                  const fStr = `700 ${(9.6 * sf * fb).toFixed(1)}px 'JetBrains Mono', ui-monospace, monospace`;
+                  const ly = Math.max(area.top + 8 * sf, topY - 7 * sf);
+                  drawHaloText(txt, el.x, ly, th.teal, fStr, 'middle');
+                  topExtra[i] = Math.max(topExtra[i], 13 * sf);
+                }
+              }
+            }
+          }
+
+          // 2) Top (Pin) and bottom (Pexh) pressure edge labels
+          const edgeFont = `700 ${(9.4 * sf * fb).toFixed(1)}px 'JetBrains Mono', ui-monospace, monospace`;
+          for (let i = 0; i < vis.length; i++) {
+            const d = vis[i];
+            if (labelMode === 'milestones' && !P6_EDGE_MILESTONES.has(d.p)) continue;
+            const cx = xScale.getPixelForValue(i);
+            const hasPumpAtI = !!(pumpMeta && d.pin > pMid && pumpMeta.meta.data[i] && !pumpMeta.meta.data[i].skip);
+            const hasCompAtI = !!(compMeta && compMeta.meta.data[i] && !compMeta.meta.data[i].skip);
+
+            if (hasPumpAtI || (hasCompAtI && d.pin <= pMid)) {
+              const colTopY = yScale.getPixelForValue(d.pin);
+              const ly = Math.max(area.top + 8 * sf, colTopY - 8 * sf - topExtra[i]);
+              drawHaloText(`${Math.round(d.pin)}`, cx, ly, th.navy, edgeFont, 'middle');
+            }
+            if (hasCompAtI) {
+              const colBotY = yScale.getPixelForValue(d.pexh);
+              const ly = Math.min(area.bottom - 7 * sf, colBotY + 9 * sf + botExtra[i]);
+              drawHaloText(`${Math.round(d.pexh)}`, cx, ly, th.rose, edgeFont, 'middle');
+            }
+          }
+        }
+      };
+
+      function buildP6AConfig(sf = 1, isExport = false) {
+        const vis = getVisibleData(), th = getTheme(), fb = th.fontBump, cv = state.vis.P6A;
+        const showStrip = cv.elements.regimeStrip;
+        const inter = isExport ? {} : CH.makePhaseInter(vis, onHoverP, togglePinPhase);
+        const datasets = [];
+
+        if (cv.series.compBar) {
+          datasets.push({
+            _seriesKey: 'compBar',
+            _p6Role: 'compBar',
+            type: 'bar',
+            label: 'Mechanical CO₂ Compressor Lift (Pexh → ≤80 bar)',
+            data: vis.map(d => [d.pexh, Math.min(P_MID, d.pin)]),
+            yAxisID: 'y',
+            grouped: false,
+            order: 2,
+            backgroundColor: th.indigo,
+            borderSkipped: false,
+            borderRadius: ctx => {
+              const d = vis[ctx.dataIndex];
+              return (d && d.pin > P_MID && cv.series.pumpBar)
+                ? { bottomLeft: 3 * sf, bottomRight: 3 * sf, topLeft: 0, topRight: 0 }
+                : 3 * sf;
+            },
+            barPercentage: 0.72,
+            categoryPercentage: 0.76
+          });
+        }
+
+        if (cv.series.pumpBar) {
+          datasets.push({
+            _seriesKey: 'pumpBar',
+            _p6Role: 'pumpBar',
+            type: 'bar',
+            label: 'Electrical CO₂ Pump Lift (80 bar → Pin)',
+            data: vis.map(d => (d.pin > P_MID ? [P_MID, d.pin] : null)),
+            yAxisID: 'y',
+            grouped: false,
+            order: 2,
+            backgroundColor: th.teal,
+            borderSkipped: false,
+            borderRadius: () => (cv.series.compBar
+              ? { topLeft: 3 * sf, topRight: 3 * sf, bottomLeft: 0, bottomRight: 0 }
+              : 3 * sf),
+            barPercentage: 0.72,
+            categoryPercentage: 0.76
+          });
+        }
+
+        if (cv.series.stageStep) {
+          datasets.push({
+            _seriesKey: 'stageStep',
+            _p6Role: 'stageStep',
+            type: 'line',
+            label: 'Active Compressor Stages (Step-Line)',
+            data: vis.map(d => d.activeCompStages),
+            yAxisID: 'y1',
+            order: 0,
+            stepped: 'middle',
+            borderColor: th.amber,
+            backgroundColor: th.amber,
+            borderWidth: th.lineW * sf,
+            borderDash: state.theme === 'journal' || th.isBW ? [5 * sf, 3 * sf] : undefined,
+            pointStyle: 'rectRot',
+            pointRadius: (th.ptR + 0.2) * sf,
+            pointBackgroundColor: '#fff',
+            pointBorderColor: th.amber,
+            pointBorderWidth: 2 * sf
+          });
+        }
+
+        const hasY = datasets.some(d => d.yAxisID === 'y');
+        const hasY1 = datasets.some(d => d.yAxisID === 'y1');
+        const hRefs = [];
+        if (hasY && cv.elements.ref80) hRefs.push({ scaleId: 'y', value: P_MID, color: th.spine, label: '80.0 bar / 15 °C · Pump Suction Boundary', align: 'left', below: false });
+        if (hasY && cv.elements.refCrit) hRefs.push({ scaleId: 'y', value: 73.8, color: th.sky, label: '73.8 bar CO₂ Critical P', align: 'right', below: true, dash: [3, 3] });
+
+        return {
+          type: 'bar',
+          data: { labels: vis.map(d => `P${d.p}`), datasets },
+          plugins: [p6StageLabelsPlugin],
+          options: {
+            responsive: !isExport,
+            maintainAspectRatio: false,
+            animation: isExport ? false : undefined,
+            devicePixelRatio: isExport ? 1 : undefined,
+            interaction: { mode: 'index', intersect: false },
+            ...inter,
+            plugins: {
+              legend: {
+                display: cv.elements.legend && datasets.length > 0,
+                position: 'top',
+                align: 'start',
+                onClick: () => {},
+                labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 12 * sf, color: '#0f172a', font: { size: 10.2 * sf * fb, weight: '500' } }
+              },
+              tooltip: isExport ? { enabled: false } : {
+                ...CH.tooltipBase,
+                callbacks: {
+                  title: it => `P${vis[it[0].dataIndex].p} · ${vis[it[0].dataIndex].mode}`,
+                  label: it => {
+                    const d = vis[it.dataIndex], role = it.dataset._p6Role;
+                    if (role === 'compBar') return ` Comp Lift: ${d.pexh.toFixed(2)} → ${Math.min(P_MID, d.pin).toFixed(1)} bar (ΔP_comp ${d.dP_comp.toFixed(1)} bar · ${d.activeCompStages}C)`;
+                    if (role === 'pumpBar') return d.pin > P_MID ? ` Pump Lift: ${P_MID.toFixed(1)} → ${d.pin.toFixed(1)} bar (ΔP_pump ${d.dP_pump.toFixed(1)} bar · ${d.activePumpStages}P)` : ` Pump Lift: Idle (< 80.0 bar · 0P)`;
+                    if (role === 'stageStep') return ` Active Comp. Stages: ${d.activeCompStages}C`;
+                    return null;
+                  },
+                  afterBody: it => {
+                    const d = vis[it[0].dataIndex];
+                    return [
+                      ``,
+                      `Pin: ${d.pin.toFixed(1)} bar · Pexh: ${d.pexh.toFixed(2)} bar`,
+                      `ΔP_comp: ${d.dP_comp.toFixed(1)} bar (${d.activeCompStages}C) · ΔP_pump: ${d.dP_pump.toFixed(1)} bar (${d.activePumpStages}P)`,
+                      `PR_comp: ${d.PR_comp.toFixed(2)} · PR_turb: ${d.PR_turb.toFixed(2)}`
+                    ];
+                  }
+                }
+              },
+              phaseDecor: {
+                enabled: true,
+                showRegimeShading: state.showRegimeShading,
+                showTopStrip: showStrip,
+                showDivider: showStrip,
+                visibleData: vis,
+                activeP: getActiveP(),
+                pinnedP: state.pinnedP,
+                scaleFactor: sf,
+                theme: th,
+                isExport,
+                hRefs
+              },
+              smartLabels: { enabled: false },
+              p6StageLabels: {
+                enabled: true,
+                visibleData: vis,
+                labelMode: state.labelMode,
+                showStageLabels: cv.elements.stageLabels,
+                scaleFactor: sf,
+                theme: th,
+                pMid: P_MID
+              }
+            },
+            scales: {
+              ...(showStrip ? { xTop: { position: 'top', grid: { display: false }, border: { display: false }, ticks: { display: false }, afterFit(a) { a.height = Math.round(36 * sf); } } } : {}),
+              x: {
+                stacked: false,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                grid: { display: false, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { font: { size: 10.2 * sf * fb, weight: '600' }, color: '#0f172a', maxRotation: 0 }
+              },
+              y: {
+                display: hasY,
+                stacked: false,
+                position: 'left',
+                min: 0,
+                max: 340,
+                border: { display: true, color: th.spine, width: 1.2 * sf },
+                title: { display: true, text: 'Governing Cycle Pressure (bar)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.navy },
+                grid: { color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.spine },
+                ticks: { stepSize: 40, color: '#0f172a', font: { size: 9.8 * sf * fb } }
+              },
+              y1: {
+                display: hasY1,
+                position: hasY ? 'right' : 'left',
+                min: 0,
+                max: 10,
+                border: { display: true, color: th.amber, width: 1.2 * sf },
+                title: { display: true, text: 'Active Compressor Stages (Count)', font: { size: 10.5 * sf * fb, weight: '700' }, color: th.amber },
+                grid: { drawOnChartArea: !hasY, color: th.grid, lineWidth: 1 * sf, drawTicks: true, tickLength: 5 * sf, tickColor: th.amber },
+                ticks: { stepSize: 1, color: th.amber, font: { size: 9.8 * sf * fb }, callback: v => `${v}C` }
+              }
+            }
+          }
+        };
+      }
+
+      const BUILDERS = { P2A: buildP2AConfig, P1A: buildP1AConfig, P3A: buildP3AConfig, P3B: buildP3BConfig, P4A: buildP4AConfig, P4B: buildP4BConfig, P5A: buildP5AConfig, P5B: buildP5BConfig, P6A: buildP6AConfig };
 
       function getCalloutAnchor(c, chart) {
         if (!chart || !chart.scales || !chart.scales.x) return null;
@@ -828,11 +1171,24 @@
           const sc = useY1 ? chart.scales.y1 : (chart.scales.y && chart.options.scales.y.display !== false ? chart.scales.y : chart.scales.y1);
           return sc ? { x: chart.scales.x.getPixelForValue(i), y: sc.getPixelForValue(sc === chart.scales.y1 ? (d.bwrPct || 0) : d.wExpMW) } : null;
         }
+        if (c.chartKey === 'P6A') {
+          const i = vis.findIndex(d => d.p === c.phaseP); if (i === -1) return null;
+          const d = vis[i];
+          const hasY = chart.scales.y && chart.options.scales.y.display !== false;
+          const hasY1 = chart.scales.y1 && chart.options.scales.y1.display !== false;
+          if (c.series === 'stageStep' && hasY1) return { x: chart.scales.x.getPixelForValue(i), y: chart.scales.y1.getPixelForValue(d.activeCompStages) };
+          if (!hasY) return hasY1 ? { x: chart.scales.x.getPixelForValue(i), y: chart.scales.y1.getPixelForValue(d.activeCompStages) } : null;
+          let yV = d.pin;
+          if (c.series === 'compMid') yV = (d.pexh + Math.min(P_MID, d.pin)) / 2;
+          else if (c.series === 'pumpMid') yV = d.pin > P_MID ? (P_MID + d.pin) / 2 : d.pin;
+          else if (c.series === 'pexh') yV = d.pexh;
+          return { x: chart.scales.x.getPixelForValue(i), y: chart.scales.y.getPixelForValue(yV) };
+        }
         return null;
       }
 
       function renderActiveCallouts() {
-        const keys = state.activeTab === 'tab1' ? ['P2A', 'P1A'] : (state.activeTab === 'tab2' ? ['P3A', 'P3B'] : (state.activeTab === 'tab3' ? ['P4A', 'P4B'] : []));
+        const keys = state.activeTab === 'tab1' ? ['P2A', 'P1A'] : (state.activeTab === 'tab2' ? ['P3A', 'P3B'] : (state.activeTab === 'tab3' ? ['P4A', 'P4B'] : (state.activeTab === 'tab5' ? ['P6A'] : [])));
         keys.forEach(k => {
           if (charts[k]) CH.renderStageCallouts(k, { chart: charts[k], callouts: state.callouts, isVisible: isCalloutVisible, getAnchor: getCalloutAnchor, onDelete: id => { state.callouts = state.callouts.filter(c => c.id !== id); renderActiveCallouts(); } });
         });
@@ -874,10 +1230,12 @@
         } else if (state.activeTab === 'tab3') {
           if (state.tab3Layout !== 'p4b') charts.P4A = new Chart(document.getElementById('canvas-P4A'), buildP4AConfig(1, false));
           if (state.tab3Layout !== 'p4a') charts.P4B = new Chart(document.getElementById('canvas-P4B'), buildP4BConfig(1, false));
-        } else {
+        } else if (state.activeTab === 'tab4') {
           renderTab4TableAndKPIs();
           charts.P5A = new Chart(document.getElementById('canvas-P5A'), buildP5AConfig(1, false));
           charts.P5B = new Chart(document.getElementById('canvas-P5B'), buildP5BConfig(1, false));
+        } else if (state.activeTab === 'tab5') {
+          charts.P6A = new Chart(document.getElementById('canvas-P6A'), buildP6AConfig(1, false));
         }
         requestAnimationFrame(renderActiveCallouts);
       }
@@ -902,6 +1260,27 @@
           <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-amber-800">Exhaust Cooling @ 1,150 &deg;C</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">T<sub>exh</sub> ${(p10.texh - p9.texh).toFixed(1)} &deg;C &middot; &Delta;T +${(p10.deltaT - p9.deltaT).toFixed(1)} &deg;C</div><div class="text-[10.5px] font-mono text-amber-900/80 mt-0.5">Diffuser ${p9.texh.toFixed(1)}&rarr;${p10.texh.toFixed(1)} &deg;C (S6: ${p9.s6OutT.toFixed(1)}&rarr;${p10.s6OutT.toFixed(1)})</div></div>
           <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-emerald-800">Back-Work Ratio (BWR)</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">Min ${mb.bwrPct.toFixed(1)}% (P${mb.p}) &rarr; ${p10.bwrPct.toFixed(1)}% (P10)</div><div class="text-[10.5px] font-mono text-emerald-900/80 mt-0.5">(W<sub>comp</sub> + W<sub>pump</sub>) / W<sub>exp</sub> across P2–P10</div></div>
         `;
+        const p0 = DATA[0], p5 = DATA[5], compLiftPct = 100 - pumpLiftPct;
+        const subP6A = document.getElementById('subTagP6A');
+        if (subP6A) subP6A.textContent = `P0 (${p0.activeCompStages}C+${p0.activePumpStages}P) → P1–P5 (${p5.activeCompStages}C @ ${p5.pexh.toFixed(1)} bar) → P10 (${p10.activeCompStages}C+${p10.activePumpStages}P @ ${p10.pexh.toFixed(1)}→${p10.pin.toFixed(0)} bar)`;
+        const kpi5 = document.getElementById('kpiRowTab5');
+        if (kpi5) {
+          kpi5.innerHTML = `
+            <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Compressor Stage Scaling</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">P0 (${p0.activeCompStages}C) &rarr; P1–P5 (${p5.activeCompStages}C) &rarr; P10 (${p10.activeCompStages}C)</div><div class="text-[10.5px] font-mono text-indigo-900/85 mt-0.5">Locked @ ${p5.pexh.toFixed(1)} bar (P2–P5) &rarr; ${p10.pexh.toFixed(1)} bar (P10)</div></div>
+            <div class="rounded-xl border border-teal-200 bg-teal-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-teal-800">Pump Stage Scaling</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">P0 (${p0.activePumpStages}P idle &lt; 80 bar) &rarr; P10 (${p10.activePumpStages}P)</div><div class="text-[10.5px] font-mono text-teal-900/85 mt-0.5">Dense-phase lift: 80.0 &rarr; ${p10.pin.toFixed(0)} bar</div></div>
+            <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-sky-800">P10 Lift Split</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${p10.dP_pump.toFixed(1)} bar Pump (${pumpLiftPct}%) vs. ${p10.dP_comp.toFixed(1)} bar Comp (${compLiftPct}%)</div><div class="text-[10.5px] font-mono text-sky-900/85 mt-0.5">Total &Delta;P ${p10.deltaP.toFixed(1)} bar &middot; PR<sub>c</sub> ${p10.PR_comp.toFixed(2)} &middot; PR<sub>turb</sub> ${p10.PR_turb.toFixed(2)}</div></div>
+            <div id="kpiTab5Active" class="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5"></div>
+          `;
+          updateTab5ActiveCard();
+        }
+      }
+
+      function updateTab5ActiveCard() {
+        const el = document.getElementById('kpiTab5Active');
+        if (!el) return;
+        const d = DATA[getActiveP() !== null ? getActiveP() : 10];
+        const tag = state.hoveredP !== null ? 'Hover' : (state.pinnedP !== null ? 'Pinned' : 'Ref.');
+        el.innerHTML = `<div class="text-[10px] font-bold uppercase text-slate-600">Phase Inspector &middot; P${d.p} (${tag})</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${d.activeCompStages}C + ${d.activePumpStages}P &middot; ${d.pexh.toFixed(1)} &rarr; ${d.pin.toFixed(1)} bar</div><div class="text-[10.5px] font-mono text-slate-700 mt-0.5">&Delta;P<sub>c</sub> ${d.dP_comp.toFixed(1)} / &Delta;P<sub>p</sub> ${d.dP_pump.toFixed(1)} bar &middot; PR<sub>c</sub> ${d.PR_comp.toFixed(2)} &middot; PR<sub>t</sub> ${d.PR_turb.toFixed(2)}</div>`;
       }
 
       function renderScrubber() {
@@ -928,11 +1307,11 @@
 
         const hideStage = isSubHidden('stage_train');
         const allTiles = [
-          { subKeys: ['bara_split', 'coupling', 'waterfall_bwr', 'stage_train'], k: 'Pin / Diff. Pexh', v: `${d.pin.toFixed(1)} / ${d.pexh.toFixed(1)} bar`, sub: `S6 Exit: ${d.s6OutP.toFixed(1)} bar · Pmax ${d.pMax.toFixed(1)}`, accent: 'text-blue-900' },
-          { subKeys: ['bara_split', 'coupling'],                                 k: '80.0 bar Split',   v: `ΔPp ${d.dP_pump.toFixed(1)} / ΔPc ${d.dP_comp.toFixed(1)}`, sub: `PR_turb ${d.PR_turb.toFixed(2)} · PRc ${d.PR_comp.toFixed(2)}`, accent: 'text-slate-900' },
-          { subKeys: ['bara_split', 'coupling', 'stage_train'],                  k: 'Mech. Comp.',      v: `${d.compMW.toFixed(1)} MW (${d.compSharePct.toFixed(0)}%)`, sub: hideStage ? `PRc ${d.PR_comp.toFixed(2)} · ΔPc ${d.dP_comp.toFixed(1)} bar` : `${d.activeCompStages} stages · Qrej ${d.compQRejTotalMW.toFixed(1)} MW`, accent: 'text-indigo-700' },
-          { subKeys: ['bara_split', 'coupling', 'stage_train'],                  k: 'Elec. Pump',       v: `${d.pumpMW.toFixed(1)} MW (${d.pumpSharePct.toFixed(0)}%)`, sub: hideStage ? (d.pumpPenalty > 0 ? `${d.pumpPenalty.toFixed(3)} MW/bar` : 'Idle') : `${d.activePumpStages} stages · ${d.pumpPenalty > 0 ? d.pumpPenalty.toFixed(3) + ' MW/bar' : 'Idle'}`, accent: 'text-teal-700' },
-          { subKeys: ['bara_split', 'coupling', 'stage_train'],                  k: 'Total Comp.',      v: `${d.totalCompMW.toFixed(1)} MW`, sub: `Comp ${d.compMW.toFixed(1)} + Pump ${d.pumpMW.toFixed(1)} MW`, accent: 'text-slate-800' },
+          { subKeys: ['bara_split', 'coupling', 'waterfall_bwr', 'stage_train', 'stage_progression'], k: 'Pin / Diff. Pexh', v: `${d.pin.toFixed(1)} / ${d.pexh.toFixed(1)} bar`, sub: `S6 Exit: ${d.s6OutP.toFixed(1)} bar · Pmax ${d.pMax.toFixed(1)}`, accent: 'text-blue-900' },
+          { subKeys: ['bara_split', 'coupling', 'stage_progression'],                                 k: '80.0 bar Split',   v: `ΔPp ${d.dP_pump.toFixed(1)} / ΔPc ${d.dP_comp.toFixed(1)}`, sub: `PR_turb ${d.PR_turb.toFixed(2)} · PRc ${d.PR_comp.toFixed(2)}`, accent: 'text-slate-900' },
+          { subKeys: ['bara_split', 'coupling', 'stage_train', 'stage_progression'],                  k: 'Mech. Comp.',      v: `${d.compMW.toFixed(1)} MW (${d.compSharePct.toFixed(0)}%)`, sub: hideStage ? `PRc ${d.PR_comp.toFixed(2)} · ΔPc ${d.dP_comp.toFixed(1)} bar` : `${d.activeCompStages} stages · Qrej ${d.compQRejTotalMW.toFixed(1)} MW`, accent: 'text-indigo-700' },
+          { subKeys: ['bara_split', 'coupling', 'stage_train', 'stage_progression'],                  k: 'Elec. Pump',       v: `${d.pumpMW.toFixed(1)} MW (${d.pumpSharePct.toFixed(0)}%)`, sub: hideStage ? (d.pumpPenalty > 0 ? `${d.pumpPenalty.toFixed(3)} MW/bar` : 'Idle') : `${d.activePumpStages} stages · ${d.pumpPenalty > 0 ? d.pumpPenalty.toFixed(3) + ' MW/bar' : 'Idle'}`, accent: 'text-teal-700' },
+          { subKeys: ['bara_split', 'coupling', 'stage_train', 'stage_progression'],                  k: 'Total Comp.',      v: `${d.totalCompMW.toFixed(1)} MW`, sub: `Comp ${d.compMW.toFixed(1)} + Pump ${d.pumpMW.toFixed(1)} MW`, accent: 'text-slate-800' },
           { subKeys: ['waterfall_bwr'],                                          k: 'Apparent Wexp',    v: `${d.wExpMW.toFixed(1)} MW`, sub: `Gross ${d.grossMW.toFixed(1)} + Comp ${d.compMW.toFixed(1)}`, accent: 'text-sky-800' },
           { subKeys: ['waterfall_bwr'],                                          k: 'Back-Work BWR',    v: d.bwrPct !== null ? `${d.bwrPct.toFixed(1)}%` : 'N/A', sub: '(Comp+Pump)/Wexp', accent: 'text-rose-700' },
           { subKeys: ['waterfall_bwr'],                                          k: 'Texh / Tdil',      v: `${d.texh.toFixed(1)} / ${d.tDil.toFixed(1)} °C`, sub: `S6: ${d.s6OutT.toFixed(1)} °C · ΔT ${d.deltaT.toFixed(1)}`, accent: 'text-amber-800' }
@@ -952,6 +1331,7 @@
 
       function syncActivePhaseUI() {
         updateTelemetry();
+        updateTab5ActiveCard();
         Object.keys(charts).forEach(k => {
           const ch = charts[k]; if (!ch) return;
           if (ch.options.plugins.phaseDecor) { ch.options.plugins.phaseDecor.activeP = getActiveP(); ch.options.plugins.phaseDecor.pinnedP = state.pinnedP; }
@@ -976,6 +1356,9 @@
           if (state.tab3Layout === 'p4a') return { keys: ['P4A'], mode: 'single', tag: 'P4A_Texh_dT_vs_PR', title: 'P4A. Diffuser Exhaust Temp & ΔT vs. Pressure Ratio', sub: 'Exhaust cooling at the 1,150 °C TIT ceiling.' };
           if (state.tab3Layout === 'p4b') return { keys: ['P4B'], mode: 'single', tag: `P4B_${state.p4bMode}`, title: 'P4B. Apparent Expansion Power & BWR', sub: 'Power accounting and back-work ratio across startup.' };
           return { keys: ['P4A', 'P4B'], mode: 'side', splitFrac: 0.50, tag: `P4_Expansion_${state.p4bMode}`, title: 'P4. Expansion Impact on Exhaust Temp, Apparent Power & BWR', sub: 'Connecting expansion ratio (PR) to exhaust cooling and BWR.' };
+        }
+        if (state.activeTab === 'tab5') {
+          return { keys: ['P6A'], mode: 'single', tag: 'P6A_Pressure_Stage_Stack', title: 'P6A. Governing Pressure Envelope & Active Stage Stack', sub: 'Floating pressure lift split at 80.0 bar with active CO₂ compressor (C) and pump (P) stage counts across P0–P10.' };
         }
         return { keys: ['P5A', 'P5B'], mode: 'side', splitFrac: 0.50, tag: `P5_StageTrain_P${state.trainPhase}`, title: `P5. CO₂ Compression & Pumping Stage Train — P${state.trainPhase} (${DATA[state.trainPhase].mode})`, sub: 'Stage-by-stage CO₂ work, intercooler heat rejection, and pressure staircase.' };
       }
@@ -1014,14 +1397,14 @@
         if (!tab || isTabHidden(tab)) return;
         if (tab === state.activeTab && !force) return;
         state.activeTab = tab; state.openDropdown = null; renderAllShowHide();
-        ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => {
+        ['tab1', 'tab2', 'tab3', 'tab4', 'tab5'].forEach(t => {
           const el = document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`);
           if (el) el.classList.toggle('hidden', t !== tab || isTabHidden(t));
         });
         UI.syncPillGroup('.tab-btn', 'tab', tab, 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition', 'tab-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
         const nc = document.getElementById('newCalloutChart');
         if (nc) {
-          nc.value = tab === 'tab1' ? 'P2A' : (tab === 'tab2' ? 'P3A' : 'P4A');
+          nc.value = tab === 'tab1' ? 'P2A' : (tab === 'tab2' ? 'P3A' : (tab === 'tab5' ? 'P6A' : 'P4A'));
           syncCalloutChartOptions();
         }
         syncTakeaway();
@@ -1043,7 +1426,7 @@
 
       function bindEvents() {
         document.addEventListener('click', () => { if (state.openDropdown !== null) { state.openDropdown = null; renderAllShowHide(); } });
-        ['canvas-P2A', 'canvas-P1A', 'canvas-P3A', 'canvas-P3B', 'canvas-P4A', 'canvas-P4B'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('mouseleave', () => onHoverP(null)); });
+        ['canvas-P2A', 'canvas-P1A', 'canvas-P3A', 'canvas-P3B', 'canvas-P4A', 'canvas-P4B', 'canvas-P6A'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('mouseleave', () => onHoverP(null)); });
         document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setActiveTab(b.dataset.tab)));
         document.querySelectorAll('.theme-pill').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
         document.querySelectorAll('.t1layout-btn').forEach(b => b.addEventListener('click', () => { state.tab1Layout = b.dataset.t1layout; applyLayouts(); requestAnimationFrame(rebuildCharts); }));
@@ -1093,7 +1476,7 @@
         document.getElementById('toggleRegimeShading').addEventListener('change', e => { state.showRegimeShading = e.target.checked; rebuildCharts(); });
         document.getElementById('toggleCallouts').addEventListener('change', e => { state.showCallouts = e.target.checked; renderActiveCallouts(); });
         document.getElementById('btnAddCallout').addEventListener('click', () => {
-          document.getElementById('newCalloutChart').value = state.activeTab === 'tab1' ? 'P2A' : (state.activeTab === 'tab2' ? 'P3A' : 'P4A');
+          document.getElementById('newCalloutChart').value = state.activeTab === 'tab1' ? 'P2A' : (state.activeTab === 'tab2' ? 'P3A' : (state.activeTab === 'tab5' ? 'P6A' : 'P4A'));
           syncCalloutChartOptions();
           document.getElementById('newCalloutTarget').value = String(state.pinnedP !== null ? state.pinnedP : 10);
           document.getElementById('addCalloutForm').classList.toggle('hidden');
@@ -1102,10 +1485,12 @@
         document.getElementById('addCalloutForm').addEventListener('submit', e => {
           e.preventDefault();
           const ck = document.getElementById('newCalloutChart').value, p = Number(document.getElementById('newCalloutTarget').value), d = DATA[p];
-          state.callouts.push({ id: `c${state.nextCalloutId++}`, chartKey: ck, phaseP: p, series: ck === 'P2A' ? 'total' : (ck === 'P1A' ? 'pin' : (ck === 'P3A' ? 'pump' : (ck === 'P3B' ? 'comp' : (ck === 'P4A' ? 'texh' : 'wexp')))), title: document.getElementById('newCalloutTitle').value.trim() || UI.phaseShortTag(p), detail: document.getElementById('newCalloutDetail').value.trim() || `Pin ${d.pin.toFixed(1)} / Pexh ${d.pexh.toFixed(1)} bar`, accent: '#4338ca', x: 0.32, y: 0.22 });
+          const defSeries = ck === 'P2A' ? 'total' : (ck === 'P1A' ? 'pin' : (ck === 'P3A' ? 'pump' : (ck === 'P3B' ? 'comp' : (ck === 'P4A' ? 'texh' : (ck === 'P6A' ? 'compMid' : 'wexp')))));
+          const defDetail = ck === 'P6A' ? `${d.activeCompStages}C + ${d.activePumpStages}P · ${d.pexh.toFixed(1)}→${d.pin.toFixed(1)} bar` : `Pin ${d.pin.toFixed(1)} / Pexh ${d.pexh.toFixed(1)} bar`;
+          state.callouts.push({ id: `c${state.nextCalloutId++}`, chartKey: ck, phaseP: p, series: defSeries, title: document.getElementById('newCalloutTitle').value.trim() || UI.phaseShortTag(p), detail: document.getElementById('newCalloutDetail').value.trim() || defDetail, accent: '#4338ca', x: 0.32, y: 0.22 });
           state.showCallouts = true; document.getElementById('toggleCallouts').checked = true; state.vis[ck].elements.callouts = true; renderAllShowHide();
           document.getElementById('newCalloutTitle').value = ''; document.getElementById('newCalloutDetail').value = ''; document.getElementById('addCalloutForm').classList.add('hidden');
-          const tTab = (ck === 'P2A' || ck === 'P1A') ? 'tab1' : ((ck === 'P3A' || ck === 'P3B') ? 'tab2' : 'tab3');
+          const tTab = (ck === 'P2A' || ck === 'P1A') ? 'tab1' : ((ck === 'P3A' || ck === 'P3B') ? 'tab2' : ((ck === 'P4A' || ck === 'P4B') ? 'tab3' : 'tab5'));
           if (state.activeTab !== tTab) setActiveTab(tTab); else renderActiveCallouts();
           UI.showToast(`Added callout on ${ck}`);
         });
@@ -1141,7 +1526,8 @@
           calloutCharts: [
             { value: 'P2A', label: 'P2A · Compression Work Split' }, { value: 'P1A', label: 'P1A · 80 bara Pressures' },
             { value: 'P3A', label: 'P3A · Pump Work vs Pin' }, { value: 'P3B', label: 'P3B · Comp Work vs Backpressure' },
-            { value: 'P4A', label: 'P4A · Texh & ΔT vs PR' }, { value: 'P4B', label: 'P4B · Expansion Power & BWR' }
+            { value: 'P4A', label: 'P4A · Texh & ΔT vs PR' }, { value: 'P4B', label: 'P4B · Expansion Power & BWR' },
+            { value: 'P6A', label: 'P6A · Pressure & Stage Stack' }
           ]
         });
         document.getElementById('selectTrainPhase').innerHTML = DATA.slice().reverse().map(d => `<option value="${d.p}">P${d.p} · ${d.mode} (${d.activeCompStages}C + ${d.activePumpStages}P)</option>`).join('');

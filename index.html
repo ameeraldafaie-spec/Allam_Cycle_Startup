@@ -521,10 +521,11 @@
           defaultFile: './02_pressure_driven_studio_sco_turbine_startup_asu_integration.html',
           dotClass: 'bg-indigo-400', accentHex: '#6366f1', badgeBg: 'bg-indigo-50 text-indigo-900 border-indigo-200',
           subsections: [
-            { key: 'bara_split',    label: '80 bara Split',   descClause: 'the 80.0 bar / 15 °C multi-stage sCO₂ pump suction boundary' },
-            { key: 'coupling',      label: 'Coupling',        descClause: 'compression-work coupling' },
-            { key: 'waterfall_bwr', label: 'Waterfall & BWR', descClause: 'expansion waterfall and back-work ratio' },
-            { key: 'stage_train',   label: 'Stage Train',     descClause: 'the CO₂ compressor and pump intercooler train' }
+            { key: 'bara_split',        label: '80 bara Split',          descClause: 'the 80.0 bar / 15 °C multi-stage sCO₂ pump suction boundary' },
+            { key: 'coupling',          label: 'Coupling',               descClause: 'compression-work coupling' },
+            { key: 'waterfall_bwr',     label: 'Waterfall & BWR',        descClause: 'expansion waterfall and back-work ratio' },
+            { key: 'stage_train',       label: 'Stage Train',            descClause: 'the CO₂ compressor and pump intercooler train' },
+            { key: 'stage_progression', label: 'Pressure & Stage Stack', descClause: 'the governing pressure envelope and active compression/pumping stage progression across P0–P10' }
           ]
         },
         {
@@ -963,6 +964,7 @@
           const desired = getStudioUrl(st);
           if (fr.dataset.currentSrc !== desired) {
             fr.dataset.currentSrc = desired;
+            fr.dataset.loaded = '0';
             fr.src = desired;
           }
         });
@@ -979,6 +981,31 @@
       // =========================================================================
       // GLOBAL SYNC BROADCAST (postMessage to mounted studios)
       // =========================================================================
+      let pendingFocusClearTimer = null;
+
+      function clearPendingFocusSub(expectedRef = null) {
+        if (expectedRef && state.pendingFocusSub !== expectedRef) return;
+        if (pendingFocusClearTimer) {
+          clearTimeout(pendingFocusClearTimer);
+          pendingFocusClearTimer = null;
+        }
+        state.pendingFocusSub = null;
+      }
+
+      function setPendingFocusSub(studioId, key) {
+        clearPendingFocusSub();
+        if (studioId && key) {
+          state.pendingFocusSub = { studioId: String(studioId), key: String(key) };
+        }
+      }
+
+      function getPendingFocusExtra(studioId) {
+        if (state.pendingFocusSub && state.pendingFocusSub.studioId === String(studioId)) {
+          return { targetStudio: String(studioId), focusSubsection: state.pendingFocusSub.key };
+        }
+        return {};
+      }
+
       function buildSyncPayload(extra = {}) {
         const payload = {
           type: 'ALLAM_SUITE_SYNC',
@@ -1015,8 +1042,13 @@
         const msg = e.data;
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'ALLAM_CHILD_READY') {
-          Object.values(state.mountedFrames).forEach(fr => {
-            if (fr.contentWindow === e.source) syncFrame(fr);
+          Object.entries(state.mountedFrames).forEach(([sid, fr]) => {
+            if (fr.contentWindow === e.source) {
+              fr.dataset.loaded = '1';
+              const extra = getPendingFocusExtra(sid);
+              syncFrame(fr, extra);
+              if (extra.focusSubsection) clearPendingFocusSub();
+            }
           });
         } else if (msg.type === 'ALLAM_PHASE_FROM_CHILD') {
           state.globalPhase = msg.phase;
@@ -1291,6 +1323,7 @@
         const iframeStage = document.getElementById('iframeStage');
 
         if (target === 'home') {
+          clearPendingFocusSub();
           if (state.zenMode) setZenMode(false);
           homeView.classList.remove('hidden');
           iframeStage.classList.add('hidden');
@@ -1305,31 +1338,43 @@
 
           const studio = getStudioById(target);
           const desiredUrl = getStudioUrl(studio);
-          if (focusSubKey) state.pendingFocusSub = { studioId: target, key: focusSubKey };
+          if (focusSubKey) setPendingFocusSub(target, focusSubKey);
+          else if (state.pendingFocusSub && state.pendingFocusSub.studioId === target) clearPendingFocusSub();
+
           if (!state.mountedFrames[target]) {
             const iframe = document.createElement('iframe');
             iframe.className = 'studio-frame';
             iframe.title = `${studio.id} · ${studio.title}`;
             iframe.dataset.currentSrc = desiredUrl;
+            iframe.dataset.loaded = '0';
             iframe.addEventListener('load', () => {
-              const extra = (state.pendingFocusSub && state.pendingFocusSub.studioId === target)
-                ? { targetStudio: target, focusSubsection: state.pendingFocusSub.key }
-                : {};
+              iframe.dataset.loaded = '1';
+              const pendingRef = (state.pendingFocusSub && state.pendingFocusSub.studioId === target)
+                ? state.pendingFocusSub
+                : null;
+              const extra = getPendingFocusExtra(target);
               syncFrame(iframe, extra);
-              if (extra.focusSubsection) state.pendingFocusSub = null;
+              if (pendingRef) {
+                if (pendingFocusClearTimer) clearTimeout(pendingFocusClearTimer);
+                pendingFocusClearTimer = setTimeout(() => clearPendingFocusSub(pendingRef), 2000);
+              }
             });
             iframe.src = desiredUrl;
             iframeStage.appendChild(iframe);
             state.mountedFrames[target] = iframe;
           } else if (state.mountedFrames[target].dataset.currentSrc !== desiredUrl) {
             state.mountedFrames[target].dataset.currentSrc = desiredUrl;
+            state.mountedFrames[target].dataset.loaded = '0';
             state.mountedFrames[target].src = desiredUrl;
           }
 
           const activeFrame = state.mountedFrames[target];
           activeFrame.classList.remove('hidden');
-          const syncExtra = focusSubKey ? { targetStudio: target, focusSubsection: focusSubKey } : {};
-          syncFrame(activeFrame, syncExtra);
+          if (activeFrame.dataset.loaded === '1') {
+            const syncExtra = focusSubKey ? { targetStudio: target, focusSubsection: focusSubKey } : {};
+            syncFrame(activeFrame, syncExtra);
+            if (focusSubKey) clearPendingFocusSub();
+          }
 
           requestAnimationFrame(() => {
             try { if (activeFrame.contentWindow) activeFrame.contentWindow.dispatchEvent(new Event('resize')); } catch (_) {}
@@ -1347,6 +1392,7 @@
         if (iframe) {
           const url = getStudioUrl(studio);
           iframe.dataset.currentSrc = url;
+          iframe.dataset.loaded = '0';
           iframe.src = url;
           showToast(`Reloaded ${studio.id} · ${studio.title}`);
         }
@@ -1747,6 +1793,7 @@
           if (state.mountedFrames[id]) {
             const newUrl = getStudioUrl(studio);
             state.mountedFrames[id].dataset.currentSrc = newUrl;
+            state.mountedFrames[id].dataset.loaded = '0';
             state.mountedFrames[id].src = newUrl;
           }
         });
