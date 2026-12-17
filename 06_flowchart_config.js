@@ -3,7 +3,7 @@
  * Upload this file alongside index.html on GitHub Pages to apply your edited texts, box sizes, and default view across all browsers.
  */
 window.ALLAM_FLOWCHART_CONFIG = /*__FC06_CONFIG_START__*/{
-  "configVersion": "2026-12-12T12:25:41.222Z",
+  "configVersion": "2026-12-17T14:18:54.520Z",
   "baseTemplate": "balanced",
   "theme": "web",
   "fontScale": 100,
@@ -21,12 +21,81 @@ window.ALLAM_FLOWCHART_CONFIG = /*__FC06_CONFIG_START__*/{
     "optFrame": true
   },
   "layout": {
-    "basisW": 216,
-    "centerW": 392,
-    "extW": 224,
-    "gateScale": 100
+    "basisW": 140,
+    "centerW": 280,
+    "extW": 140,
+    "gateScale": 98
   },
-  "boxSizes": {},
+  "boxSizes": {
+    "phase_p0": {
+      "w": 336,
+      "h": 92,
+      "fontScale": 120
+    },
+    "phase_p1": {
+      "w": 336,
+      "h": 94,
+      "fontScale": 120
+    },
+    "phase_p28": {
+      "w": 336,
+      "h": 112,
+      "fontScale": 120
+    },
+    "phase_p9": {
+      "w": 336,
+      "h": 78,
+      "fontScale": 120
+    },
+    "phase_p10": {
+      "w": 336,
+      "h": 98,
+      "fontScale": 120
+    },
+    "ext_heat": {
+      "w": 250,
+      "fontScale": 120
+    },
+    "ext_o2": {
+      "w": 250,
+      "h": 60,
+      "fontScale": 120
+    },
+    "ext_asu": {
+      "w": 250,
+      "h": 60,
+      "fontScale": 120
+    },
+    "basis_p0": {
+      "w": 200,
+      "h": 80,
+      "fontScale": 120
+    },
+    "basis_p1": {
+      "w": 200,
+      "h": 60,
+      "fontScale": 120
+    },
+    "basis_p28": {
+      "w": 200,
+      "h": 60,
+      "fontScale": 120
+    },
+    "basis_p9": {
+      "w": 200,
+      "h": 80,
+      "fontScale": 120
+    },
+    "basis_p10": {
+      "w": 200,
+      "h": 80,
+      "fontScale": 120
+    },
+    "constraints": {
+      "h": 32,
+      "fontScale": 120
+    }
+  },
   "exportTitle": "Allam Cycle Supervisory Startup Control Flowchart (P0–P10)",
   "exportSubtitle": "Translating optimization objectives (P0–P8) and steady-state benchmarks (P9–P10) into sequential plant control.",
   "takeaway": "Supervisory startup control sequence: P0 establishes zero-fuel motoring (η_is = 0, 223.4 °C, 224 kg/s) via external preheating (3.18 MW); P1 minimizes firing temperature (131.9 °C) at FSNL; max(W_gross) across P2–P8 transitions from 61.2 bar pump lift (P2–P5) to backpressure step-down (P6–P8, 68.7% ramp peak); P9 opens CO₂ bleed (81.2 kg/s) at 1,150 °C TIT; and P10 integrates ASU heat (+40.5 °C T_dil) to reach 583.2 MW and 76.0% efficiency.",

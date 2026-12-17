@@ -3,8 +3,8 @@
  * Upload this file alongside index.html on GitHub Pages to apply your edited labels, box sizes, Q_ASU value, default layers, and captions across all browsers.
  */
 window.ALLAM_PFD_CONFIG = /*__PFD07_CONFIG_START__*/{
-  "configVersion": "2026-12-12T12:27:06.217Z",
-  "defaultPhase": 10,
+  "configVersion": "2026-12-17T14:23:25.182Z",
+  "defaultPhase": 3,
   "theme": "web",
   "fontScale": 100,
   "cornerRadius": 8,
@@ -20,17 +20,66 @@ window.ALLAM_PFD_CONFIG = /*__PFD07_CONFIG_START__*/{
   },
   "boxSizes": {
     "eq_bleed": {
-      "w": 146
+      "w": 154,
+      "fontScale": 110
     },
     "eq_asu": {
-      "w": 188,
-      "fontScale": 89
+      "w": 218,
+      "h": 54,
+      "fontScale": 120
     },
     "st_qasu": {
       "h": 20,
       "fontScale": 94
+    },
+    "eq_diff": {
+      "w": 106,
+      "fontScale": 120
+    },
+    "eq_turb": {
+      "fontScale": 120
+    },
+    "eq_comb": {
+      "fontScale": 120
+    },
+    "eq_recup": {
+      "w": 222,
+      "fontScale": 120
+    },
+    "rz_hot": {
+      "fontScale": 120
+    },
+    "rz_cold": {
+      "fontScale": 120
+    },
+    "rz_cool": {
+      "fontScale": 118
+    },
+    "eq_cooler": {
+      "fontScale": 110
+    },
+    "eq_comp": {
+      "fontScale": 110
+    },
+    "eq_pump": {
+      "w": 130,
+      "fontScale": 110
+    },
+    "eq_gen": {
+      "fontScale": 110
+    },
+    "st_hp_cold": {
+      "fontScale": 110
+    },
+    "st_dil": {
+      "fontScale": 110
+    },
+    "st_blade": {
+      "fontScale": 110
     }
   },
-  "labels": {},
+  "labels": {
+    "eq_diff_sub": "P/T Recovery"
+  },
   "customTakeaways": {}
 }/*__PFD07_CONFIG_END__*/;
