@@ -112,15 +112,16 @@
       </button>
     </div>
 
-    <!-- Primary Navigation: Overview / Home -->
-    <div class="p-2 border-b border-slate-800/80 shrink-0">
+    <!-- Primary Navigation: Overview / Home + Pinned Executive Summary -->
+    <div class="p-2 border-b border-slate-800/80 shrink-0 space-y-1">
       <button id="navHomeBtn" type="button" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer sb-center-collapsed" title="Suite Overview / Home (Alt+0)">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         <span class="sb-hide-collapsed flex-1 text-left truncate">Overview / Home</span>
       </button>
+      <div id="navExecWrap"></div>
     </div>
 
-    <!-- Grouped Studio Navigation List -->
+    <!-- Grouped Studio Navigation List (01–09) -->
     <nav id="sidebarNav" class="flex-1 overflow-y-auto p-2 space-y-3 slim-scroll-dark"></nav>
 
     <!-- Sidebar Footer: Optional Tools (auto-hides completely when all footer tools are disabled) -->
@@ -159,7 +160,7 @@
           <span id="crumbSep" class="hidden text-slate-300 sm:inline shrink-0">/</span>
           <span id="activeStudioPill" class="hidden items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-900 border border-slate-200 truncate">
             <span id="activeStudioDot" class="w-2 h-2 rounded-full bg-sky-500 shrink-0"></span>
-            <span id="activeStudioName" class="truncate">01 · Fuel-Driven Studio</span>
+            <span id="activeStudioName" class="truncate">Executive Summary</span>
           </span>
           <span id="homeTitleHint" class="text-xs font-bold text-slate-800 sm:hidden truncate">Allam Cycle Suite</span>
 
@@ -208,7 +209,7 @@
           <div id="studioStepControls" class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             <button id="btnPrevStudio" type="button" class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition cursor-pointer" title="Previous Studio">&larr; 09</button>
             <span class="w-px h-3.5 bg-slate-200 mx-0.5"></span>
-            <button id="btnNextStudio" type="button" class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition cursor-pointer" title="Next Studio">02 &rarr;</button>
+            <button id="btnNextStudio" type="button" class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition cursor-pointer" title="Next Studio">01 &rarr;</button>
           </div>
 
           <button id="btnReloadStudio" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer" title="Reload current studio">
@@ -352,19 +353,19 @@
       </div>
 
       <div class="p-4 space-y-4 overflow-y-auto flex-1 slim-scroll text-xs">
-        <!-- Visible Studios & Subsections (01–09) -->
+        <!-- Visible Studios & Subsections (EX, 01–09) -->
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Visible Studios &amp; Subsections (01–09)</label>
-              <p class="text-[10.5px] text-slate-500">Uncheck any subsection to hide it, or click <strong class="text-slate-700">Only</strong> to show that subsection exclusively.</p>
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Visible Modules &amp; Subsections (EX, 01–09)</label>
+              <p class="text-[10.5px] text-slate-500">Uncheck any subsection to hide it, or click <strong class="text-slate-700">Only</strong> to show that subsection exclusively. Executive Summary remains agnostic and can pull from any studio.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-[11px]">
               <button id="btnAdminShowAllStudios" type="button" class="font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Select All</button>
               <span class="text-slate-300">|</span>
               <button id="btnAdminResetSubsections" type="button" class="font-medium text-emerald-700 hover:text-emerald-900 cursor-pointer">All Subsections</button>
               <span class="text-slate-300">|</span>
-              <button id="btnAdminOnly0108" type="button" class="font-medium text-slate-600 hover:text-slate-900 cursor-pointer">01–08 Only</button>
+              <button id="btnAdminOnly0108" type="button" class="font-medium text-slate-600 hover:text-slate-900 cursor-pointer" title="Show Executive Summary and Studios 01–08 (hide 09)">EX + 01–08 Only</button>
               <span class="text-slate-300">|</span>
               <button id="btnAdminHideAllStudios" type="button" class="font-medium text-rose-600 hover:text-rose-800 cursor-pointer">Uncheck All</button>
             </div>
@@ -503,6 +504,16 @@
 
       const STUDIOS = [
         {
+          id: 'EX', group: 'executive', groupLabel: 'Executive Summary', isExecutive: true,
+          title: 'Executive Summary',
+          singleShortDesc: 'Custom Chart & Figure Builder',
+          singleTag: 'Agnostic Presentation & Report Builder',
+          singleDesc: 'Standalone, agnostic presentation and report builder to curate charts, custom XY cross-plots, tables, and live studio figures from across all modules (01–09) with PNG export and print-ready layouts.',
+          defaultFile: './00_executive_summary_studio_allam_cycle.html',
+          dotClass: 'bg-blue-400', accentHex: '#2563eb', badgeBg: 'bg-blue-50 text-blue-900 border-blue-200',
+          subsections: []
+        },
+        {
           id: '01', group: 'analysis', groupLabel: 'Thermodynamic & Parametric Analysis',
           title: 'Fuel-Driven Studio',
           descPrefix: 'Connects natural gas firing rate (P0–P10) to ',
@@ -618,6 +629,7 @@
       ];
 
       const GROUPS = [
+        { key: 'executive',  label: 'Executive Summary',                   filterLabel: 'Executive',           heroClause: 'a customizable executive summary figure builder', pinnedTop: true },
         { key: 'analysis',   label: 'Thermodynamic & Parametric Analysis', filterLabel: 'Analysis',            heroClause: 'parametric startup analysis' },
         { key: 'validation', label: 'Validation & Turbomachinery',         filterLabel: 'Validation & Stages', heroClause: 'reference model validation and multi-stage expansion physics' },
         { key: 'control',    label: 'Control Logic & Process Schematics',  filterLabel: 'Control & PFD',       heroClause: 'supervisory control logic and process flow schematics' },
@@ -693,6 +705,13 @@
         return Object.fromEntries(FEATURE_CATALOG.map(f => [f.key, f.def]));
       }
 
+      function normalizeStudioId(rawId) {
+        const s = String(rawId || '').trim();
+        if (/^ex$/i.test(s)) return 'EX';
+        if (/^\d+$/.test(s)) return s.padStart(2, '0');
+        return s;
+      }
+
       function normalizeConfig(raw) {
         const src = (raw && typeof raw === 'object') ? raw : {};
         const feats = defaultFeaturesObj();
@@ -705,16 +724,16 @@
         if (src.hiddenSubsections && typeof src.hiddenSubsections === 'object') {
           Object.entries(src.hiddenSubsections).forEach(([sid, arr]) => {
             if (Array.isArray(arr) && arr.length) {
-              hiddenSubsections[String(sid).padStart(2, '0')] = Array.from(new Set(arr.map(String)));
+              hiddenSubsections[normalizeStudioId(sid)] = Array.from(new Set(arr.map(String)));
             }
           });
         }
         return {
           configVersion: typeof src.configVersion === 'string' ? src.configVersion : null,
           adminPinHash: (typeof src.adminPinHash === 'string' && src.adminPinHash.length === 64) ? src.adminPinHash : FALLBACK_PIN_HASH,
-          hiddenStudios: Array.isArray(src.hiddenStudios) ? src.hiddenStudios.map(String) : [],
+          hiddenStudios: Array.isArray(src.hiddenStudios) ? src.hiddenStudios.map(normalizeStudioId) : [],
           hiddenSubsections,
-          defaultView: typeof src.defaultView === 'string' ? src.defaultView : 'home',
+          defaultView: typeof src.defaultView === 'string' ? (src.defaultView === 'home' ? 'home' : normalizeStudioId(src.defaultView)) : 'home',
           defaultTheme: ['web', 'viva', 'journal', 'bw'].includes(src.defaultTheme) ? src.defaultTheme : 'web',
           defaultPhase: (src.defaultPhase === null || src.defaultPhase === undefined || src.defaultPhase === 'none') ? null : Number(src.defaultPhase),
           features: feats,
@@ -894,7 +913,6 @@
         }
         const allKeys = (studio.subsections || []).map(s => s.key);
         if (!studio.optionalSubsections && allKeys.length && allKeys.every(k => set.has(k))) {
-          // All required subsections unchecked -> hide entire studio cleanly
           state.hiddenStudios.add(sid);
           if (state.defaultView === sid) state.defaultView = 'home';
           delete state.hiddenSubsections[sid];
@@ -941,8 +959,11 @@
         showToast('Downloaded suite_config.js — upload to GitHub to publish for all browsers');
       }
 
-      function getStudioById(id) { return STUDIOS.find(s => s.id === id) || null; }
-      function isStudioHidden(id) { return state.hiddenStudios.has(String(id)); }
+      function getStudioById(id) {
+        const norm = normalizeStudioId(id);
+        return STUDIOS.find(s => s.id === norm) || null;
+      }
+      function isStudioHidden(id) { return state.hiddenStudios.has(normalizeStudioId(id)); }
       function getVisibleStudios() { return STUDIOS.filter(s => !isStudioHidden(s.id)); }
 
       const ADMIN_EDITABLE_STUDIOS = new Set(['06', '07', '08']);
@@ -954,6 +975,16 @@
         if (/[?&]admin=(?:1|true)(?:&|$)/i.test(pathPart)) return base;
         const sep = pathPart.includes('?') ? '&' : '?';
         return `${pathPart}${sep}admin=1${hashPart ? '#' + hashPart : ''}`;
+      }
+
+      function getResolvedStudioPathsMap() {
+        const out = {};
+        STUDIOS.forEach(s => {
+          if (s.id !== 'EX') {
+            out[s.id] = (state.customPaths[s.id] || '').trim() || s.defaultFile;
+          }
+        });
+        return out;
       }
 
       function syncAdminEditableFrames() {
@@ -1013,6 +1044,7 @@
           theme: state.globalTheme,
           adminUnlocked: Boolean(state.adminUnlocked),
           hiddenSubsections: cloneHiddenSubMap(state.hiddenSubsections),
+          studioPaths: getResolvedStudioPathsMap(),
           ...extra
         };
         if (activeSuite) {
@@ -1057,6 +1089,11 @@
           Object.values(state.mountedFrames).forEach(fr => {
             if (fr.contentWindow !== e.source) syncFrame(fr);
           });
+        } else if (msg.type === 'ALLAM_NAVIGATE_FROM_CHILD' && msg.studioId) {
+          const targetId = normalizeStudioId(msg.studioId);
+          if (getStudioById(targetId) && !isStudioHidden(targetId)) {
+            navigateTo(targetId, true, msg.focusSubsection || null);
+          }
         }
       });
 
@@ -1139,7 +1176,7 @@
         }
         wrap.classList.remove('hidden');
 
-        const preferredOrder = ['08', '07', '06', '09', '01'];
+        const preferredOrder = ['EX', '08', '07', '06', '09', '01'];
         let primary = null;
         for (const pid of preferredOrder) {
           const found = visible.find(s => s.id === pid);
@@ -1147,12 +1184,26 @@
         }
         if (!primary) primary = visible[0];
 
-        const secondary = visible.find(s => s.id !== primary.id && s.id === '01') || visible.find(s => s.id !== primary.id);
+        const secondaryPreferred = ['08', '01', '07', '02'];
+        let secondary = null;
+        for (const sid of secondaryPreferred) {
+          const found = visible.find(s => s.id !== primary.id && s.id === sid);
+          if (found) { secondary = found; break; }
+        }
+        if (!secondary) secondary = visible.find(s => s.id !== primary.id);
+
+        const primaryLabel = primary.isExecutive
+          ? `Launch ${escapeHtml(primary.title)} &rarr;`
+          : `Launch ${escapeHtml(primary.title)} (${primary.id}) &rarr;`;
+
         const btns = [
-          `<button type="button" data-launch="${primary.id}" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer">Launch ${escapeHtml(primary.title)} (${primary.id}) &rarr;</button>`
+          `<button type="button" data-launch="${primary.id}" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer">${primaryLabel}</button>`
         ];
         if (secondary) {
-          btns.push(`<button type="button" data-launch="${secondary.id}" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold transition cursor-pointer">Open Studio ${secondary.id}</button>`);
+          const secLabel = secondary.isExecutive
+            ? `Open ${escapeHtml(secondary.title)}`
+            : `Open Studio ${secondary.id}`;
+          btns.push(`<button type="button" data-launch="${secondary.id}" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold transition cursor-pointer">${secLabel}</button>`);
         }
         wrap.innerHTML = btns.join('');
         wrap.querySelectorAll('button[data-launch]').forEach(btn => {
@@ -1188,10 +1239,14 @@
         const parts = [mkBtn('all', 'All')];
         if (activeGroups.length > 1) {
           activeGroups.forEach(g => {
-            const items = visible.filter(s => s.group === g.key);
-            const ids = items.map(s => s.id);
-            const rangeTag = ids.length > 1 ? `${ids[0]}–${ids[ids.length - 1]}` : ids[0];
-            parts.push(mkBtn(g.key, `${g.filterLabel} (${rangeTag})`));
+            if (g.pinnedTop) {
+              parts.push(mkBtn(g.key, g.filterLabel));
+            } else {
+              const items = visible.filter(s => s.group === g.key);
+              const ids = items.map(s => s.id);
+              const rangeTag = ids.length > 1 ? `${ids[0]}–${ids[ids.length - 1]}` : ids[0];
+              parts.push(mkBtn(g.key, `${g.filterLabel} (${rangeTag})`));
+            }
           });
         }
 
@@ -1307,7 +1362,8 @@
       // NAVIGATION & EMBEDDED MULTI-VIEW STAGE
       // =========================================================================
       function navigateTo(viewId, updateHash = true, focusSubKey = null) {
-        let target = (viewId === 'home' || !getStudioById(viewId)) ? 'home' : viewId;
+        const normId = viewId === 'home' ? 'home' : normalizeStudioId(viewId);
+        let target = (normId === 'home' || !getStudioById(normId)) ? 'home' : normId;
         if (target !== 'home' && isStudioHidden(target)) {
           target = resolveDefaultLandingView();
           if (target !== 'home' && isStudioHidden(target)) target = 'home';
@@ -1315,7 +1371,7 @@
         state.activeView = target;
 
         if (updateHash) {
-          const desiredHash = target === 'home' ? '#home' : `#${target}`;
+          const desiredHash = target === 'home' ? '#home' : (target === 'EX' ? '#ex' : `#${target}`);
           if (window.location.hash !== desiredHash) window.location.hash = desiredHash;
         }
 
@@ -1344,7 +1400,7 @@
           if (!state.mountedFrames[target]) {
             const iframe = document.createElement('iframe');
             iframe.className = 'studio-frame';
-            iframe.title = `${studio.id} · ${studio.title}`;
+            iframe.title = studio.isExecutive ? studio.title : `${studio.id} · ${studio.title}`;
             iframe.dataset.currentSrc = desiredUrl;
             iframe.dataset.loaded = '0';
             iframe.addEventListener('load', () => {
@@ -1394,7 +1450,7 @@
           iframe.dataset.currentSrc = url;
           iframe.dataset.loaded = '0';
           iframe.src = url;
-          showToast(`Reloaded ${studio.id} · ${studio.title}`);
+          showToast(studio.isExecutive ? `Reloaded ${studio.title}` : `Reloaded ${studio.id} · ${studio.title}`);
         }
       }
 
@@ -1451,7 +1507,7 @@
 
         if (studio) {
           document.getElementById('activeStudioDot').className = `w-2 h-2 rounded-full shrink-0 ${studio.dotClass}`;
-          document.getElementById('activeStudioName').textContent = `${studio.id} · ${studio.title}`;
+          document.getElementById('activeStudioName').textContent = studio.isExecutive ? studio.title : `${studio.id} · ${studio.title}`;
           document.getElementById('linkStandalone').href = getStudioUrl(studio);
 
           const stepWrap = document.getElementById('studioStepControls');
@@ -1464,9 +1520,9 @@
               const prev = visible[(idx - 1 + visible.length) % visible.length];
               const next = visible[(idx + 1) % visible.length];
               document.getElementById('btnPrevStudio').innerHTML = `&larr; ${prev.id}`;
-              document.getElementById('btnPrevStudio').title = `Previous: ${prev.id} · ${prev.title}`;
+              document.getElementById('btnPrevStudio').title = prev.isExecutive ? `Previous: ${prev.title}` : `Previous: ${prev.id} · ${prev.title}`;
               document.getElementById('btnNextStudio').innerHTML = `${next.id} &rarr;`;
-              document.getElementById('btnNextStudio').title = `Next: ${next.id} · ${next.title}`;
+              document.getElementById('btnNextStudio').title = next.isExecutive ? `Next: ${next.title}` : `Next: ${next.id} · ${next.title}`;
             }
           }
         }
@@ -1481,10 +1537,30 @@
       }
 
       function renderSidebarNav() {
-        const nav = document.getElementById('sidebarNav');
-        const visible = getVisibleStudios();
+        const execWrap = document.getElementById('navExecWrap');
+        const execStudio = getStudioById('EX');
+        if (execStudio && !isStudioHidden('EX')) {
+          const isAct = state.activeView === 'EX';
+          execWrap.innerHTML = `
+            <button type="button" data-nav="EX" title="Executive Summary — Custom Chart &amp; Figure Builder (Alt+E)"
+              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer sb-center-collapsed ${
+                isAct
+                  ? 'bg-sky-600 text-white shadow-xs ring-1 ring-sky-400/40'
+                  : 'text-sky-200 bg-sky-500/10 hover:bg-sky-500/20 hover:text-white border border-sky-500/20'
+              }">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+              <span class="sb-hide-collapsed flex-1 text-left truncate">Executive Summary</span>
+            </button>
+          `;
+          execWrap.querySelector('button[data-nav="EX"]').addEventListener('click', () => navigateTo('EX'));
+        } else {
+          execWrap.innerHTML = '';
+        }
 
-        nav.innerHTML = GROUPS.map(grp => {
+        const nav = document.getElementById('sidebarNav');
+        const visible = getVisibleStudios().filter(s => !s.isExecutive);
+
+        nav.innerHTML = GROUPS.filter(g => !g.pinnedTop).map(grp => {
           const items = visible.filter(s => s.group === grp.key);
           if (!items.length) return '';
           return `
@@ -1529,7 +1605,7 @@
           if (state.filter !== 'all' && s.group !== state.filter) return false;
           if (!q) return true;
           const visSubs = getVisibleSubsections(s);
-          const hay = `${s.id} ${s.title} ${buildDynamicStudioDesc(s)} ${visSubs.map(v => v.label).join(' ')}`.toLowerCase();
+          const hay = `${s.id} ${s.title} ${buildDynamicStudioDesc(s)} ${visSubs.map(v => v.label).join(' ')} ${s.singleTag || ''}`.toLowerCase();
           return hay.includes(q);
         });
 
@@ -1546,26 +1622,28 @@
           const url = getStudioUrl(s);
           const visSubs = getVisibleSubsections(s);
           const dynDesc = buildDynamicStudioDesc(s);
+          const badgeContent = s.isExecutive
+            ? `<svg class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg><span>EX</span>`
+            : `<span class="w-1.5 h-1.5 rounded-full ${s.dotClass}"></span>${s.id}`;
           return `
-            <article class="bg-white rounded-xl border border-slate-200 shadow-2xs hover:shadow-md hover:border-slate-300 transition flex flex-col overflow-hidden">
+            <article class="bg-white rounded-xl border ${s.isExecutive ? 'border-blue-200 ring-1 ring-blue-100' : 'border-slate-200'} shadow-2xs hover:shadow-md hover:border-slate-300 transition flex flex-col overflow-hidden">
               <div class="h-1.5 w-full" style="background:${s.accentHex}"></div>
               <div class="p-4 flex-1 flex flex-col gap-3">
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border font-mono text-[11px] font-bold shrink-0 ${s.badgeBg}">
-                      <span class="w-1.5 h-1.5 rounded-full ${s.dotClass}"></span>
-                      ${s.id}
+                      ${badgeContent}
                     </span>
                     <h3 class="text-sm font-bold text-slate-900 truncate">${s.title}</h3>
                   </div>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed flex-1">${escapeHtml(dynDesc)}</p>
                 ${(visSubs.length || s.singleTag) ? `<div class="flex flex-wrap gap-1.5">
-                  ${(s.optionalSubsections || !visSubs.length) && s.singleTag ? `<button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-medium cursor-pointer transition">${escapeHtml(s.singleTag)}</button>` : ''}
+                  ${(s.optionalSubsections || !visSubs.length) && s.singleTag ? `<button type="button" data-launch="${s.id}" class="px-2 py-0.5 rounded-md ${s.isExecutive ? 'bg-blue-50 hover:bg-blue-100 text-blue-800' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} text-[10.5px] font-medium cursor-pointer transition">${escapeHtml(s.singleTag)}</button>` : ''}
                   ${visSubs.map(sub => `<button type="button" data-launch="${s.id}" data-launch-sub="${sub.key}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-medium cursor-pointer transition">${escapeHtml(sub.label)}</button>`).join('')}
                 </div>` : ''}
                 <div class="pt-1 flex items-center gap-2">
-                  <button type="button" data-launch="${s.id}" class="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition cursor-pointer">Open in Workspace &rarr;</button>
+                  <button type="button" data-launch="${s.id}" class="flex-1 py-2 px-3 rounded-lg ${s.isExecutive ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-900 hover:bg-blue-600'} text-white text-xs font-semibold transition cursor-pointer">Open in Workspace &rarr;</button>
                   ${showNewTab ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition" title="Open in new tab">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                   </a>` : ''}
@@ -1719,7 +1797,7 @@
         const selView = document.getElementById('adminDefaultView');
         const vis = getVisibleStudios();
         selView.innerHTML = `<option value="home">Overview / Home</option>` +
-          vis.map(s => `<option value="${s.id}">${s.id} · ${escapeHtml(s.title)}</option>`).join('');
+          vis.map(s => `<option value="${s.id}">${s.isExecutive ? escapeHtml(s.title) : `${s.id} · ${escapeHtml(s.title)}`}</option>`).join('');
         if (state.defaultView !== 'home' && !vis.some(s => s.id === state.defaultView)) {
           state.defaultView = 'home';
         }
@@ -1801,6 +1879,7 @@
         closePathModal();
         syncShellUI();
         renderHomeCards();
+        broadcastSync();
         showToast('Studio file paths applied (save suite_config.js to publish)');
       }
 
@@ -1855,9 +1934,12 @@
       function handleHashChange() {
         const raw = (window.location.hash || '').replace(/^#/, '').split('?')[0];
         if (!raw) navigateTo(resolveDefaultLandingView(), false);
-        else if (raw === 'home') navigateTo('home', false);
-        else if (getStudioById(raw) && !isStudioHidden(raw)) navigateTo(raw, false);
-        else navigateTo(resolveDefaultLandingView(), false);
+        else if (raw.toLowerCase() === 'home') navigateTo('home', false);
+        else {
+          const norm = normalizeStudioId(raw);
+          if (getStudioById(norm) && !isStudioHidden(norm)) navigateTo(norm, false);
+          else navigateTo(resolveDefaultLandingView(), false);
+        }
       }
 
       function bindEvents() {
@@ -2090,7 +2172,10 @@
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
           if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
           if (e.key === '[') setSidebarCollapsed(!state.sidebarCollapsed);
-          else if (e.altKey && e.key >= '0' && e.key <= '9') {
+          else if (e.altKey && keyLower === 'e') {
+            e.preventDefault();
+            if (!isStudioHidden('EX')) navigateTo('EX');
+          } else if (e.altKey && e.key >= '0' && e.key <= '9') {
             e.preventDefault();
             if (e.key === '0') navigateTo('home');
             else {

@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Executive Summary — Allam Cycle sCO₂ Startup &amp; ASU Integration Suite</title>
+
+  <!-- Shared Data Core (Works 100% offline & on GitHub Pages) -->
+  <script src="./allam_data.js"></script>
+
+  <!-- Tailwind CSS CDN & Chart.js v4 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+              mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --border-card: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .slim-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .slim-scroll::-webkit-scrollbar-track { background: transparent; }
+    .slim-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+    /* Theme Presets */
+    body.theme-journal {
+      --bg-page: #ffffff;
+      --border-card: #cbd5e1;
+      font-family: 'Georgia', 'Times New Roman', serif;
+    }
+    body.theme-journal .font-mono { font-family: 'JetBrains Mono', monospace; }
+    body.theme-bw {
+      --bg-page: #ffffff;
+      --border-card: #94a3b8;
+    }
+    body.theme-bw .bw-desat { filter: grayscale(100%); }
+    body.theme-viva {
+      --bg-page: #f1f5f9;
+    }
+
+    .board-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .board-card:hover {
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      border-color: #cbd5e1;
+    }
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 310px;
+    }
+    .board-grid-1 .chart-box { height: 390px; }
+    .board-card.is-wide .chart-box { height: 370px; }
+    .board-grid-3 .chart-box { height: 270px; }
+
+    .embed-frame {
+      width: 100%;
+      border: 0;
+      background: #ffffff;
+      display: block;
+    }
+
+    [contenteditable="true"]:focus {
+      outline: 2px solid #3b82f6;
+      outline-offset: 2px;
+      border-radius: 4px;
+      background: #eff6ff;
+    }
+
+    @media print {
+      @page { margin: 12mm; size: landscape; }
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .board-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      #boardWrap { max-width: 100% !important; padding: 0 !important; }
+      .chart-box { height: 280px !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+  <!-- ==================== STICKY EXECUTIVE BUILDER TOOLBAR ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1560px] mx-auto flex flex-wrap items-center justify-between gap-2">
+
+      <!-- Left: Primary Picker CTA & Presets -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnOpenCatalog" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span>Pick Charts &amp; Figures</span>
+          <span id="badgeBoardCount" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-white/20 font-mono text-[10.5px]">6</span>
+        </button>
+
+        <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <span class="text-[10.5px] font-bold text-slate-500 px-1.5 hidden sm:inline">Preset:</span>
+          <select id="presetSelect" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 cursor-pointer">
+            <option value="">Load Preset Board…</option>
+            <option value="viva">Viva / Executive Defense (6 Figures)</option>
+            <option value="thermo">Startup Thermodynamics (4 Figures)</option>
+            <option value="validation">Validation &amp; 6-Stage Turbine (4 Figures)</option>
+            <option value="visuals">Live Schematics &amp; HMB Movie (3 Views)</option>
+            <option value="asu_full">ASU Integration Deep-Dive (4 Figures)</option>
+          </select>
+        </div>
+
+        <!-- Saved Named Boards -->
+        <div class="hidden md:inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <select id="savedBoardsSelect" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 cursor-pointer max-w-[165px]">
+            <option value="">Saved Boards…</option>
+          </select>
+          <button id="btnSaveBoardAs" type="button" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-semibold text-slate-700 cursor-pointer transition" title="Save current board layout locally">Save</button>
+          <button id="btnDeleteSavedBoard" type="button" class="hidden px-1.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[11px] font-semibold text-rose-700 cursor-pointer transition" title="Delete selected saved board">&times;</button>
+        </div>
+      </div>
+
+      <!-- Right: Layout, KPI Toggle, Theme/Phase (Standalone), Export & Print -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Columns Toggle -->
+        <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold" role="group" aria-label="Grid Columns">
+          <button type="button" data-cols="1" class="col-btn px-2 py-1 rounded-md cursor-pointer transition">1-Col</button>
+          <button type="button" data-cols="2" class="col-btn px-2 py-1 rounded-md cursor-pointer transition">2-Col</button>
+          <button type="button" data-cols="3" class="col-btn px-2 py-1 rounded-md cursor-pointer transition">3-Col</button>
+        </div>
+
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer select-none">
+          <input id="chkShowKpis" type="checkbox" checked class="w-3.5 h-3.5 accent-blue-600 cursor-pointer" />
+          <span>KPIs</span>
+        </label>
+
+        <select id="localThemeSelect" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 cursor-pointer" title="Visual theme (synced with index.html)">
+          <option value="web">Web</option>
+          <option value="viva">Viva Slide</option>
+          <option value="journal">Journal Print</option>
+          <option value="bw">B&amp;W Print</option>
+        </select>
+
+        <button id="btnExportBoardJson" type="button" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer transition" title="Export board configuration as JSON">
+          <span>Export JSON</span>
+        </button>
+        <button id="btnImportBoardJson" type="button" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer transition" title="Import saved board JSON">
+          <span>Import</span>
+        </button>
+        <input id="fileImportBoard" type="file" accept=".json,application/json" class="hidden" />
+
+        <button id="btnPrintReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition" title="Print or Save as PDF Report">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>Print / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN REPORT / PRESENTATION CANVAS ==================== -->
+  <main id="boardWrap" class="max-w-[1560px] mx-auto px-3 sm:px-5 py-5 space-y-4">
+
+    <!-- Missing Data Warning -->
+    <div id="missingDataAlert" class="hidden p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-950 text-xs">
+      <strong>Data file missing:</strong> Place <code>allam_data.js</code> in the same folder as this file and reload.
+    </div>
+
+    <!-- Editable Report Header -->
+    <section id="reportHeaderCard" class="bg-white rounded-2xl border border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="min-w-0 flex-1 space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 font-mono text-[10.5px] font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+            EXECUTIVE SUMMARY
+          </span>
+          <span id="phasePinBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[10.5px] font-bold">Pinned: P10</span>
+        </div>
+        <h1 id="boardTitle" contenteditable="true" spellcheck="false" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-snug" title="Click to edit presentation/report title">Allam Cycle sCO₂ Cold-Startup &amp; ASU Integration — Executive Summary</h1>
+        <p id="boardSubtitle" contenteditable="true" spellcheck="false" class="text-xs text-slate-500 leading-relaxed" title="Click to edit subtitle">Thermodynamic startup envelope (P0–P10), turbomachinery behavior, IEAGHG HBD validation, and ASU integration milestones (Rev3_initial).</p>
+      </div>
+      <div class="no-print flex items-center gap-2 shrink-0">
+        <button id="btnAddNoteQuick" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer transition">+ Text Note</button>
+        <button id="btnAddImageQuick" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer transition">+ Image / SVG</button>
+        <input id="fileUploadFigure" type="file" accept="image/*,.svg" class="hidden" />
+        <button id="btnClearBoard" type="button" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-semibold cursor-pointer transition">Clear</button>
+      </div>
+    </section>
+
+    <!-- Toggleable Executive KPI Strip -->
+    <section id="kpiStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></section>
+
+    <!-- Dynamic Figure Grid -->
+    <section id="boardGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4 board-grid-2"></section>
+
+    <!-- Empty State -->
+    <section id="emptyBoardState" class="hidden bg-white rounded-2xl border-2 border-dashed border-slate-300 p-10 text-center space-y-3">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+      </div>
+      <h2 class="text-sm font-bold text-slate-900">Your Executive Summary board is empty</h2>
+      <p class="text-xs text-slate-500 max-w-md mx-auto">Pick any combination of charts, tables, custom XY plots, or live studio views from across Studios 01–09, or load a 1-click preset above.</p>
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <button id="btnEmptyOpenCatalog" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer transition">+ Pick Charts &amp; Figures</button>
+        <button id="btnEmptyLoadViva" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer transition">Load Viva Defense Preset</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FIGURE & STUDIO CATALOG DRAWER MODAL ==================== -->
+  <div id="catalogBackdrop" class="no-print hidden fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-2 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+
+      <!-- Drawer Header -->
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">Pick Charts, Tables &amp; Live Studio Figures (Studios 01–09)</h2>
+          <p class="text-[11px] text-slate-300">Agnostic catalog — pull native exportable charts from <code>allam_data.js</code> or embed any live interactive view from Studios 01–09, even if hidden in the main sidebar.</p>
+        </div>
+        <button id="btnCloseCatalog" type="button" class="w-8 h-8 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 font-bold text-lg cursor-pointer shrink-0">&times;</button>
+      </div>
+
+      <!-- Search + Studio Filter Pills -->
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-200 bg-slate-50 space-y-2.5">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input id="catalogSearch" type="text" placeholder="Search charts, metrics, tables, PFD, flowchart, HMB, ASU..." class="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+          </div>
+          <div id="catalogStatsText" class="text-[11px] font-mono text-slate-500 self-center shrink-0"></div>
+        </div>
+        <div id="catalogTabs" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Catalog Items Grid -->
+      <div id="catalogList" class="flex-1 overflow-y-auto p-4 sm:p-5 slim-scroll space-y-5"></div>
+
+      <!-- Drawer Footer -->
+      <div class="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500">Tip: You can add multiple Custom XY Plots or Live Studio Embeds to compare phases side by side.</span>
+        <button id="btnCatalogDone" type="button" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer transition">Done — View Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 border border-slate-700">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      <span id="toastText">Done</span>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_ACTIVE_KEY = 'allam_exec_summary_active_v1';
+      const STORAGE_SAVED_KEY  = 'allam_exec_summary_saved_boards_v1';
+
+      // Default Studio File Paths (overridden automatically if index.html sends customPaths)
+      const DEFAULT_STUDIO_FILES = {
+        '01': './01_fuel_driven_studio_sco_turbine_startup_asu_integration.html',
+        '02': './02_pressure_driven_studio_sco_turbine_startup_asu_integration.html',
+        '03': './03_comparison_workbench_studio_sco_turbine_startup_asu_integration.html',
+        '04': './04_ieaghg_hbd_validation_studio_allam_cycle_model_benchmark.html',
+        '05': './05_6_stage_sco_turbine_expansion_studio_internal_stage_physics.html',
+        '06': './06_startup_control_flowchart_studio_allam_cycle_conceptual_control.html',
+        '07': './07_phase_schematics_pfd_studio_allam_cycle_startup_asu_integration.html',
+        '08': './08_hmb_movie_studio_allam_cycle_startup.html',
+        '09': './09_startup_calculator_studio_allam_cycle.html'
+      };
+
+      const STUDIO_SUBSECTIONS_META = {
+        '01': { title: 'Fuel-Driven Studio',       subs: ['output_willans', 'firing_temps', 'reactants_bleed'], labels: { output_willans: 'Output & Willans', firing_temps: 'Firing & Diluent Temps', reactants_bleed: 'Reactants & Loop Bleed' } },
+        '02': { title: 'Pressure-Driven Studio',   subs: ['bara_split', 'coupling', 'waterfall_bwr', 'stage_train', 'stage_progression'], labels: { bara_split: '80 bara Split', coupling: 'Coupling', waterfall_bwr: 'Waterfall & BWR', stage_train: 'Stage Train', stage_progression: 'Pressure & Stage Stack' } },
+        '03': { title: 'Comparison & Workbench',   subs: ['delta_radar', 'xy_sandbox', 'master_table'], labels: { delta_radar: 'Phase A→B & Radar', xy_sandbox: 'Multi-Y XY Sandbox', master_table: 'Master Data & LaTeX' } },
+        '04': { title: 'IEAGHG HBD Validation',    subs: ['error_parity', 'subsystems', 'calib_1200', 'latex_table'], labels: { error_parity: 'Error & Parity', subsystems: 'Subsystems', calib_1200: '1200 MW Calibration', latex_table: 'LaTeX Table' } },
+        '05': { title: '6-Stage sCO₂ Turbine',     subs: ['pt_diffuser', 'pr_work_phi', 'mollier', 'stage_table'], labels: { pt_diffuser: 'P & T + Diffuser', pr_work_phi: 'PR, Work & Φ', mollier: 'h–s / T–s Mollier', stage_table: 'Stage Table' } },
+        '06': { title: 'Startup Control Flowchart',subs: [], labels: {} },
+        '07': { title: 'Phase Schematics & PFD',   subs: ['pfd_diffuser', 'matrix_2x2', 'recup_cv'], labels: { pfd_diffuser: 'Planar PFD (+ Diffuser)', matrix_2x2: '2×2 Progression Matrix', recup_cv: 'Recuperator & Thermal CV' } },
+        '08': { title: 'HMB Startup Sequence',     subs: ['delta_readout', 'hmb_ledger'], labels: { delta_readout: 'Live Delta Readout', hmb_ledger: 'Live HMB Ledger' } },
+        '09': { title: 'ASU Startup Calculator',   subs: ['asu_sweeps', 'power_tables', 'math_principles'], labels: { asu_sweeps: 'P2–P8 ASU Sweeps', power_tables: 'P0–P10 Power Tables', math_principles: 'Mathematical Principles' } }
+      };
+
+      // Metrics dictionary for Custom Multi-Y XY Cross-Plot Builder
+      const XY_METRICS = [
+        { key: 'p',                label: 'Phase Index (P0–P10)',          unit: '' },
+        { key: 'fuelRatioPct',     label: 'Fuel Flow Ratio (%)',           unit: '%' },
+        { key: 'fuel',             label: 'CH₄ Fuel Mass Flow (kg/s)',     unit: 'kg/s' },
+        { key: 'o2',               label: 'Oxygen Mass Flow (kg/s)',       unit: 'kg/s' },
+        { key: 'qInMW',            label: 'Thermal Heat Input Q_in (MW)',  unit: 'MW' },
+        { key: 'grossMW',          label: 'Turbine Gross Output (MW)',     unit: 'MW' },
+        { key: 'eff',              label: 'Turbine Efficiency (%)',        unit: '%' },
+        { key: 'turbMechMW',       label: 'Turbine Shaft Work (MW)',       unit: 'MW' },
+        { key: 'compMW',           label: 'CO₂ Compressor Work (MW)',      unit: 'MW' },
+        { key: 'pumpMW',           label: 'CO₂ Pump Work (MW)',            unit: 'MW' },
+        { key: 'totalCompMW',      label: 'Total Compression + Pump (MW)', unit: 'MW' },
+        { key: 'bwrPct',           label: 'Back-Work Ratio (%)',           unit: '%' },
+        { key: 'tin',              label: 'Turbine Inlet Temp TIT (°C)',   unit: '°C' },
+        { key: 'texh',             label: 'Diffuser Exit Temp (°C)',       unit: '°C' },
+        { key: 's6OutT',           label: 'Stage 6 Exit Temp (°C)',        unit: '°C' },
+        { key: 'tDil',             label: 'Diluent Inlet Temp (°C)',       unit: '°C' },
+        { key: 'pin',              label: 'Turbine Inlet Pressure (bar)',  unit: 'bar' },
+        { key: 'pMax',             label: 'Max Loop Pressure (bar)',       unit: 'bar' },
+        { key: 'pexh',             label: 'Diffuser Exit Pressure (bar)',  unit: 'bar' },
+        { key: 'PR_turb',          label: 'Overall Turbine PR (-)',        unit: '-' },
+        { key: 'exhFlow',          label: 'Turbine Exhaust Flow (kg/s)',   unit: 'kg/s' },
+        { key: 'hpFlow',           label: 'HP CO₂ Recycle Flow (kg/s)',    unit: 'kg/s' },
+        { key: 'extraction',       label: 'CO₂ Loop Bleed Flow (kg/s)',    unit: 'kg/s' },
+        { key: 'activeCompStages', label: 'Active CO₂ Comp Stages (#)',    unit: 'stages' },
+        { key: 'activePumpStages', label: 'Active sCO₂ Pump Stages (#)',   unit: 'stages' }
+      ];
+
+      // Full Catalog of Pickable Figures across Studios 01–09 + Custom
+      const CATALOG = [
+        // Studio 01
+        { id: 's01_power_eff',      studio: '01', studioName: '01 · Fuel-Driven',     kind: 'chart', title: 'Gross Output & Turbine Efficiency (P0–P10)',       desc: 'Dual-axis startup trajectory showing gross electrical output (MW) and turbine efficiency (%) from P0 motoring to P10 reference.', badge: 'bg-amber-50 text-amber-900 border-amber-200' },
+        { id: 's01_willans',        studio: '01', studioName: '01 · Fuel-Driven',     kind: 'chart', title: 'Willans Trajectory (Gross MW vs. Heat Input)',     desc: 'Electrical output against thermal firing rate Q_in (MW), highlighting FSNL intercept (P1) and P9→P10 ASU efficiency jump.', badge: 'bg-amber-50 text-amber-900 border-amber-200' },
+        { id: 's01_temps',          studio: '01', studioName: '01 · Fuel-Driven',     kind: 'chart', title: 'Thermal Envelope: TIT, Exhaust, Diluent & Coolant',desc: 'Temperature cascade across P0–P10 comparing TIT, Diffuser/S6 exhaust, recuperated diluent, and 400 °C blade cooling ceiling.', badge: 'bg-amber-50 text-amber-900 border-amber-200' },
+        { id: 's01_reactants_bleed',studio: '01', studioName: '01 · Fuel-Driven',     kind: 'chart', title: 'Reactant Mass Flows & CO₂ Loop Bleed Closure',     desc: 'CH₄ & O₂ firing inputs alongside turbine exhaust vs. HP recycle flow and CO₂ extraction bleed at P9–P10.', badge: 'bg-amber-50 text-amber-900 border-amber-200' },
+
+        // Studio 02
+        { id: 's02_pressure_env',   studio: '02', studioName: '02 · Pressure-Driven', kind: 'chart', title: 'Governing Pressure Envelope & 80 bar Boundary',    desc: 'Max loop pressure, turbine inlet pressure, 80.0 bar pump suction split, diffuser exit, and S6 exit pressure across P0–P10.', badge: 'bg-indigo-50 text-indigo-900 border-indigo-200' },
+        { id: 's02_comp_pump',      studio: '02', studioName: '02 · Pressure-Driven', kind: 'chart', title: 'CO₂ Compressor vs. Supercritical Pump Work Split', desc: 'Stacked mechanical compressor vs. electrical 3-stage sCO₂ pump duty (MW) showing supercritical density advantage.', badge: 'bg-indigo-50 text-indigo-900 border-indigo-200' },
+        { id: 's02_waterfall_bwr',  studio: '02', studioName: '02 · Pressure-Driven', kind: 'chart', title: 'Expansion Power Waterfall & Back-Work Ratio (BWR)',desc: 'Turbine shaft work vs. gross output with overlaid Back-Work Ratio (%) highlighting the P6 minimum BWR point.', badge: 'bg-indigo-50 text-indigo-900 border-indigo-200' },
+        { id: 's02_stage_stack',    studio: '02', studioName: '02 · Pressure-Driven', kind: 'chart', title: 'Pressure & Active Stage Stack Progression (P0–P10)',desc: 'Active CO₂ compressor stages (1→9) and sCO₂ pump stages (0→3) stacked against turbine inlet & exhaust pressure.', badge: 'bg-indigo-50 text-indigo-900 border-indigo-200' },
+        { id: 's02_stage_train',    studio: '02', studioName: '02 · Pressure-Driven', kind: 'chart', title: 'Compressor & Pump Stage-by-Stage Train Profile',   desc: 'Stage-wise pressure rise and power consumption across the intercooled CO₂ compressor and pump train for any selected phase.', badge: 'bg-indigo-50 text-indigo-900 border-indigo-200', hasPhasePicker: true },
+
+        // Studio 03
+        { id: 's03_phase_delta',    studio: '03', studioName: '03 · Workbench',       kind: 'chart', title: 'Phase A → Phase B Comparison (Default: P9 → P10)', desc: 'Side-by-side comparison of any two startup phases across power, efficiency, temperatures, and pressures (ideal for ASU jump).', badge: 'bg-emerald-50 text-emerald-900 border-emerald-200', hasPhaseAB: true },
+        { id: 's03_radar',          studio: '03', studioName: '03 · Workbench',       kind: 'chart', title: '6-Axis Startup Milestone Radar (P1, P6, P9, P10)', desc: 'Normalized 6-axis thermodynamic fingerprint comparing FSNL (P1), Peak BWR (P6), ASU Decoupled (P9), and Reference (P10).', badge: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
+        { id: 's03_custom_xy',      studio: '03', studioName: '03 · Workbench',       kind: 'chart', title: 'Custom Multi-Y XY Cross-Plot Builder',             desc: 'Pick ANY X-axis and ANY Y1 + optional Y2 metric from all 25 variables in allam_data.js (can be added multiple times!).', badge: 'bg-emerald-50 text-emerald-900 border-emerald-200', allowMultiple: true, isCustomXY: true },
+        { id: 's03_master_table',   studio: '03', studioName: '03 · Workbench',       kind: 'table', title: 'Master P0–P10 Thermodynamic Summary Table',        desc: 'Compact publication-ready table covering P0–P10 with S6/Diffuser toggle and 1-click CSV export.', badge: 'bg-emerald-50 text-emerald-900 border-emerald-200', defaultWide: true },
+
+        // Studio 04
+        { id: 's04_error_bars',     studio: '04', studioName: '04 · Validation',      kind: 'chart', title: '16-Parameter IEAGHG HBD Deviation (%)',            desc: 'Horizontal relative error chart benchmarking P10 model outputs against published IEAGHG HBD with ±5% tolerance reference.', badge: 'bg-teal-50 text-teal-900 border-teal-200' },
+        { id: 's04_calib_1200',     studio: '04', studioName: '04 · Validation',      kind: 'chart', title: '1200 MW 2-Block Plant Calibration Benchmark',      desc: 'Compares This Work (930.8 MW / 58.9% net) against NET Power / IEAGHG and AMEC FWI across gross, CO₂ comp, ASU, and net output.', badge: 'bg-teal-50 text-teal-900 border-teal-200' },
+        { id: 's04_parity_table',   studio: '04', studioName: '04 · Validation',      kind: 'table', title: 'IEAGHG HBD 1-Block Validation Table (16 Params)',  desc: 'Full 16-parameter Model vs. IEAGHG HBD comparison table with % error status badges and engineering notes.', badge: 'bg-teal-50 text-teal-900 border-teal-200', defaultWide: true },
+
+        // Studio 05
+        { id: 's05_pt_cascade',     studio: '05', studioName: '05 · 6-Stage Turbine', kind: 'chart', title: '6-Stage P & T Expansion Cascade (+ Diffuser vs Ref)', desc: 'Internal stage-by-stage pressure & temperature profile (Inlet → S1–S6 → Diffuser) overlaid with literature reference profile.', badge: 'bg-violet-50 text-violet-900 border-violet-200', hasPhasePicker: true },
+        { id: 's05_work_pr_phi',    studio: '05', studioName: '05 · 6-Stage Turbine', kind: 'chart', title: '6-Stage Work Output (MW) & Pressure Ratio (PR)',   desc: 'Stage-by-stage shaft work distribution (MW) and stage pressure ratio across S1–S6 for any startup phase.', badge: 'bg-violet-50 text-violet-900 border-violet-200', hasPhasePicker: true },
+        { id: 's05_mollier_hs',     studio: '05', studioName: '05 · 6-Stage Turbine', kind: 'chart', title: 'h–s Mollier Expansion Trajectories (P2, P5, P9, P10)', desc: 'Enthalpy-entropy (h–s) expansion paths across key startup milestones showing real-gas supercritical behavior.', badge: 'bg-violet-50 text-violet-900 border-violet-200' },
+        { id: 's05_stage_table',    studio: '05', studioName: '05 · 6-Stage Turbine', kind: 'table', title: '6-Stage Internal Thermodynamic Table',             desc: 'Detailed S1–S6 stage Pin, Pout, PR, Tin, Tout, Work, Mass Flow, and Stodola Flow Coefficient Φ for any phase.', badge: 'bg-violet-50 text-violet-900 border-violet-200', hasPhasePicker: true, defaultWide: true },
+
+        // Live Interactive Embeds (Studios 06–09 + Any Studio 01–09)
+        { id: 'live_06_flowchart',  studio: '06', studioName: '06 · Flowchart',       kind: 'embed', targetStudio: '06', targetSub: null,            title: 'Live: Startup Control Flowchart (Studio 06)',      desc: 'Embeds the live interactive supervisory startup control flowchart directly into your Executive Summary board.', badge: 'bg-sky-50 text-sky-900 border-sky-200', defaultWide: true },
+        { id: 'live_07_pfd',        studio: '07', studioName: '07 · PFD & Schematics',kind: 'embed', targetStudio: '07', targetSub: 'pfd_diffuser',  title: 'Live: Zero-Crossing Planar PFD (+ Diffuser)',      desc: 'Embeds the live Planar PFD view directly from Studio 07 (clean visitor mode, isolated to Planar PFD).', badge: 'bg-cyan-50 text-cyan-900 border-cyan-200', defaultWide: true },
+        { id: 'live_07_matrix',     studio: '07', studioName: '07 · PFD & Schematics',kind: 'embed', targetStudio: '07', targetSub: 'matrix_2x2',    title: 'Live: 2×2 Startup Progression Matrix (Studio 07)', desc: 'Embeds the live 2×2 phase progression schematic matrix directly from Studio 07.', badge: 'bg-cyan-50 text-cyan-900 border-cyan-200', defaultWide: true },
+        { id: 'live_07_recup',      studio: '07', studioName: '07 · PFD & Schematics',kind: 'embed', targetStudio: '07', targetSub: 'recup_cv',      title: 'Live: Recuperator & Thermal CV (Studio 07)',       desc: 'Embeds the multi-stream recuperator and ASU/compressor thermal integration control volume diagram.', badge: 'bg-cyan-50 text-cyan-900 border-cyan-200', defaultWide: true },
+        { id: 'live_08_hmb',        studio: '08', studioName: '08 · HMB Sequence',    kind: 'embed', targetStudio: '08', targetSub: null,            title: 'Live: Animated HMB Startup Sequence (Studio 08)',  desc: 'Embeds the live animated P0–P10 heat and mass balance movie directly onto your presentation board.', badge: 'bg-rose-50 text-rose-900 border-rose-200', defaultWide: true },
+        { id: 'live_09_sweeps',     studio: '09', studioName: '09 · ASU Calculator',  kind: 'embed', targetStudio: '09', targetSub: 'asu_sweeps',    title: 'Live: Part-Load P2–P8 ASU Sweeps (Studio 09)',     desc: 'Embeds the interactive part-load ASU-enabled vs. decoupled sweep analysis directly from Studio 09.', badge: 'bg-fuchsia-50 text-fuchsia-900 border-fuchsia-200', defaultWide: true },
+        { id: 'live_09_tables',     studio: '09', studioName: '09 · ASU Calculator',  kind: 'embed', targetStudio: '09', targetSub: 'power_tables',  title: 'Live: P0–P10 ASU Power Balance Tables (Studio 09)',desc: 'Embeds the P0–P10 ASU-coupled power breakdown tables directly from Studio 09.', badge: 'bg-fuchsia-50 text-fuchsia-900 border-fuchsia-200', defaultWide: true },
+        { id: 'live_any_studio',    studio: 'custom', studioName: 'Live Studio Picker', kind: 'embed', targetStudio: '01', targetSub: null, allowMultiple: true, isDynamicEmbed: true, title: 'Embed ANY Studio / Subsection (01–09)', desc: 'Pick any of the 9 studios and isolate any subsection inside a resizable live card right on your board.', badge: 'bg-slate-100 text-slate-800 border-slate-300', defaultWide: true },
+
+        // Report Utilities
+        { id: 'util_note',          studio: 'custom', studioName: 'Report Utility', kind: 'note',  allowMultiple: true, title: 'Editable Key Findings / Talking Points Card', desc: 'Add a clean bulleted takeaway or thesis commentary block next to your charts for presentations and PDF exports.', badge: 'bg-slate-100 text-slate-800 border-slate-300' },
+        { id: 'util_image',         studio: 'custom', studioName: 'Report Utility', kind: 'image', allowMultiple: true, title: 'Upload Custom Figure (PNG / SVG)',            desc: 'Insert any exported SVG/PNG schematic from Studios 06–08 or external figure for crisp print/PDF reports.', badge: 'bg-slate-100 text-slate-800 border-slate-300' }
+      ];
+
+      const PRESETS = {
+        viva: {
+          title: 'Allam Cycle sCO₂ Cold-Startup & ASU Integration — Executive Summary',
+          subtitle: 'Key startup milestones (P0–P10), compression/pumping split, ASU integration jump, 6-stage expansion, and 1200 MW calibration.',
+          cols: 2, showKpis: true,
+          items: [
+            { catalogId: 's01_power_eff' },
+            { catalogId: 's01_temps' },
+            { catalogId: 's02_comp_pump' },
+            { catalogId: 's03_phase_delta', opts: { phaseA: 9, phaseB: 10 } },
+            { catalogId: 's05_work_pr_phi', opts: { phase: 10 } },
+            { catalogId: 's04_calib_1200' }
+          ]
+        },
+        thermo: {
+          title: 'Allam Cycle Cold-Startup Thermodynamic Envelope (P0–P10)',
+          subtitle: 'Willans line, pressure & stage stack progression, back-work ratio, and master thermodynamic summary.',
+          cols: 2, showKpis: true,
+          items: [
+            { catalogId: 's01_willans' },
+            { catalogId: 's02_stage_stack' },
+            { catalogId: 's02_waterfall_bwr' },
+            { catalogId: 's02_pressure_env' },
+            { catalogId: 's03_master_table', wide: true }
+          ]
+        },
+        validation: {
+          title: 'IEAGHG HBD Validation & 6-Stage sCO₂ Turbine Benchmark',
+          subtitle: '1-Block 16-parameter parity, 2-Block 1200 MW plant calibration, S1–S6 expansion cascade, and Mollier h–s trajectories.',
+          cols: 2, showKpis: true,
+          items: [
+            { catalogId: 's04_error_bars' },
+            { catalogId: 's04_calib_1200' },
+            { catalogId: 's05_pt_cascade', opts: { phase: 10 } },
+            { catalogId: 's05_mollier_hs' },
+            { catalogId: 's04_parity_table', wide: true }
+          ]
+        },
+        visuals: {
+          title: 'Control Logic, Planar PFD & Dynamic HMB Startup Sequence',
+          subtitle: 'Live interactive schematic suite pulled directly from Studios 06, 07, and 08.',
+          cols: 1, showKpis: false,
+          items: [
+            { catalogId: 'live_06_flowchart', wide: true, opts: { height: 560 } },
+            { catalogId: 'live_07_pfd',       wide: true, opts: { height: 600 } },
+            { catalogId: 'live_08_hmb',       wide: true, opts: { height: 620 } }
+          ]
+        },
+        asu_full: {
+          title: 'Air Separation Unit (ASU) Integration & Part-Load Coupling',
+          subtitle: 'P9 decoupled vs. P10 ASU-integrated jump, reactant/bleed closure, and interactive part-load ASU sweeps.',
+          cols: 2, showKpis: true,
+          items: [
+            { catalogId: 's03_phase_delta', opts: { phaseA: 9, phaseB: 10 } },
+            { catalogId: 's01_reactants_bleed' },
+            { catalogId: 'live_09_sweeps', wide: true, opts: { height: 580 } },
+            { catalogId: 's03_radar' }
+          ]
+        }
+      };
+
+      // =========================================================================
+      // STATE
+      // =========================================================================
+      let suiteData = window.ALLAM_SUITE || null;
+      let studioPaths = { ...DEFAULT_STUDIO_FILES };
+      let chartInstances = {};
+      let embedFrameMeta = {};
+      let uidCounter = 1;
+
+      const state = {
+        theme: 'web',
+        pinnedPhase: null,
+        cols: 2,
+        showKpis: true,
+        title: PRESETS.viva.title,
+        subtitle: PRESETS.viva.subtitle,
+        items: [],
+        catalogFilter: 'all',
+        catalogSearch: ''
+      };
+
+      function makeItem(spec) {
+        const cat = CATALOG.find(c => c.id === spec.catalogId);
+        if (!cat) return null;
+        const uid = spec.uid || `card_${Date.now().toString(36)}_${uidCounter++}`;
+        const defaultOpts = {};
+        if (cat.hasPhasePicker) defaultOpts.phase = 10;
+        if (cat.hasPhaseAB) { defaultOpts.phaseA = 9; defaultOpts.phaseB = 10; }
+        if (cat.isCustomXY) { defaultOpts.xKey = 'fuelRatioPct'; defaultOpts.y1Key = 'grossMW'; defaultOpts.y2Key = 'tin'; }
+        if (cat.id === 's03_master_table') defaultOpts.includeS6 = true;
+        if (cat.kind === 'embed') {
+          defaultOpts.targetStudio = cat.targetStudio || '01';
+          defaultOpts.targetSub = cat.targetSub || '';
+          defaultOpts.height = 560;
+        }
+        if (cat.kind === 'note') {
+          defaultOpts.body = '• P0→P1 ignition transitions from 75 bar motoring to 147.5 bar FSNL using LOX.\n• P6 (75% fuel) achieves minimum Back-Work Ratio (19.6%) during the decoupled ramp.\n• P9→P10 ASU thermal integration raises diluent temperature from 679.5 °C to 720.0 °C, boosting gross output by +52.9 MW (+10.0%) and efficiency by +10.6 pts.';
+        }
+        if (cat.kind === 'image') {
+          defaultOpts.dataUrl = '';
+          defaultOpts.caption = 'Upload any exported PNG/SVG diagram here.';
+        }
+        return {
+          uid,
+          catalogId: cat.id,
+          customTitle: spec.customTitle || cat.title,
+          wide: typeof spec.wide === 'boolean' ? spec.wide : Boolean(cat.defaultWide),
+          opts: { ...defaultOpts, ...(spec.opts || {}) }
+        };
+      }
+
+      function loadInitialBoard() {
+        try {
+          const raw = localStorage.getItem(STORAGE_ACTIVE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.items)) {
+              state.title = parsed.title || state.title;
+              state.subtitle = parsed.subtitle || state.subtitle;
+              state.cols = [1, 2, 3].includes(parsed.cols) ? parsed.cols : 2;
+              state.showKpis = typeof parsed.showKpis === 'boolean' ? parsed.showKpis : true;
+              state.items = parsed.items.map(makeItem).filter(Boolean);
+              return;
+            }
+          }
+        } catch (_) {}
+        applyPreset('viva', false);
+      }
+
+      function persistActiveBoard() {
+        try {
+          const payload = {
+            title: state.title,
+            subtitle: state.subtitle,
+            cols: state.cols,
+            showKpis: state.showKpis,
+            items: state.items
+          };
+          localStorage.setItem(STORAGE_ACTIVE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      function applyPreset(key, notify = true) {
+        const p = PRESETS[key];
+        if (!p) return;
+        state.title = p.title;
+        state.subtitle = p.subtitle;
+        state.cols = p.cols;
+        state.showKpis = p.showKpis;
+        state.items = p.items.map(makeItem).filter(Boolean);
+        persistActiveBoard();
+        renderAll();
+        if (notify) showToast(`Loaded preset: ${key.toUpperCase()}`);
+      }
+
+      // =========================================================================
+      // THEME PALETTE HELPERS
+      // =========================================================================
+      function getPalette() {
+        if (state.theme === 'bw') {
+          return {
+            c1: '#0f172a', c1Bg: 'rgba(15,23,42,0.75)',
+            c2: '#64748b', c2Bg: 'rgba(100,116,139,0.55)',
+            c3: '#334155', c3Bg: 'rgba(51,65,85,0.45)',
+            c4: '#94a3b8', c4Bg: 'rgba(148,163,184,0.45)',
+            c5: '#475569',
+            grid: '#e2e8f0', text: '#0f172a',
+            dash2: [6, 4], dash3: [2, 3],
+            fontSize: 11
+          };
+        }
+        if (state.theme === 'journal') {
+          return {
+            c1: '#1d4ed8', c1Bg: 'rgba(29,78,216,0.72)',
+            c2: '#b91c1c', c2Bg: 'rgba(185,28,28,0.68)',
+            c3: '#047857', c3Bg: 'rgba(4,120,87,0.68)',
+            c4: '#b45309', c4Bg: 'rgba(180,83,9,0.68)',
+            c5: '#6d28d9',
+            grid: '#e5e7eb', text: '#111827',
+            dash2: [5, 3], dash3: [2, 2],
+            fontSize: 11
+          };
+        }
+        const vivaBoost = state.theme === 'viva' ? 12 : 11;
+        return {
+          c1: '#2563eb', c1Bg: 'rgba(37,99,235,0.78)',
+          c2: '#10b981', c2Bg: 'rgba(16,185,129,0.78)',
+          c3: '#f59e0b', c3Bg: 'rgba(245,158,11,0.80)',
+          c4: '#8b5cf6', c4Bg: 'rgba(139,92,246,0.78)',
+          c5: '#ef4444',
+          grid: '#e2e8f0', text: '#334155',
+          dash2: [], dash3: [5, 4],
+          fontSize: vivaBoost
+        };
+      }
+
+      function applyThemeClass() {
+        document.body.classList.remove('theme-web', 'theme-viva', 'theme-journal', 'theme-bw');
+        document.body.classList.add(`theme-${state.theme}`);
+        const sel = document.getElementById('localThemeSelect');
+        if (sel) sel.value = state.theme;
+      }
+
+      function getMetricVal(ph, key) {
+        if (!ph) return null;
+        if (key === 'fuelRatioPct') return Number((ph.fuelRatio * 100).toFixed(2));
+        return ph[key] !== undefined ? ph[key] : null;
+      }
+
+      function escapeHtml(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      // =========================================================================
+      // KPI STRIP RENDER
+      // =========================================================================
+      function renderKpiStrip() {
+        const host = document.getElementById('kpiStrip');
+        const chk = document.getElementById('chkShowKpis');
+        if (chk) chk.checked = state.showKpis;
+        if (!state.showKpis || !suiteData || !suiteData.phases) {
+          host.classList.add('hidden');
+          return;
+        }
+        host.classList.remove('hidden');
+
+        const ph = suiteData.phases;
+        const p9 = ph[9], p10 = ph[10];
+        const dGross = p10.grossMW - p9.grossMW;
+        const dEff = p10.eff - p9.eff;
+        const cal = suiteData.plantCalibration1200 && suiteData.plantCalibration1200.summary;
+        const activePh = (state.pinnedPhase !== null && ph[state.pinnedPhase]) ? ph[state.pinnedPhase] : p10;
+
+        host.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 p-3">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${state.pinnedPhase !== null ? `Pinned P${activePh.p} Gross` : 'Design Output (P10)'}</div>
+            <div class="text-lg font-extrabold font-mono text-blue-700 mt-0.5 tabular-nums">${activePh.grossMW.toFixed(1)} MW</div>
+            <div class="text-[10.5px] font-mono text-slate-500">${state.pinnedPhase !== null ? `${activePh.mode}` : `+${dGross.toFixed(1)} MW vs. P9`}</div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-3">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${state.pinnedPhase !== null ? `P${activePh.p} Efficiency` : 'Turbine Eff. (P10)'}</div>
+            <div class="text-lg font-extrabold font-mono text-emerald-700 mt-0.5 tabular-nums">${activePh.eff === null ? '—' : activePh.eff.toFixed(1) + '%'}</div>
+            <div class="text-[10.5px] font-mono text-slate-500">${state.pinnedPhase !== null ? `TIT ${activePh.tin.toFixed(1)} °C · Tdil ${activePh.tDil.toFixed(1)} °C` : `+${dEff.toFixed(1)} pts vs. P9`}</div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-3">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">80 bar Split (P${activePh.p})</div>
+            <div class="text-lg font-extrabold font-mono text-indigo-700 mt-0.5 tabular-nums">${activePh.pin.toFixed(1)} / ${activePh.pexh.toFixed(1)} bar</div>
+            <div class="text-[10.5px] font-mono text-slate-500">Comp ${activePh.compMW.toFixed(1)} · Pump ${activePh.pumpMW.toFixed(1)} MW</div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-3">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1200 MW Calibration</div>
+            <div class="text-lg font-extrabold font-mono text-teal-700 mt-0.5 tabular-nums">${cal ? `${cal.plantNetMW.toFixed(1)} MW` : '930.8 MW'}</div>
+            <div class="text-[10.5px] font-mono text-slate-500">Net Eff. ${cal ? cal.plantNetEffPct.toFixed(1) : '58.9'}% · 12/16 ≤ 5%</div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-3">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">6-Stage Turbine (P${activePh.p})</div>
+            <div class="text-lg font-extrabold font-mono text-violet-700 mt-0.5 tabular-nums">${activePh.turbMechMW.toFixed(1)} MW</div>
+            <div class="text-[10.5px] font-mono text-slate-500">PR ${activePh.PR_turb.toFixed(2)} · Flow ${activePh.exhFlow.toFixed(0)} kg/s</div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // CHART BUILDER ENGINE (ALL 16 NATIVE CHARTS POWERED BY allam_data.js)
+      // =========================================================================
+      function destroyAllCharts() {
+        Object.values(chartInstances).forEach(ch => { try { ch.destroy(); } catch (_) {} });
+        chartInstances = {};
+      }
+
+      function baseChartOptions(titleY1, titleY2 = null) {
+        const pal = getPalette();
+        const opts = {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 240 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { boxWidth: 11, padding: 10, color: pal.text, font: { size: pal.fontSize, weight: '600' } }
+            },
+            tooltip: { backgroundColor: 'rgba(15,23,42,0.92)', padding: 9, titleFont: { size: 11.5 }, bodyFont: { size: 11 } }
+          },
+          scales: {
+            x: { grid: { color: pal.grid }, ticks: { color: pal.text, font: { size: pal.fontSize } } },
+            y: {
+              position: 'left',
+              title: { display: Boolean(titleY1), text: titleY1 || '', color: pal.text, font: { size: pal.fontSize, weight: '700' } },
+              grid: { color: pal.grid },
+              ticks: { color: pal.text, font: { size: pal.fontSize } }
+            }
+          }
+        };
+        if (titleY2) {
+          opts.scales.y1 = {
+            position: 'right',
+            title: { display: true, text: titleY2, color: pal.text, font: { size: pal.fontSize, weight: '700' } },
+            grid: { drawOnChartArea: false },
+            ticks: { color: pal.text, font: { size: pal.fontSize } }
+          };
+        }
+        return opts;
+      }
+
+      function highlightRadii(len) {
+        return Array.from({ length: len }, (_, i) => (state.pinnedPhase === i ? 7 : 3.5));
+      }
+
+      function buildChartConfig(item) {
+        if (!suiteData || !suiteData.phases) return null;
+        const ph = suiteData.phases;
+        const pLabels = ph.map(d => `P${d.p}`);
+        const pal = getPalette();
+        const cid = item.catalogId;
+        const effPhase = (item.opts && item.opts.phase !== undefined)
+          ? Number(item.opts.phase)
+          : (state.pinnedPhase !== null ? state.pinnedPhase : 10);
+
+        if (cid === 's01_power_eff') {
+          return {
+            type: 'bar',
+            data: {
+              labels: pLabels,
+              datasets: [
+                { type: 'bar', label: 'Gross Output (MW)', data: ph.map(d => d.grossMW), backgroundColor: ph.map(d => d.p === state.pinnedPhase ? pal.c5 : pal.c1Bg), borderRadius: 5, yAxisID: 'y' },
+                { type: 'line', label: 'Turbine Efficiency (%)', data: ph.map(d => d.eff), borderColor: pal.c2, backgroundColor: pal.c2, borderWidth: 2.5, borderDash: pal.dash2, pointRadius: highlightRadii(ph.length), tension: 0.25, yAxisID: 'y1' }
+              ]
+            },
+            options: baseChartOptions('Gross Output (MW)', 'Turbine Efficiency (%)')
+          };
+        }
+
+        if (cid === 's01_willans') {
+          const pts = ph.map(d => ({ x: d.qInMW, y: d.grossMW, label: `P${d.p} (${d.cond})` }));
+          const opts = baseChartOptions('Gross Electrical Output (MW)');
+          opts.scales.x = {
+            type: 'linear',
+            title: { display: true, text: 'Thermal Heat Input Q_in (MW_th)', color: pal.text, font: { size: pal.fontSize, weight: '700' } },
+            grid: { color: pal.grid },
+            ticks: { color: pal.text, font: { size: pal.fontSize } }
+          };
+          opts.plugins.tooltip = {
+            callbacks: { label: ctx => `${ctx.raw.label}: Q_in = ${ctx.raw.x.toFixed(1)} MW → Gross = ${ctx.raw.y.toFixed(1)} MW` }
+          };
+          return {
+            type: 'scatter',
+            data: {
+              datasets: [
+                { label: 'P0–P9 Decoupled Trajectory', data: pts.slice(0, 10), showLine: true, borderColor: pal.c1, backgroundColor: pal.c1, borderWidth: 2.4, pointRadius: pts.slice(0, 10).map((_, i) => i === state.pinnedPhase ? 7 : 4.5) },
+                { label: 'P10 Reference (ASU ON)', data: [pts[10]], showLine: false, borderColor: pal.c2, backgroundColor: pal.c2, pointRadius: 8, pointStyle: 'rectRot' }
+              ]
+            },
+            options: opts
+          };
+        }
+
+        if (cid === 's01_temps') {
+          return {
+            type: 'line',
+            data: {
+              labels: pLabels,
+              datasets: [
+                { label: 'Turbine Inlet TIT (°C)', data: ph.map(d => d.tin), borderColor: pal.c5, backgroundColor: pal.c5, borderWidth: 2.6, pointRadius: highlightRadii(ph.length), tension: 0.25 },
+                { label: 'Diffuser Exit (°C)', data: ph.map(d => d.texh), borderColor: pal.c3, backgroundColor: pal.c3, borderWidth: 2.2, borderDash: pal.dash2, pointRadius: 3, tension: 0.25 },
+                { label: 'Diluent Inlet T_dil (°C)', data: ph.map(d => d.tDil), borderColor: pal.c1, backgroundColor: pal.c1, borderWidth: 2.2, pointRadius: 3, tension: 0.25 },
+                { label: 'Blade Cooling Supply (°C)', data: ph.map(d => d.tCoolSupply), borderColor: pal.c2, backgroundColor: pal.c2, borderWidth: 1.9, borderDash: [5, 4], pointRadius: 2.5, tension: 0.15 }
+              ]
+            },
+            options: baseChartOptions('Temperature (°C)')
+          };
+        }
+
+        if (cid === 's01_reactants_bleed') {
+          return {
+            type: 'bar',
+            data: {
+              labels: pLabels,
+              datasets: [
+                { type: 'bar', label: 'CH₄ Fuel (kg/s)', data: ph.map(d => d.fuel), backgroundColor: pal.c3Bg, borderRadius: 4, yAxisID: 'y' },
+                { type: 'bar', label: 'O₂ Oxidant (kg/s)', data: ph.map(d => d.o2), backgroundColor: pal.c1Bg, borderRadius: 4, yAxisID: 'y' },
+                { type: 'line', label: 'CO₂ Loop Bleed (kg/s)', data: ph.map(d => d.extraction), borderColor: pal.c5, backgroundColor: pal.c5, borderWidth: 2.5, pointRadius: 4, yAxisID: 'y' },
+                { type: 'line', label: 'Exhaust Flow (kg/s)', data: ph.map(d => d.exhFlow), borderColor: pal.c4, backgroundColor: pal.c4, borderWidth: 2, borderDash: [5, 3], pointRadius: 3, yAxisID: 'y1' }
+              ]
+            },
+            options: baseChartOptions('Fuel, O₂ & Bleed (kg/s)', 'Total Exhaust Flow (kg/s)')
+          };
+        }
+
+        if (cid === 's02_pressure_env') {
+          return {
+            type: 'line',
+            data: {
+              labels: pLabels,
+              datasets: [
+                { label: 'P_max Discharge (bar)', data: ph.map(d => d.pMax), borderColor: pal.c4, borderWidth: 1.8, borderDash: [4, 3], pointRadius: 2.5, tension: 0.2 },
+                { label: 'Turbine Inlet P_in (bar)', data: ph.map(d => d.pin), borderColor: pal.c1, backgroundColor: pal.c1, borderWidth: 2.6, pointRadius: highlightRadii(ph.length), tension: 0.2 },
+                { label: '80 bar Pump Boundary', data: ph.map(() => 80), borderColor: pal.c5, borderWidth: 1.6, borderDash: [6, 4], pointRadius: 0 },
+                { label: 'Diffuser Exit P_exh (bar)', data: ph.map(d => d.pexh), borderColor: pal.c2, backgroundColor: pal.c2, borderWidth: 2.3, pointRadius: 3, tension: 0.2 },
+                { label: 'S6 Exit Pressure (bar)', data: ph.map(d => d.s6OutP), borderColor: pal.c3, borderWidth: 1.8, borderDash: [3, 3], pointRadius: 2.5, tension: 0.2 }
+              ]
+            },
+            options: baseChartOptions('Pressure (bar)')
+          };
+        }
+
+        if (cid === 's02_comp_pump') {
+          const opts = baseChartOptions('Compression / Pumping Work (MW)');
+          opts.scales.x.stacked = true;
+          opts.scales.y.stacked = true;
+          return {
+            type: 'bar',
+            data: {
+              labels: pLabels,
+              datasets: [
+                { label: 'Main CO₂ Compressor (MW mech)', data: ph.map(d => d.compMW), backgroundColor: pal.c1Bg, borderRadius: 4 },
+                { label: 'sCO₂ Supercritical Pump (MW elec)', data: ph.map(d => d.pumpMW), backgroundColor: pal.c4Bg, borderRadius: 4 },
+                { label: 'Fuel Compressor (MW)', data: ph.map(d => d.wFuelCompMW), backgroundColor: pal.c3Bg, borderRadius: 4 }
+              ]
+            },
+            options: opts
+          };
+        }
+
+        if (cid === 's02_waterfall_bwr') {
+          return {
+            type: 'bar',
+            data: {
+              labels: pLabels,
+              datasets: [
+                { type: 'bar', label: 'Turbine Shaft Work (MW)', data: ph.map(d => d.turbMechMW), backgroundColor: pal.c1Bg, borderRadius: 4, yAxisID: 'y' },
+                { type: 'bar', label: 'Gross Output (MW)', data: ph.map(d => d.grossMW), backgroundColor: pal.c2Bg, borderRadius: 4, yAxisID: 'y' },
+                { type: 'line', label: 'Back-Work Ratio BWR (%)', data: ph.map(d => d.bwrPct), borderColor: pal.c5, backgroundColor: pal.c5, borderWidth: 2.5, pointRadius: 4.5, tension: 0.25, yAxisID: 'y1' }
+              ]
+            },
+            options: baseChartOptions('Power (MW)', 'Back-Work Ratio (%)')
+          };
+        }
+
+        if (cid === 's02_stage_stack') {
+          const opts = baseChartOptions('Active Stages (#)', 'Pressure (bar)');
+          opts.scales.x.stacked = true;
+          opts.scales.y.stacked = true;
+          opts.scales.y.suggestedMax = 14;
+          return {
+            type: 'bar',
+            data: {
+              labels: pLabels,
+              datasets: [
+                { type: 'bar', label: 'Active CO₂ Comp Stages', data: ph.map(d => d.activeCompStages), backgroundColor: pal.c1Bg, stack: 'st', borderRadius: 3, yAxisID: 'y' },
+                { type: 'bar', label: 'Active sCO₂ Pump Stages', data: ph.map(d => d.activePumpStages), backgroundColor: pal.c4Bg, stack: 'st', borderRadius: 3, yAxisID: 'y' },
+                { type: 'line', label: 'Turbine Inlet P_in (bar)', data: ph.map(d => d.pin), borderColor: pal.c5, backgroundColor: pal.c5, borderWidth: 2.4, pointRadius: 3.5, yAxisID: 'y1' },
+                { type: 'line', label: 'Diffuser Exit P_exh (bar)', data: ph.map(d => d.pexh), borderColor: pal.c2, backgroundColor: pal.c2, borderWidth: 2.2, borderDash: [5, 3], pointRadius: 3, yAxisID: 'y1' }
+              ]
+            },
+            options: opts
+          };
+        }
+
+        if (cid === 's02_stage_train') {
+          const d = ph[effPhase] || ph[10];
+          const compList = d.compStages || [];
+          const pumpList = d.pumpStages || [];
+          const labels = compList.map(s => `C${s.stage}`).concat(pumpList.map(s => `P${s.stage}`));
+          const pOutVals = compList.map(s => s.pout).concat(pumpList.map(s => s.pout));
+          const workVals = compList.map(s => s.work).concat(pumpList.map(s => s.work));
+          const colors = compList.map(() => pal.c1Bg).concat(pumpList.map(() => pal.c4Bg));
+          return {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { type: 'bar', label: `Stage Work (MW) — P${d.p}`, data: workVals, backgroundColor: colors, borderRadius: 5, yAxisID: 'y' },
+                { type: 'line', label: 'Discharge Pressure (bar)', data: pOutVals, borderColor: pal.c5, backgroundColor: pal.c5, borderWidth: 2.5, pointRadius: 4, yAxisID: 'y1' }
+              ]
+            },
+            options: baseChartOptions('Stage Work (MW)', 'Discharge Pressure (bar)')
+          };
+        }
+
+        if (cid === 's03_phase_delta') {
+          const pA = ph[item.opts.phaseA ?? 9] || ph[9];
+          const pB = ph[item.opts.phaseB ?? 10] || ph[10];
+          const labels = ['Gross MW', 'Turbine Eff (%)', 'TIT (°C/10)', 'T_dil (°C/10)', 'P_in (bar/10)', 'Comp MW', 'Pump MW'];
+          const valsA = [pA.grossMW, pA.eff || 0, pA.tin / 10, pA.tDil / 10, pA.pin / 10, pA.compMW, pA.pumpMW];
+          const valsB = [pB.grossMW, pB.eff || 0, pB.tin / 10, pB.tDil / 10, pB.pin / 10, pB.compMW, pB.pumpMW];
+          return {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: `P${pA.p} · ${pA.cond}`, data: valsA, backgroundColor: pal.c3Bg, borderRadius: 5 },
+                { label: `P${pB.p} · ${pB.cond}`, data: valsB, backgroundColor: pal.c1Bg, borderRadius: 5 }
+              ]
+            },
+            options: baseChartOptions('Value (scaled °C/10 & bar/10)')
+          };
+        }
+
+        if (cid === 's03_radar') {
+          const p10 = ph[10];
+          const norm = d => [
+            (d.grossMW / p10.grossMW) * 100,
+            ((d.eff || 0) / p10.eff) * 100,
+            (d.tin / p10.tin) * 100,
+            (d.pin / p10.pin) * 100,
+            (d.tDil / p10.tDil) * 100,
+            (d.exhFlow / p10.exhFlow) * 100
+          ];
+          return {
+            type: 'radar',
+            data: {
+              labels: ['Gross MW', 'Efficiency', 'TIT', 'Inlet P', 'Diluent T', 'Mass Flow'],
+              datasets: [
+                { label: 'P1 (FSNL)', data: norm(ph[1]), borderColor: pal.c4, backgroundColor: 'rgba(139,92,246,0.12)', borderWidth: 2 },
+                { label: 'P6 (75% Peak BWR)', data: norm(ph[6]), borderColor: pal.c2, backgroundColor: 'rgba(16,185,129,0.12)', borderWidth: 2 },
+                { label: 'P9 (ASU Decoupled)', data: norm(ph[9]), borderColor: pal.c3, backgroundColor: 'rgba(245,158,11,0.12)', borderWidth: 2 },
+                { label: 'P10 (Reference)', data: norm(ph[10]), borderColor: pal.c1, backgroundColor: 'rgba(37,99,235,0.14)', borderWidth: 2.4 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: { r: { beginAtZero: true, max: 110, ticks: { stepSize: 25, font: { size: 10 } } } },
+              plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: pal.fontSize } } } }
+            }
+          };
+        }
+
+        if (cid === 's03_custom_xy') {
+          const xMeta = XY_METRICS.find(m => m.key === item.opts.xKey) || XY_METRICS[1];
+          const y1Meta = XY_METRICS.find(m => m.key === item.opts.y1Key) || XY_METRICS[5];
+          const y2Meta = item.opts.y2Key ? XY_METRICS.find(m => m.key === item.opts.y2Key) : null;
+          const xIsPhase = xMeta.key === 'p';
+          const opts = baseChartOptions(y1Meta.label, y2Meta ? y2Meta.label : null);
+
+          if (xIsPhase) {
+            const ds = [
+              { label: y1Meta.label, data: ph.map(d => getMetricVal(d, y1Meta.key)), borderColor: pal.c1, backgroundColor: pal.c1Bg, borderWidth: 2.5, pointRadius: highlightRadii(ph.length), tension: 0.25, yAxisID: 'y' }
+            ];
+            if (y2Meta) {
+              ds.push({ label: y2Meta.label, data: ph.map(d => getMetricVal(d, y2Meta.key)), borderColor: pal.c2, backgroundColor: pal.c2Bg, borderWidth: 2.3, borderDash: pal.dash2, pointRadius: 3.5, tension: 0.25, yAxisID: 'y1' });
+            }
+            return { type: 'line', data: { labels: pLabels, datasets: ds }, options: opts };
+          } else {
+            opts.scales.x = {
+              type: 'linear',
+              title: { display: true, text: xMeta.label, color: pal.text, font: { size: pal.fontSize, weight: '700' } },
+              grid: { color: pal.grid },
+              ticks: { color: pal.text, font: { size: pal.fontSize } }
+            };
+            const ds = [
+              {
+                label: y1Meta.label,
+                data: ph.map(d => ({ x: getMetricVal(d, xMeta.key), y: getMetricVal(d, y1Meta.key) })).filter(pt => pt.x !== null && pt.y !== null),
+                showLine: true, borderColor: pal.c1, backgroundColor: pal.c1, borderWidth: 2.4, pointRadius: 4.5, yAxisID: 'y'
+              }
+            ];
+            if (y2Meta) {
+              ds.push({
+                label: y2Meta.label,
+                data: ph.map(d => ({ x: getMetricVal(d, xMeta.key), y: getMetricVal(d, y2Meta.key) })).filter(pt => pt.x !== null && pt.y !== null),
+                showLine: true, borderColor: pal.c2, backgroundColor: pal.c2, borderWidth: 2.2, borderDash: [5, 3], pointRadius: 4, yAxisID: 'y1'
+              });
+            }
+            return { type: 'scatter', data: { datasets: ds }, options: opts };
+          }
+        }
+
+        if (cid === 's04_error_bars') {
+          const rows = (suiteData.ieaghgBoundary || []).map(r => ({
+            short: r.short,
+            err: ((r.model - r.hbd) / r.hbd) * 100
+          }));
+          const opts = baseChartOptions();
+          opts.indexAxis = 'y';
+          opts.scales.x = {
+            title: { display: true, text: 'Relative Deviation vs. IEAGHG HBD (%)', color: pal.text, font: { size: pal.fontSize, weight: '700' } },
+            grid: { color: pal.grid },
+            ticks: { color: pal.text, font: { size: 10.5 } }
+          };
+          opts.scales.y = { grid: { display: false }, ticks: { color: pal.text, font: { size: 10.5 } } };
+          opts.plugins.legend.display = false;
+          return {
+            type: 'bar',
+            data: {
+              labels: rows.map(r => r.short),
+              datasets: [{
+                label: 'Relative Error (%)',
+                data: rows.map(r => Number(r.err.toFixed(2))),
+                backgroundColor: rows.map(r => Math.abs(r.err) <= 5 ? pal.c2Bg : (Math.abs(r.err) <= 10 ? pal.c3Bg : pal.c5)),
+                borderRadius: 4
+              }]
+            },
+            options: opts
+          };
+        }
+
+        if (cid === 's04_calib_1200') {
+          const comp = (suiteData.plantCalibration1200 && suiteData.plantCalibration1200.comparison) || [];
+          const mwRows = comp.filter(r => r.unit === 'MW');
+          return {
+            type: 'bar',
+            data: {
+              labels: mwRows.map(r => r.label.replace(' (Elec.)', '').replace('Natural Gas ', 'NG ').replace('Electrical ', '')),
+              datasets: [
+                { label: 'This Work (Rev3)', data: mwRows.map(r => r.thisWork), backgroundColor: pal.c1Bg, borderRadius: 4 },
+                { label: 'NET Power / IEAGHG', data: mwRows.map(r => r.netPowerIEAGHG), backgroundColor: pal.c2Bg, borderRadius: 4 },
+                { label: 'AMEC FWI', data: mwRows.map(r => r.amecFWI), backgroundColor: pal.c3Bg, borderRadius: 4 }
+              ]
+            },
+            options: baseChartOptions('Power (MW)')
+          };
+        }
+
+        if (cid === 's05_pt_cascade') {
+          const d = ph[effPhase] || ph[10];
+          const ts = d.turbineStages || [];
+          const labels = ['Inlet', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'Diffuser'];
+          const pModel = [d.pin, ...ts.map(s => s.pout), d.pexh];
+          const tModel = [d.tin, ...ts.map(s => s.tout), d.texh];
+          const ref = suiteData.refProfile;
+          const pRef = ref ? [ref.p[0], ref.p[1], ref.p[2], ref.p[3], ref.p[4], ref.p[5], null, ref.p[6]] : [];
+          const tRef = ref ? [ref.t[0], ref.t[1], ref.t[2], ref.t[3], ref.t[4], ref.t[5], null, ref.t[6]] : [];
+          return {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [
+                { label: `P${d.p} Pressure (bar)`, data: pModel, borderColor: pal.c1, backgroundColor: pal.c1, borderWidth: 2.6, pointRadius: 4, yAxisID: 'y' },
+                { label: 'Ref Pressure (bar)', data: pRef, borderColor: pal.c1, borderWidth: 1.7, borderDash: [5, 4], pointRadius: 3, spanGaps: true, yAxisID: 'y' },
+                { label: `P${d.p} Temp (°C)`, data: tModel, borderColor: pal.c5, backgroundColor: pal.c5, borderWidth: 2.6, pointRadius: 4, yAxisID: 'y1' },
+                { label: 'Ref Temp (°C)', data: tRef, borderColor: pal.c5, borderWidth: 1.7, borderDash: [5, 4], pointRadius: 3, spanGaps: true, yAxisID: 'y1' }
+              ]
+            },
+            options: baseChartOptions('Pressure (bar)', 'Temperature (°C)')
+          };
+        }
+
+        if (cid === 's05_work_pr_phi') {
+          const d = ph[effPhase] || ph[10];
+          const ts = d.turbineStages || [];
+          return {
+            type: 'bar',
+            data: {
+              labels: ts.map(s => `Stage ${s.stage}`),
+              datasets: [
+                { type: 'bar', label: `P${d.p} Stage Work (MW)`, data: ts.map(s => s.work), backgroundColor: pal.c4Bg, borderRadius: 5, yAxisID: 'y' },
+                { type: 'line', label: `P${d.p} Stage PR`, data: ts.map(s => s.pr), borderColor: pal.c1, backgroundColor: pal.c1, borderWidth: 2.5, pointRadius: 4.5, yAxisID: 'y1' },
+                { type: 'line', label: 'Ref Lit. PR', data: suiteData.refProfile ? suiteData.refProfile.pr : [], borderColor: pal.c3, borderWidth: 1.8, borderDash: [5, 4], pointRadius: 3, yAxisID: 'y1' }
+              ]
+            },
+            options: baseChartOptions('Stage Shaft Work (MW)', 'Stage Pressure Ratio (-)')
+          };
+        }
+
+        if (cid === 's05_mollier_hs') {
+          const picks = [
+            { idx: 2, label: 'P2 (35%)', color: pal.c4 },
+            { idx: 5, label: 'P5 (65%)', color: pal.c2 },
+            { idx: 9, label: 'P9 (Decoupled)', color: pal.c3 },
+            { idx: 10, label: 'P10 (Reference)', color: pal.c1 }
+          ];
+          const opts = baseChartOptions('Specific Enthalpy h (kJ/kg)');
+          opts.scales.x = {
+            type: 'linear',
+            title: { display: true, text: 'Specific Entropy s (kJ/kg·K)', color: pal.text, font: { size: pal.fontSize, weight: '700' } },
+            grid: { color: pal.grid },
+            ticks: { color: pal.text, font: { size: pal.fontSize } }
+          };
+          return {
+            type: 'scatter',
+            data: {
+              datasets: picks.map(pk => {
+                const d = ph[pk.idx];
+                const pts = (d.turbineStages || []).map(s => ({ x: s.sin, y: s.hin }));
+                const last = d.turbineStages[d.turbineStages.length - 1];
+                if (last) pts.push({ x: Number((last.sin + 0.008).toFixed(4)), y: last.houtAct });
+                return { label: pk.label, data: pts, showLine: true, borderColor: pk.color, backgroundColor: pk.color, borderWidth: 2.3, pointRadius: 3.5 };
+              })
+            },
+            options: opts
+          };
+        }
+
+        return null;
+      }
+
+      // =========================================================================
+      // TABLE BUILDERS
+      // =========================================================================
+      function buildTableHtml(item) {
+        if (!suiteData) return '<div class="p-4 text-xs text-slate-500">No data loaded.</div>';
+        const cid = item.catalogId;
+
+        if (cid === 's03_master_table') {
+          const incS6 = item.opts.includeS6 !== false;
+          const rows = suiteData.phases.map(d => `
+            <tr class="border-t border-slate-100 hover:bg-slate-50 ${d.p === state.pinnedPhase ? 'bg-amber-50/70 font-semibold' : ''}">
+              <td class="px-2.5 py-1.5 font-mono font-bold text-slate-800">P${d.p}</td>
+              <td class="px-2.5 py-1.5 font-mono">${d.cond}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right">${d.tin.toFixed(1)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right">${d.pin.toFixed(1)}</td>
+              ${incS6 ? `<td class="px-2.5 py-1.5 font-mono text-right text-slate-600">${d.s6OutT.toFixed(1)} / ${d.s6OutP.toFixed(1)}</td>` : ''}
+              <td class="px-2.5 py-1.5 font-mono text-right">${d.texh.toFixed(1)} / ${d.pexh.toFixed(1)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right font-bold text-blue-700">${d.grossMW.toFixed(1)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right text-emerald-700">${d.eff === null ? '—' : d.eff.toFixed(1) + '%'}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right">${d.compMW.toFixed(1)} / ${d.pumpMW.toFixed(1)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right">${d.bwrPct === null ? '—' : d.bwrPct.toFixed(1) + '%'}</td>
+            </tr>
+          `).join('');
+          return `
+            <div class="overflow-x-auto slim-scroll">
+              <table class="w-full text-[11px] text-left tabular-nums">
+                <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold">
+                  <tr>
+                    <th class="px-2.5 py-2">Phase</th>
+                    <th class="px-2.5 py-2">Fuel</th>
+                    <th class="px-2.5 py-2 text-right">TIT (°C)</th>
+                    <th class="px-2.5 py-2 text-right">P_in (bar)</th>
+                    ${incS6 ? `<th class="px-2.5 py-2 text-right">S6 (T / P)</th>` : ''}
+                    <th class="px-2.5 py-2 text-right">Diffuser (T / P)</th>
+                    <th class="px-2.5 py-2 text-right">Gross (MW)</th>
+                    <th class="px-2.5 py-2 text-right">Eff.</th>
+                    <th class="px-2.5 py-2 text-right">Comp / Pump</th>
+                    <th class="px-2.5 py-2 text-right">BWR</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        if (cid === 's04_parity_table') {
+          const rows = (suiteData.ieaghgBoundary || []).map(r => {
+            const err = ((r.model - r.hbd) / r.hbd) * 100;
+            const absE = Math.abs(err);
+            const pill = absE <= 5
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : (absE <= 10 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-rose-50 text-rose-800 border-rose-200');
+            return `
+              <tr class="border-t border-slate-100 hover:bg-slate-50">
+                <td class="px-2.5 py-1.5 font-semibold text-slate-800">${escapeHtml(r.name)}</td>
+                <td class="px-2.5 py-1.5 text-slate-500">${escapeHtml(r.unit)}</td>
+                <td class="px-2.5 py-1.5 font-mono text-right">${r.model.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                <td class="px-2.5 py-1.5 font-mono text-right text-slate-600">${r.hbd.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                <td class="px-2.5 py-1.5 text-right"><span class="px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold ${pill}">${err >= 0 ? '+' : ''}${err.toFixed(2)}%</span></td>
+                <td class="px-2.5 py-1.5 text-[10.5px] text-slate-500 hidden md:table-cell">${escapeHtml(r.note)}</td>
+              </tr>
+            `;
+          }).join('');
+          return `
+            <div class="overflow-x-auto slim-scroll max-h-[360px]">
+              <table class="w-full text-[11px] text-left tabular-nums">
+                <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold sticky top-0">
+                  <tr>
+                    <th class="px-2.5 py-2">Parameter</th>
+                    <th class="px-2.5 py-2">Unit</th>
+                    <th class="px-2.5 py-2 text-right">Model (P10)</th>
+                    <th class="px-2.5 py-2 text-right">IEAGHG HBD</th>
+                    <th class="px-2.5 py-2 text-right">Deviation</th>
+                    <th class="px-2.5 py-2 hidden md:table-cell">Engineering Note</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        if (cid === 's05_stage_table') {
+          const pIdx = item.opts.phase !== undefined ? Number(item.opts.phase) : 10;
+          const d = suiteData.phases[pIdx] || suiteData.phases[10];
+          const rows = (d.turbineStages || []).map(s => `
+            <tr class="border-t border-slate-100 hover:bg-slate-50">
+              <td class="px-2.5 py-1.5 font-mono font-bold text-violet-800">S${s.stage}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right">${s.pin.toFixed(2)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right">${s.pout.toFixed(2)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right font-semibold">${s.pr.toFixed(3)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right">${s.tin.toFixed(1)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right">${s.tout.toFixed(1)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right">${s.mass.toFixed(1)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right font-bold text-blue-700">${s.work.toFixed(2)}</td>
+              <td class="px-2.5 py-1.5 font-mono text-right text-slate-500">${s.phi.toFixed(6)}</td>
+            </tr>
+          `).join('');
+          return `
+            <div class="overflow-x-auto slim-scroll">
+              <table class="w-full text-[11px] text-left tabular-nums">
+                <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold">
+                  <tr>
+                    <th class="px-2.5 py-2">Stage</th>
+                    <th class="px-2.5 py-2 text-right">P_in (bar)</th>
+                    <th class="px-2.5 py-2 text-right">P_out (bar)</th>
+                    <th class="px-2.5 py-2 text-right">PR</th>
+                    <th class="px-2.5 py-2 text-right">T_in (°C)</th>
+                    <th class="px-2.5 py-2 text-right">T_out (°C)</th>
+                    <th class="px-2.5 py-2 text-right">Mass (kg/s)</th>
+                    <th class="px-2.5 py-2 text-right">Work (MW)</th>
+                    <th class="px-2.5 py-2 text-right">Φ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows}
+                  <tr class="border-t-2 border-slate-200 bg-slate-50/90 font-bold">
+                    <td class="px-2.5 py-1.5 font-mono">Diffuser</td>
+                    <td class="px-2.5 py-1.5 font-mono text-right">${d.s6OutP.toFixed(2)}</td>
+                    <td class="px-2.5 py-1.5 font-mono text-right">${d.pexh.toFixed(2)}</td>
+                    <td class="px-2.5 py-1.5 font-mono text-right">—</td>
+                    <td class="px-2.5 py-1.5 font-mono text-right">${d.s6OutT.toFixed(1)}</td>
+                    <td class="px-2.5 py-1.5 font-mono text-right">${d.texh.toFixed(1)}</td>
+                    <td class="px-2.5 py-1.5 font-mono text-right">${d.exhFlow.toFixed(1)}</td>
+                    <td class="px-2.5 py-1.5 font-mono text-right text-blue-800">&Sigma; ${d.turbMechMW.toFixed(2)}</td>
+                    <td class="px-2.5 py-1.5 font-mono text-right text-slate-500">&eta;=${d.p === 0 ? '0.00' : '0.92'}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        return '';
+      }
+
+      // =========================================================================
+      // INNER LIVE EMBED SYNC PROTOCOL (AGNOSTIC TO MAIN PORTAL HIDDEN STUDIOS)
+      // =========================================================================
+      function syncEmbeddedIframe(uid) {
+        const meta = embedFrameMeta[uid];
+        if (!meta || !meta.iframe || !meta.iframe.contentWindow) return;
+        const sid = meta.targetStudio;
+        const sub = meta.targetSub;
+        const sMeta = STUDIO_SUBSECTIONS_META[sid];
+        const hiddenMap = {};
+        if (sub && sMeta && sMeta.subs.length) {
+          const hideOthers = sMeta.subs.filter(k => k !== sub);
+          if (hideOthers.length) hiddenMap[sid] = hideOthers;
+        }
+        const payload = {
+          type: 'ALLAM_SUITE_SYNC',
+          phase: state.pinnedPhase,
+          theme: state.theme,
+          adminUnlocked: false,
+          hiddenSubsections: hiddenMap,
+          ...(sub ? { targetStudio: sid, focusSubsection: sub } : {})
+        };
+        if (suiteData) {
+          payload.suiteData = {
+            meta: suiteData.meta,
+            constants: suiteData.constants,
+            refProfile: suiteData.refProfile,
+            phases: suiteData.phases,
+            ieaghgBoundary: suiteData.ieaghgBoundary,
+            plantCalibration1200: suiteData.plantCalibration1200
+          };
+        }
+        try { meta.iframe.contentWindow.postMessage(payload, '*'); } catch (_) {}
+      }
+
+      function syncAllEmbeddedIframes() {
+        Object.keys(embedFrameMeta).forEach(syncEmbeddedIframe);
+      }
+
+      // =========================================================================
+      // MAIN BOARD RENDER
+      // =========================================================================
+      function renderBoard() {
+        destroyAllCharts();
+        embedFrameMeta = {};
+
+        const grid = document.getElementById('boardGrid');
+        const empty = document.getElementById('emptyBoardState');
+        const badgeCount = document.getElementById('badgeBoardCount');
+        if (badgeCount) badgeCount.textContent = String(state.items.length);
+
+        // Update grid column classes
+        grid.className = 'grid gap-4 ' + (
+          state.cols === 1 ? 'grid-cols-1 board-grid-1'
+          : state.cols === 3 ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 board-grid-3'
+          : 'grid-cols-1 lg:grid-cols-2 board-grid-2'
+        );
+
+        document.querySelectorAll('.col-btn').forEach(btn => {
+          const active = Number(btn.dataset.cols) === state.cols;
+          btn.className = active
+            ? 'col-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-2xs cursor-pointer transition'
+            : 'col-btn px-2 py-1 rounded-md text-slate-500 hover:text-slate-900 cursor-pointer transition';
+        });
+
+        if (!state.items.length) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        grid.innerHTML = state.items.map((item, idx) => {
+          const cat = CATALOG.find(c => c.id === item.catalogId);
+          if (!cat) return '';
+          const spanClass = item.wide && state.cols > 1 ? 'lg:col-span-2' + (state.cols === 3 ? ' xl:col-span-2' : '') : '';
+          const phaseOpts = Array.from({ length: 11 }, (_, p) => `<option value="${p}">P${p}</option>`).join('');
+
+          let controlsStrip = '';
+          if (cat.hasPhasePicker) {
+            const curP = item.opts.phase ?? 10;
+            controlsStrip += `
+              <label class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-600">
+                <span>Phase:</span>
+                <select data-act="phase" data-uid="${item.uid}" class="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[10.5px] cursor-pointer">
+                  ${phaseOpts.replace(`value="${curP}"`, `value="${curP}" selected`)}
+                </select>
+              </label>
+            `;
+          }
+          if (cat.hasPhaseAB) {
+            const pA = item.opts.phaseA ?? 9, pB = item.opts.phaseB ?? 10;
+            controlsStrip += `
+              <div class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-600">
+                <select data-act="phaseA" data-uid="${item.uid}" class="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[10.5px] cursor-pointer">
+                  ${phaseOpts.replace(`value="${pA}"`, `value="${pA}" selected`)}
+                </select>
+                <span>&rarr;</span>
+                <select data-act="phaseB" data-uid="${item.uid}" class="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[10.5px] cursor-pointer">
+                  ${phaseOpts.replace(`value="${pB}"`, `value="${pB}" selected`)}
+                </select>
+              </div>
+            `;
+          }
+          if (cat.isCustomXY) {
+            const mkMetricOpts = (selKey, allowNone = false) =>
+              (allowNone ? `<option value="" ${!selKey ? 'selected' : ''}>None</option>` : '') +
+              XY_METRICS.map(m => `<option value="${m.key}" ${m.key === selKey ? 'selected' : ''}>${escapeHtml(m.label)}</option>`).join('');
+            controlsStrip += `
+              <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                <label class="inline-flex items-center gap-1"><span class="font-bold text-slate-500">X:</span><select data-act="xKey" data-uid="${item.uid}" class="px-1.5 py-0.5 rounded border border-slate-300 bg-white text-[10.5px] max-w-[140px]">${mkMetricOpts(item.opts.xKey)}</select></label>
+                <label class="inline-flex items-center gap-1"><span class="font-bold text-blue-600">Y1:</span><select data-act="y1Key" data-uid="${item.uid}" class="px-1.5 py-0.5 rounded border border-slate-300 bg-white text-[10.5px] max-w-[145px]">${mkMetricOpts(item.opts.y1Key)}</select></label>
+                <label class="inline-flex items-center gap-1"><span class="font-bold text-emerald-600">Y2:</span><select data-act="y2Key" data-uid="${item.uid}" class="px-1.5 py-0.5 rounded border border-slate-300 bg-white text-[10.5px] max-w-[145px]">${mkMetricOpts(item.opts.y2Key, true)}</select></label>
+              </div>
+            `;
+          }
+          if (cat.id === 's03_master_table') {
+            controlsStrip += `
+              <label class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-600 cursor-pointer">
+                <input type="checkbox" data-act="toggleS6" data-uid="${item.uid}" ${item.opts.includeS6 !== false ? 'checked' : ''} class="accent-blue-600" />
+                <span>Include S6 Exit</span>
+              </label>
+            `;
+          }
+          if (cat.kind === 'embed') {
+            const curSid = item.opts.targetStudio || cat.targetStudio || '01';
+            const curSub = item.opts.targetSub || '';
+            const curH = Number(item.opts.height) || 560;
+            const sMeta = STUDIO_SUBSECTIONS_META[curSid];
+            const studioOpts = Object.keys(STUDIO_SUBSECTIONS_META).map(k => `<option value="${k}" ${k === curSid ? 'selected' : ''}>${k} · ${STUDIO_SUBSECTIONS_META[k].title}</option>`).join('');
+            const subOpts = `<option value="" ${!curSub ? 'selected' : ''}>Full Studio</option>` +
+              (sMeta ? sMeta.subs.map(sk => `<option value="${sk}" ${sk === curSub ? 'selected' : ''}>${escapeHtml(sMeta.labels[sk] || sk)}</option>`).join('') : '');
+            controlsStrip += `
+              <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                ${cat.isDynamicEmbed ? `<select data-act="embedStudio" data-uid="${item.uid}" class="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-semibold text-[10.5px]">${studioOpts}</select>` : ''}
+                ${sMeta && sMeta.subs.length ? `<select data-act="embedSub" data-uid="${item.uid}" class="px-1.5 py-0.5 rounded border border-slate-300 bg-white text-[10.5px]">${subOpts}</select>` : ''}
+                <select data-act="embedHeight" data-uid="${item.uid}" class="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[10.5px]" title="Card height">
+                  <option value="440" ${curH === 440 ? 'selected' : ''}>Height: S (440px)</option>
+                  <option value="560" ${curH === 560 ? 'selected' : ''}>Height: M (560px)</option>
+                  <option value="720" ${curH === 720 ? 'selected' : ''}>Height: L (720px)</option>
+                </select>
+                <a href="${escapeHtml(studioPaths[curSid] || DEFAULT_STUDIO_FILES[curSid])}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold">Open Tab ↗</a>
+              </div>
+            `;
+          }
+
+          let bodyHtml = '';
+          if (cat.kind === 'chart') {
+            bodyHtml = `<div class="p-3.5 bw-desat"><div class="chart-box"><canvas id="canvas_${item.uid}"></canvas></div></div>`;
+          } else if (cat.kind === 'table') {
+            bodyHtml = `<div class="p-2">${buildTableHtml(item)}</div>`;
+          } else if (cat.kind === 'embed') {
+            const curSid = item.opts.targetStudio || cat.targetStudio || '01';
+            const src = studioPaths[curSid] || DEFAULT_STUDIO_FILES[curSid];
+            const h = Number(item.opts.height) || 560;
+            bodyHtml = `<div class="bg-white border-t border-slate-100"><iframe id="embed_${item.uid}" src="${escapeHtml(src)}" class="embed-frame" style="height:${h}px" loading="lazy" title="${escapeHtml(item.customTitle)}"></iframe></div>`;
+          } else if (cat.kind === 'note') {
+            bodyHtml = `
+              <div class="p-4 flex-1">
+                <textarea data-act="noteBody" data-uid="${item.uid}" rows="7" class="w-full h-full min-h-[180px] p-3 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500/30">${escapeHtml(item.opts.body || '')}</textarea>
+              </div>
+            `;
+          } else if (cat.kind === 'image') {
+            bodyHtml = item.opts.dataUrl
+              ? `<div class="p-3 flex flex-col items-center gap-2"><img src="${item.opts.dataUrl}" alt="${escapeHtml(item.customTitle)}" class="max-h-[460px] w-auto object-contain rounded-lg border border-slate-100" /><div class="no-print"><button type="button" data-act="replaceImg" data-uid="${item.uid}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">Replace Image / SVG</button></div></div>`
+              : `<div class="p-8 text-center space-y-2"><p class="text-xs text-slate-500">Drop or upload an exported PNG/SVG figure (e.g., from Studio 06, 07, or 08).</p><button type="button" data-act="replaceImg" data-uid="${item.uid}" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Choose PNG / SVG File</button></div>`;
+          }
+
+          return `
+            <article class="board-card ${spanClass} ${item.wide ? 'is-wide' : ''}" data-card-uid="${item.uid}">
+              <!-- Card Header -->
+              <div class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/70 flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold ${cat.badge}">${escapeHtml(cat.studioName)}</span>
+                    <h3 contenteditable="true" spellcheck="false" data-act="cardTitle" data-uid="${item.uid}" class="text-xs sm:text-[13px] font-bold text-slate-900 truncate" title="Click to rename figure caption">${escapeHtml(item.customTitle)}</h3>
+                  </div>
+                  ${controlsStrip ? `<div class="no-print pt-0.5">${controlsStrip}</div>` : ''}
+                </div>
+                <!-- Card Action Buttons -->
+                <div class="no-print flex items-center gap-1 shrink-0">
+                  ${cat.kind === 'chart' ? `<button type="button" data-act="png" data-uid="${item.uid}" class="px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 text-slate-600 text-[10.5px] font-semibold cursor-pointer transition" title="Download high-res PNG">PNG</button>` : ''}
+                  ${cat.kind === 'table' ? `<button type="button" data-act="csv" data-uid="${item.uid}" class="px-2 py-1 rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[10.5px] font-semibold cursor-pointer transition" title="Download CSV">CSV</button>` : ''}
+                  ${state.cols > 1 ? `<button type="button" data-act="wide" data-uid="${item.uid}" class="px-1.5 py-1 rounded-md border border-slate-200 ${item.wide ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 hover:bg-slate-100'} text-[10.5px] font-semibold cursor-pointer transition" title="Toggle full-row width">${item.wide ? '1/2' : 'Wide'}</button>` : ''}
+                  <button type="button" data-act="moveUp" data-uid="${item.uid}" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-35 text-slate-600 text-[10.5px] font-bold cursor-pointer" title="Move earlier">&larr;</button>
+                  <button type="button" data-act="moveDown" data-uid="${item.uid}" ${idx === state.items.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-35 text-slate-600 text-[10.5px] font-bold cursor-pointer" title="Move later">&rarr;</button>
+                  <button type="button" data-act="remove" data-uid="${item.uid}" class="px-1.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold cursor-pointer" title="Remove from board">&times;</button>
+                </div>
+              </div>
+              ${bodyHtml}
+            </article>
+          `;
+        }).join('');
+
+        // Mount Chart.js canvases & wire embedded iframes
+        state.items.forEach(item => {
+          const cat = CATALOG.find(c => c.id === item.catalogId);
+          if (!cat) return;
+          if (cat.kind === 'chart' && window.Chart) {
+            const canvas = document.getElementById(`canvas_${item.uid}`);
+            const cfg = buildChartConfig(item);
+            if (canvas && cfg) {
+              chartInstances[item.uid] = new Chart(canvas.getContext('2d'), cfg);
+            }
+          } else if (cat.kind === 'embed') {
+            const iframe = document.getElementById(`embed_${item.uid}`);
+            if (iframe) {
+              embedFrameMeta[item.uid] = {
+                iframe,
+                targetStudio: item.opts.targetStudio || cat.targetStudio || '01',
+                targetSub: item.opts.targetSub || ''
+              };
+              iframe.addEventListener('load', () => syncEmbeddedIframe(item.uid));
+            }
+          }
+        });
+
+        bindCardEvents();
+      }
+
+      let pendingImageReplaceUid = null;
+
+      function bindCardEvents() {
+        const grid = document.getElementById('boardGrid');
+
+        grid.querySelectorAll('[data-act="cardTitle"]').forEach(el => {
+          el.addEventListener('blur', () => {
+            const it = state.items.find(x => x.uid === el.dataset.uid);
+            if (it) { it.customTitle = el.textContent.trim() || it.customTitle; persistActiveBoard(); }
+          });
+        });
+
+        grid.querySelectorAll('button[data-act]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.dataset.uid;
+            const act = btn.dataset.act;
+            const idx = state.items.findIndex(x => x.uid === uid);
+            if (idx === -1) return;
+            const it = state.items[idx];
+
+            if (act === 'remove') {
+              state.items.splice(idx, 1);
+              persistActiveBoard();
+              renderBoard();
+              showToast('Removed figure from board');
+            } else if (act === 'moveUp' && idx > 0) {
+              [state.items[idx - 1], state.items[idx]] = [state.items[idx], state.items[idx - 1]];
+              persistActiveBoard();
+              renderBoard();
+            } else if (act === 'moveDown' && idx < state.items.length - 1) {
+              [state.items[idx + 1], state.items[idx]] = [state.items[idx], state.items[idx + 1]];
+              persistActiveBoard();
+              renderBoard();
+            } else if (act === 'wide') {
+              it.wide = !it.wide;
+              persistActiveBoard();
+              renderBoard();
+            } else if (act === 'png') {
+              downloadChartPng(uid, it.customTitle);
+            } else if (act === 'csv') {
+              downloadCardCsv(it);
+            } else if (act === 'replaceImg') {
+              pendingImageReplaceUid = uid;
+              document.getElementById('fileUploadFigure').click();
+            }
+          });
+        });
+
+        grid.querySelectorAll('select[data-act], input[data-act], textarea[data-act]').forEach(el => {
+          const ev = el.tagName.toLowerCase() === 'textarea' ? 'input' : 'change';
+          el.addEventListener(ev, () => {
+            const it = state.items.find(x => x.uid === el.dataset.uid);
+            if (!it) return;
+            const act = el.dataset.act;
+            if (act === 'phase') it.opts.phase = Number(el.value);
+            else if (act === 'phaseA') it.opts.phaseA = Number(el.value);
+            else if (act === 'phaseB') it.opts.phaseB = Number(el.value);
+            else if (act === 'xKey') it.opts.xKey = el.value;
+            else if (act === 'y1Key') it.opts.y1Key = el.value;
+            else if (act === 'y2Key') it.opts.y2Key = el.value;
+            else if (act === 'toggleS6') it.opts.includeS6 = el.checked;
+            else if (act === 'embedStudio') {
+              it.opts.targetStudio = el.value;
+              it.opts.targetSub = '';
+              const meta = STUDIO_SUBSECTIONS_META[el.value];
+              if (meta) it.customTitle = `Live: ${el.value} · ${meta.title}`;
+            } else if (act === 'embedSub') {
+              it.opts.targetSub = el.value;
+            } else if (act === 'embedHeight') {
+              it.opts.height = Number(el.value);
+            } else if (act === 'noteBody') {
+              it.opts.body = el.value;
+              persistActiveBoard();
+              return;
+            }
+            persistActiveBoard();
+            renderBoard();
+          });
+        });
+      }
+
+      // =========================================================================
+      // PNG & CSV EXPORTS
+      // =========================================================================
+      function downloadChartPng(uid, title) {
+        const ch = chartInstances[uid];
+        if (!ch || !ch.canvas) { showToast('Chart not ready'); return; }
+        const srcCanvas = ch.canvas;
+        const out = document.createElement('canvas');
+        const scale = 2;
+        out.width = srcCanvas.width * scale;
+        out.height = srcCanvas.height * scale;
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+        const safeName = (title || 'Allam_Figure').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
+        const a = document.createElement('a');
+        a.href = out.toDataURL('image/png', 1.0);
+        a.download = `${safeName}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast(`Exported ${safeName}.png`);
+      }
+
+      function downloadCardCsv(item) {
+        if (!suiteData) return;
+        let csv = '', fname = 'Allam_Table.csv';
+        if (item.catalogId === 's03_master_table' && window.ALLAM_SUITE && window.ALLAM_SUITE.exportChartsCSV) {
+          csv = window.ALLAM_SUITE.exportChartsCSV(suiteData.phases, item.opts.includeS6 !== false);
+          fname = 'Allam_Master_P0_P10.csv';
+        } else if (item.catalogId === 's04_parity_table') {
+          const rows = ['Parameter,Unit,Model_P10,IEAGHG_HBD,Rel_Error_Pct,Note'].concat(
+            suiteData.ieaghgBoundary.map(r => {
+              const err = (((r.model - r.hbd) / r.hbd) * 100).toFixed(2);
+              return `"${r.name}","${r.unit}",${r.model},${r.hbd},${err},"${r.note.replace(/"/g, '""')}"`;
+            })
+          );
+          csv = rows.join('\n');
+          fname = 'Allam_IEAGHG_Validation_16Params.csv';
+        } else if (item.catalogId === 's05_stage_table') {
+          const d = suiteData.phases[item.opts.phase ?? 10] || suiteData.phases[10];
+          const rows = ['Stage,Pin_bar,Pout_bar,PR,Tin_C,Tout_C,Mass_kgs,Work_MW,Phi'].concat(
+            d.turbineStages.map(s => `S${s.stage},${s.pin},${s.pout},${s.pr},${s.tin},${s.tout},${s.mass},${s.work},${s.phi}`)
+          );
+          csv = rows.join('\n');
+          fname = `Allam_6Stage_Turbine_P${d.p}.csv`;
+        }
+        if (!csv) return;
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${fname}`);
+      }
+
+      // =========================================================================
+      // FIGURE CATALOG DRAWER
+      // =========================================================================
+      const CATALOG_TABS = [
+        { key: 'all',    label: 'All (01–09)' },
+        { key: '01',     label: '01 Fuel' },
+        { key: '02',     label: '02 Pressure' },
+        { key: '03',     label: '03 Workbench' },
+        { key: '04',     label: '04 Validation' },
+        { key: '05',     label: '05 Turbine' },
+        { key: '06',     label: '06 Flowchart' },
+        { key: '07',     label: '07 PFD' },
+        { key: '08',     label: '08 HMB' },
+        { key: '09',     label: '09 ASU Calc' },
+        { key: 'custom', label: 'Custom / Notes' }
+      ];
+
+      function renderCatalogDrawer() {
+        const tabsEl = document.getElementById('catalogTabs');
+        tabsEl.innerHTML = CATALOG_TABS.map(t => {
+          const act = state.catalogFilter === t.key;
+          return `<button type="button" data-cat-tab="${t.key}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition ${
+            act ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+          }">${t.label}</button>`;
+        }).join('');
+        tabsEl.querySelectorAll('button[data-cat-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.catalogFilter = btn.dataset.catTab;
+            renderCatalogDrawer();
+          });
+        });
+
+        const q = state.catalogSearch.trim().toLowerCase();
+        const filtered = CATALOG.filter(c => {
+          if (state.catalogFilter !== 'all' && c.studio !== state.catalogFilter) return false;
+          if (!q) return true;
+          return `${c.studio} ${c.studioName} ${c.title} ${c.desc}`.toLowerCase().includes(q);
+        });
+
+        document.getElementById('catalogStatsText').textContent = `${filtered.length} figures available · ${state.items.length} on board`;
+
+        const listEl = document.getElementById('catalogList');
+        if (!filtered.length) {
+          listEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">No figures match "${escapeHtml(state.catalogSearch)}".</div>`;
+          return;
+        }
+
+        listEl.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">` + filtered.map(c => {
+          const countOnBoard = state.items.filter(i => i.catalogId === c.id).length;
+          const isAdded = countOnBoard > 0;
+          const kindTag = c.kind === 'embed' ? 'Live Interactive Embed' : (c.kind === 'table' ? 'Data Table + CSV' : (c.kind === 'chart' ? 'Native Chart + PNG' : 'Report Block'));
+          return `
+            <div class="rounded-xl border p-3.5 flex flex-col justify-between gap-2.5 transition ${
+              isAdded ? 'border-blue-300 bg-blue-50/40' : 'border-slate-200 bg-white hover:border-slate-300'
+            }">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded border font-mono text-[10px] font-bold ${c.badge}">${escapeHtml(c.studioName)}</span>
+                  <span class="text-[10px] font-semibold text-slate-500">${kindTag}</span>
+                </div>
+                <div class="text-xs font-bold text-slate-900">${escapeHtml(c.title)}</div>
+                <p class="text-[11px] text-slate-600 leading-relaxed">${escapeHtml(c.desc)}</p>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                ${isAdded && !c.allowMultiple
+                  ? `<span class="text-[11px] font-bold text-blue-700">✓ Added to board</span>
+                     <button type="button" data-cat-remove="${c.id}" class="px-3 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-semibold cursor-pointer">Remove</button>`
+                  : `<span class="text-[11px] text-slate-500">${countOnBoard > 0 ? `${countOnBoard} on board` : 'Ready to add'}</span>
+                     <button type="button" data-cat-add="${c.id}" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-[11px] font-semibold cursor-pointer transition">+ Add to Board</button>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('') + `</div>`;
+
+        listEl.querySelectorAll('button[data-cat-add]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const newItem = makeItem({ catalogId: btn.dataset.catAdd });
+            if (newItem) {
+              state.items.push(newItem);
+              persistActiveBoard();
+              renderBoard();
+              renderCatalogDrawer();
+              showToast(`Added: ${newItem.customTitle}`);
+            }
+          });
+        });
+
+        listEl.querySelectorAll('button[data-cat-remove]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.items = state.items.filter(i => i.catalogId !== btn.dataset.catRemove);
+            persistActiveBoard();
+            renderBoard();
+            renderCatalogDrawer();
+            showToast('Removed from board');
+          });
+        });
+      }
+
+      function openCatalog() {
+        renderCatalogDrawer();
+        document.getElementById('catalogBackdrop').classList.remove('hidden');
+      }
+      function closeCatalog() {
+        document.getElementById('catalogBackdrop').classList.add('hidden');
+      }
+
+      // =========================================================================
+      // SAVED NAMED BOARDS (localStorage) + JSON EXPORT/IMPORT
+      // =========================================================================
+      function getSavedBoardsMap() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SAVED_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (_) { return {}; }
+      }
+
+      function renderSavedBoardsDropdown(selectedName = '') {
+        const sel = document.getElementById('savedBoardsSelect');
+        const delBtn = document.getElementById('btnDeleteSavedBoard');
+        if (!sel) return;
+        const map = getSavedBoardsMap();
+        const names = Object.keys(map).sort();
+        sel.innerHTML = `<option value="">Saved Boards (${names.length})…</option>` +
+          names.map(n => `<option value="${escapeHtml(n)}" ${n === selectedName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
+        if (delBtn) delBtn.classList.toggle('hidden', !sel.value);
+      }
+
+      function renderAll() {
+        applyThemeClass();
+        document.getElementById('missingDataAlert').classList.toggle('hidden', Boolean(suiteData && suiteData.phases));
+        document.getElementById('boardTitle').textContent = state.title;
+        document.getElementById('boardSubtitle').textContent = state.subtitle;
+        const pinBadge = document.getElementById('phasePinBadge');
+        if (state.pinnedPhase !== null) {
+          pinBadge.textContent = `Pinned: P${state.pinnedPhase}`;
+          pinBadge.classList.remove('hidden');
+        } else {
+          pinBadge.classList.add('hidden');
+        }
+        renderKpiStrip();
+        renderBoard();
+        renderSavedBoardsDropdown();
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2400);
+      }
+
+      // =========================================================================
+      // POSTMESSAGE BRIDGE WITH PARENT (index.html) & EMBEDDED CHILD STUDIOS
+      // =========================================================================
+      window.addEventListener('message', e => {
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object') return;
+
+        // From parent index.html
+        if (msg.type === 'ALLAM_SUITE_SYNC') {
+          let needsRender = false;
+          if (msg.suiteData && msg.suiteData.phases) {
+            suiteData = msg.suiteData;
+            needsRender = true;
+          }
+          if (msg.studioPaths && typeof msg.studioPaths === 'object') {
+            studioPaths = { ...DEFAULT_STUDIO_FILES, ...msg.studioPaths };
+          }
+          if (msg.theme && ['web', 'viva', 'journal', 'bw'].includes(msg.theme) && msg.theme !== state.theme) {
+            state.theme = msg.theme;
+            needsRender = true;
+          }
+          const incomingPhase = (msg.phase === null || msg.phase === undefined) ? null : Number(msg.phase);
+          if (incomingPhase !== state.pinnedPhase) {
+            state.pinnedPhase = incomingPhase;
+            // Sync single-phase cards automatically when user pins a phase in top bar
+            if (incomingPhase !== null) {
+              state.items.forEach(it => {
+                const cat = CATALOG.find(c => c.id === it.catalogId);
+                if (cat && cat.hasPhasePicker) it.opts.phase = incomingPhase;
+              });
+            }
+            needsRender = true;
+          }
+          if (needsRender) {
+            renderAll();
+            syncAllEmbeddedIframes();
+          }
+          return;
+        }
+
+        // From an inner embedded child studio (01–09)
+        if (msg.type === 'ALLAM_CHILD_READY') {
+          Object.entries(embedFrameMeta).forEach(([uid, meta]) => {
+            if (meta.iframe && meta.iframe.contentWindow === e.source) {
+              syncEmbeddedIframe(uid);
+            }
+          });
+        }
+      });
+
+      // =========================================================================
+      // BIND UI EVENTS
+      // =========================================================================
+      function bindEvents() {
+        document.getElementById('btnOpenCatalog').addEventListener('click', openCatalog);
+        document.getElementById('btnEmptyOpenCatalog').addEventListener('click', openCatalog);
+        document.getElementById('btnEmptyLoadViva').addEventListener('click', () => applyPreset('viva'));
+        document.getElementById('btnCloseCatalog').addEventListener('click', closeCatalog);
+        document.getElementById('btnCatalogDone').addEventListener('click', closeCatalog);
+        document.getElementById('catalogBackdrop').addEventListener('click', e => {
+          if (e.target.id === 'catalogBackdrop') closeCatalog();
+        });
+        document.getElementById('catalogSearch').addEventListener('input', e => {
+          state.catalogSearch = e.target.value;
+          renderCatalogDrawer();
+        });
+
+        document.getElementById('presetSelect').addEventListener('change', e => {
+          if (e.target.value) {
+            applyPreset(e.target.value);
+            e.target.value = '';
+          }
+        });
+
+        document.querySelectorAll('.col-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.cols = Number(btn.dataset.cols);
+            persistActiveBoard();
+            renderBoard();
+          });
+        });
+
+        document.getElementById('chkShowKpis').addEventListener('change', e => {
+          state.showKpis = e.target.checked;
+          persistActiveBoard();
+          renderKpiStrip();
+        });
+
+        document.getElementById('localThemeSelect').addEventListener('change', e => {
+          state.theme = e.target.value;
+          renderAll();
+          syncAllEmbeddedIframes();
+        });
+
+        document.getElementById('boardTitle').addEventListener('blur', e => {
+          state.title = e.target.textContent.trim() || state.title;
+          persistActiveBoard();
+        });
+        document.getElementById('boardSubtitle').addEventListener('blur', e => {
+          state.subtitle = e.target.textContent.trim();
+          persistActiveBoard();
+        });
+
+        document.getElementById('btnAddNoteQuick').addEventListener('click', () => {
+          const it = makeItem({ catalogId: 'util_note' });
+          state.items.push(it);
+          persistActiveBoard();
+          renderBoard();
+          showToast('Added editable Note card');
+        });
+
+        document.getElementById('btnAddImageQuick').addEventListener('click', () => {
+          pendingImageReplaceUid = null;
+          document.getElementById('fileUploadFigure').click();
+        });
+
+        document.getElementById('fileUploadFigure').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = String(reader.result || '');
+            if (pendingImageReplaceUid) {
+              const it = state.items.find(x => x.uid === pendingImageReplaceUid);
+              if (it) it.opts.dataUrl = dataUrl;
+              pendingImageReplaceUid = null;
+            } else {
+              const it = makeItem({
+                catalogId: 'util_image',
+                customTitle: file.name.replace(/\.[^.]+$/, ''),
+                opts: { dataUrl }
+              });
+              state.items.push(it);
+            }
+            persistActiveBoard();
+            renderBoard();
+            showToast(`Inserted figure: ${file.name}`);
+            e.target.value = '';
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById('btnClearBoard').addEventListener('click', () => {
+          if (!state.items.length) return;
+          if (!confirm('Clear all figures from the current Executive Summary board?')) return;
+          state.items = [];
+          persistActiveBoard();
+          renderBoard();
+          showToast('Board cleared');
+        });
+
+        document.getElementById('btnPrintReport').addEventListener('click', () => window.print());
+
+        // Saved Boards
+        document.getElementById('btnSaveBoardAs').addEventListener('click', () => {
+          const name = prompt('Save this board layout as (e.g., Viva Defense, Supervisor Update):', state.title.slice(0, 40));
+          if (!name || !name.trim()) return;
+          const map = getSavedBoardsMap();
+          map[name.trim()] = {
+            title: state.title,
+            subtitle: state.subtitle,
+            cols: state.cols,
+            showKpis: state.showKpis,
+            items: state.items
+          };
+          try { localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(map)); } catch (_) {}
+          renderSavedBoardsDropdown(name.trim());
+          showToast(`Saved board "${name.trim()}"`);
+        });
+
+        document.getElementById('savedBoardsSelect').addEventListener('change', e => {
+          const name = e.target.value;
+          const delBtn = document.getElementById('btnDeleteSavedBoard');
+          if (delBtn) delBtn.classList.toggle('hidden', !name);
+          if (!name) return;
+          const map = getSavedBoardsMap();
+          const b = map[name];
+          if (!b) return;
+          state.title = b.title || state.title;
+          state.subtitle = b.subtitle || '';
+          state.cols = b.cols || 2;
+          state.showKpis = typeof b.showKpis === 'boolean' ? b.showKpis : true;
+          state.items = (b.items || []).map(makeItem).filter(Boolean);
+          persistActiveBoard();
+          renderAll();
+          renderSavedBoardsDropdown(name);
+          showToast(`Loaded board "${name}"`);
+        });
+
+        document.getElementById('btnDeleteSavedBoard').addEventListener('click', () => {
+          const sel = document.getElementById('savedBoardsSelect');
+          const name = sel && sel.value;
+          if (!name) return;
+          if (!confirm(`Delete saved board "${name}"?`)) return;
+          const map = getSavedBoardsMap();
+          delete map[name];
+          try { localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(map)); } catch (_) {}
+          renderSavedBoardsDropdown();
+          showToast(`Deleted "${name}"`);
+        });
+
+        // Export / Import Board JSON
+        document.getElementById('btnExportBoardJson').addEventListener('click', () => {
+          const payload = {
+            type: 'ALLAM_EXECUTIVE_BOARD_V1',
+            exportedAt: new Date().toISOString(),
+            title: state.title,
+            subtitle: state.subtitle,
+            cols: state.cols,
+            showKpis: state.showKpis,
+            items: state.items
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'Allam_Executive_Summary_Board.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Exported board layout JSON');
+        });
+
+        document.getElementById('btnImportBoardJson').addEventListener('click', () => {
+          document.getElementById('fileImportBoard').click();
+        });
+
+        document.getElementById('fileImportBoard').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || '{}'));
+              if (!Array.isArray(parsed.items)) throw new Error('Invalid board file');
+              state.title = parsed.title || state.title;
+              state.subtitle = parsed.subtitle || '';
+              state.cols = [1, 2, 3].includes(parsed.cols) ? parsed.cols : 2;
+              state.showKpis = typeof parsed.showKpis === 'boolean' ? parsed.showKpis : true;
+              state.items = parsed.items.map(makeItem).filter(Boolean);
+              persistActiveBoard();
+              renderAll();
+              showToast(`Imported board: ${file.name}`);
+            } catch (_) {
+              showToast('Could not parse board JSON');
+            } finally {
+              e.target.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') closeCatalog();
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        loadInitialBoard();
+        bindEvents();
+        renderAll();
+        try { window.parent.postMessage({ type: 'ALLAM_CHILD_READY' }, '*'); } catch (_) {}
+      });
+    })();
+  </script>
+</body>
+</html>
