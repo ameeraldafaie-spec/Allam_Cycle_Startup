@@ -258,9 +258,9 @@
         </div>
       </div>
 
-      <!-- TAB 4: P5 · CO2 COMPRESSION & PUMPING STAGE TRAIN + INTERCOOLING -->
+      <!-- TAB 4: P5 · CO2 COMPRESSION & PUMPING STAGE TRAIN + INTERCOOLING & HRS -->
       <div id="viewTab4" class="hidden p-3 sm:p-4 space-y-3">
-        <div id="kpiRowTab4" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs viva-hide"></div>
+        <div id="kpiRowTab4" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 text-xs viva-hide"></div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100 viva-hide no-print">
           <div class="flex items-center gap-2 flex-wrap">
@@ -268,7 +268,7 @@
             <select id="selectTrainPhase" class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono text-xs font-semibold text-slate-900 cursor-pointer"></select>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-mono text-slate-500 hidden sm:inline">Active C1–Cn (Main CO₂ Comp) &rarr; 80 bar &rarr; P1–Pm (CO₂ Pump)</span>
+            <span class="text-[11px] font-mono text-slate-500 hidden sm:inline">C1–Cn (&rarr; Recup. Int.) &rarr; 80 bar N191 &rarr; P1–Pm (IC &rarr; External HRS)</span>
             <button id="btnCopyTrainCsv" type="button" class="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold cursor-pointer transition">Copy Stage CSV</button>
           </div>
         </div>
@@ -276,7 +276,10 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="flex flex-col">
             <div class="flex items-center justify-between gap-2 px-1 mb-1">
-              <span class="text-xs font-bold text-slate-800">P5A &middot; Stage Shaft Work &amp; Intercooler Heat Rejection (MW)</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-800">P5A &middot; Stage Shaft Work &amp; Intercooler Heat Rejection (MW)</span>
+                <span class="text-[10.5px] font-mono text-slate-500 hidden xl:inline">80-bar N191 shown in table &amp; HRS footer</span>
+              </div>
               <div class="relative shrink-0 no-print" data-showhide-host="P5A"></div>
             </div>
             <div id="stage-P5A" class="stage-split relative w-full h-[350px] sm:h-[380px]">
@@ -295,7 +298,7 @@
           </div>
         </div>
 
-        <!-- Stage-by-Stage Table -->
+        <!-- Stage-by-Stage Table + 80-bar Liquefaction Row + External HRS Summary Footer -->
         <div class="overflow-x-auto rounded-xl border border-slate-200">
           <table class="w-full text-left border-collapse text-[11px] font-mono tabular-nums">
             <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 font-sans">
@@ -310,9 +313,11 @@
                 <th class="py-2 px-2 text-right font-bold">Mass (kg/s)</th>
                 <th class="py-2 px-2 text-right font-bold text-indigo-900">Work (MW)</th>
                 <th class="py-2 px-2 text-right font-bold text-rose-900">Q<sub>rej</sub> (MW)</th>
+                <th class="py-2 px-2.5 font-bold">Heat Sink</th>
               </tr>
             </thead>
             <tbody id="trainTbody" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="trainTfoot" class="bg-slate-50 border-t-2 border-slate-200"></tfoot>
           </table>
         </div>
       </div>
@@ -388,14 +393,27 @@
         P6A: { series: [{ key: 'compBar', label: 'Mechanical CO₂ Comp. Lift (≤80 bar)', def: true }, { key: 'pumpBar', label: 'Electrical CO₂ Pump Lift (>80 bar)', def: true }, { key: 'stageStep', label: 'Active Comp. Stages Step-Line [Right]', def: false }], elements: [{ key: 'stageLabels', label: 'Stage Labels (nC / mP)', def: true }, { key: 'legend', label: 'Legend', def: true }, { key: 'regimeStrip', label: 'Regime Strip & Divider', def: true }, { key: 'ref80', label: '80.0 bar Pump Suction Line', def: true }, { key: 'refCrit', label: '73.8 bar CO₂ Critical P Line', def: false }, { key: 'callouts', label: 'Callouts', def: true }] }
       };
 
+      function getPhaseHrs(d) {
+        const lastComp = (d.compStages && d.compStages.length) ? d.compStages[d.compStages.length - 1] : null;
+        const n184 = Number(d.qCoolerKnockoutMW || 0);
+        const n188 = Number(d.compExitTempC || (lastComp ? lastComp.tout : 0));
+        const n191 = Number(d.qCoolerLiquefyMW || 0);
+        const ic12 = Number(d.qPumpIC12MW || 0);
+        const ic23 = Number(d.qPumpIC23MW || 0);
+        const icTot = Number(d.qPumpICTotalMW !== undefined ? d.qPumpICTotalMW : (ic12 + ic23));
+        const hrsTot = Number(d.qHrsTotalMW !== undefined ? d.qHrsTotalMW : (n184 + n191 + icTot));
+        return { n184, n188, n191, ic12, ic23, icTot, hrsTot };
+      }
+
       function buildDefaultTakeaways() {
         const p5 = DATA[5], p10 = DATA[10], mb = MIN_BWR_PHASE;
+        const p10Hrs = getPhaseHrs(p10);
         const adv = (p10.compPenalty / p10.pumpPenalty).toFixed(1);
         return {
           tab1: `Splitting the cycle at the 80.0 bar / 15 °C 3-stage sCO₂ pump boundary separates vapor compression from dense-phase pumping: across P2–P5 (61.15 bar plateau), compressor work stays near 18.5–19.4 MW while pump work climbs 14.6 → ${p5.pumpMW.toFixed(1)} MW (${p5.pumpSharePct}% share at P5). From P6 to P10, stepping Pexh down (56.0 → 31.2 bar) shifts dominance to the compressor at P7 (${DATA[7].compSharePct}%), reaching ${p10.compMW.toFixed(1)} MW of the ${p10.totalCompMW.toFixed(1)} MW total at P10.`,
           tab2: `Parametric decoupling proves the dense-phase advantage: pump power scales linearly with Pin at ${PUMP_FIT.slope.toFixed(3)} MW/bar (x₀ = ${PUMP_FIT.x0.toFixed(1)} bar, R² = ${PUMP_FIT.r2.toFixed(3)}), whereas vapor compression follows ln(80/Pexh) (R² = ${COMP_LOG.r2.toFixed(3)}). At P10, the 3-stage pump delivers 82% of total lift (${p10.dP_pump.toFixed(1)} bar) for ${p10.pumpSharePct.toFixed(1)}% of power—an ${adv}× lower work penalty per bar above 80.0 bar.`,
           tab3: `At the 1,150 °C TIT ceiling (P9 → P10), widening expansion ratio (7.66 → 9.61) cools diffuser exhaust by −${(DATA[9].texh - p10.texh).toFixed(1)} °C and adds +${(p10.wExpMW - DATA[9].wExpMW).toFixed(1)} MW raw expansion power. After +${(p10.compMW - DATA[9].compMW).toFixed(1)} MW added compression, gross electrical gain reaches +${(p10.grossMW - DATA[9].grossMW).toFixed(1)} MW; BWR bottoms out at ${mb.bwrPct.toFixed(1)}% at P${mb.p} before settling at ${p10.bwrPct.toFixed(1)}% at P10.`,
-          tab4: `The compression train scales dynamically with backpressure: from 1 supercritical stage at P0 (0.90 MW) and 2 active stages across P1–P5 to 9 stages at P10 (66.47 MW, 32.07 MW total intercooling, final stage crossing gas → supercritical at 66.9 → 80.0 bar), followed by 3 dense-phase liquid pump stages (80 → 140 → 245 → 305 bar).`,
+          tab4: `The compression train scales from 1 supercritical stage at P0 (0.90 MW) to 9 stages at P10 (66.47 MW), whose ${p10.compQRejTotalMW.toFixed(2)} MWth interstage heat routes exclusively into the Multi-Stream Recuperator (no double-counting). External Heat Rejection (HRS) totals ${p10Hrs.hrsTot.toFixed(1)} MWth at P10 across three cold-end streams: Pass 1 exhaust pre-cooling/knockout (${p10Hrs.n184.toFixed(1)} MWth), Pass 2 80-bar CO₂ liquefaction (${p10Hrs.n191.toFixed(1)} MWth, ${p10Hrs.n188.toFixed(1)} → 15.0 °C), and Pass 3 active sCO₂ pump intercooling (${p10Hrs.icTot.toFixed(1)} MWth: IC 1→2 ${p10Hrs.ic12.toFixed(1)} + IC 2→3 ${p10Hrs.ic23.toFixed(1)} MWth).`,
           tab5: `Mapping the governing pressure envelope onto active compression and pumping stage counts across P0–P10 illustrates how the 80.0 bar / 15 °C boundary partitions the compression train. At P0 (Pin = ${DATA[0].pin.toFixed(1)} bar < 80.0 bar), the pump remains idle (${DATA[0].activePumpStages}P) and ${DATA[0].activeCompStages} compressor stage (${DATA[0].activeCompStages}C) covers the pressure rise. Across the P2–P5 diffuser-exit plateau (${p5.pexh.toFixed(2)} bar), mechanical compression stays locked at ${p5.activeCompStages}C (ΔPc = ${p5.dP_comp.toFixed(1)} bar) while dense-phase pumping ramps to ${p5.activePumpStages}P. From P6 to P10, stepping Pexh down (${DATA[6].pexh.toFixed(1)} → ${p10.pexh.toFixed(1)} bar) drives rapid compressor staging (${DATA[6].activeCompStages}C → ${p10.activeCompStages}C), even as the ${p10.activePumpStages}-stage pump supplies ${Math.round((p10.dP_pump / p10.deltaP) * 100)}% of total lift (${p10.dP_pump.toFixed(1)} vs. ${p10.dP_comp.toFixed(1)} bar).`
         };
       }
@@ -565,7 +583,7 @@
       }
 
       // =========================================================================
-      // CHART CONFIG BUILDERS (P2A, P1A, P3A, P3B, P4A, P4B, P5A, P5B)
+      // CHART CONFIG BUILDERS (P2A, P1A, P3A, P3B, P4A, P4B, P5A, P5B, P6A)
       // =========================================================================
       function buildP2AConfig(sf = 1, isExport = false) {
         const vis = getVisibleData(), th = getTheme(), fb = th.fontBump, cv = state.vis.P2A, isPct = state.compMode === 'pct';
@@ -764,18 +782,61 @@
         };
       }
 
-      // TAB 4: P5A (CO2 Stage Work & Intercooler Qrej) + P5B (Pressure Staircase)
+      // TAB 4: P5A (CO2 Stage Work & Intercooler Qrej — Comp + Pump IC) + P5B (Pressure Staircase)
       function getTrainRows(pIdx) {
         const d = DATA[pIdx] || DATA[10], rows = [];
-        (d.compStages || []).forEach(s => rows.push({ id: `C${s.stage}`, kind: 'Main CO₂ Comp', ...s }));
-        (d.pumpStages || []).forEach(s => rows.push({ id: `P${s.stage}`, kind: 'CO₂ Pump', ...s, qRej: 0 }));
+        const hrs = getPhaseHrs(d);
+        const pList = d.pumpStages || [];
+        (d.compStages || []).forEach(s => rows.push({
+          id: `C${s.stage}`,
+          kind: 'Main CO₂ Comp',
+          ...s,
+          qRej: Number(s.qRej || 0),
+          sinkType: 'recup',
+          sinkLabel: 'Recup. Int.',
+          sinkDetail: 'Multi-Stream Recuperator (R163)'
+        }));
+        pList.forEach((s, idx) => {
+          const hasNext = idx + 1 < pList.length;
+          const fallbackQ = idx === 0 && hasNext ? hrs.ic12 : (idx === 1 && hasNext ? hrs.ic23 : 0);
+          const stageQ = Number((s.qRej !== undefined && s.qRej !== null ? s.qRej : fallbackQ) || 0);
+          const icTag = idx === 0 ? 'IC 1→2' : (idx === 1 ? 'IC 2→3' : 'Final');
+          rows.push({
+            id: `P${s.stage}`,
+            kind: 'CO₂ Pump',
+            ...s,
+            qRej: stageQ,
+            sinkType: stageQ > 0 ? 'hrs' : 'none',
+            sinkLabel: stageQ > 0 ? `External HRS (${icTag})` : 'No Aftercooler',
+            sinkDetail: stageQ > 0 ? `External HRS · Pass 3 (${icTag} → 15 °C)` : 'Final Pump Stage (Direct to Recup.)'
+          });
+        });
         return rows;
       }
 
       function buildP5AConfig(sf = 1, isExport = false) {
         const th = getTheme(), fb = th.fontBump, cv = state.vis.P5A, rows = getTrainRows(state.trainPhase), datasets = [];
-        if (cv.series.work) datasets.push({ type: 'bar', label: 'Stage Work (MW)', data: rows.map(r => r.work), backgroundColor: rows.map(r => r.id.startsWith('P') ? th.teal : th.indigo), borderRadius: 3 * sf, barPercentage: 0.82, categoryPercentage: 0.72, yLabelCfg: { color: th.indigo, format: v => v.toFixed(1), offsetY: -11 } });
-        if (cv.series.qrej) datasets.push({ type: 'bar', label: 'Intercooler Heat Rejection (MW)', data: rows.map(r => r.qRej || 0), backgroundColor: th.rose, borderRadius: 3 * sf, barPercentage: 0.82, categoryPercentage: 0.72, yLabelCfg: { color: th.rose, format: v => (v > 0 ? v.toFixed(1) : ''), skipFn: v => v <= 0, offsetY: -11 } });
+        if (cv.series.work) datasets.push({
+          type: 'bar',
+          label: 'Stage Work (MW)',
+          data: rows.map(r => r.work),
+          backgroundColor: rows.map(r => r.id.startsWith('P') ? th.teal : th.indigo),
+          borderRadius: 3 * sf,
+          barPercentage: 0.82,
+          categoryPercentage: 0.74,
+          yLabelCfg: { color: th.indigo, format: v => v.toFixed(1), offsetY: -11 }
+        });
+        if (cv.series.qrej) datasets.push({
+          type: 'bar',
+          label: 'Intercooler Q_rej · Recup. (C) / Ext. HRS (P) (MW)',
+          data: rows.map(r => r.qRej || 0),
+          backgroundColor: rows.map(r => r.sinkType === 'hrs' ? th.rose : th.amber),
+          borderRadius: 3 * sf,
+          barPercentage: 0.82,
+          categoryPercentage: 0.74,
+          yLabelCfg: { color: th.rose, format: v => (v > 0 ? v.toFixed(1) : ''), skipFn: v => v <= 0, offsetY: -11 }
+        });
+        const maxStageVal = Math.max(18, ...rows.map(r => Math.max(r.work || 0, r.qRej || 0)));
         return {
           type: 'bar', data: { labels: rows.map(r => r.id), datasets },
           options: {
@@ -783,12 +844,21 @@
             interaction: { mode: 'index', intersect: false },
             plugins: {
               legend: { display: cv.elements.legend && datasets.length > 0, position: 'top', align: 'start', onClick: () => {}, labels: { usePointStyle: true, boxWidth: 8 * sf, boxHeight: 8 * sf, padding: 10 * sf, color: '#0f172a', font: { size: 9.8 * sf * fb, weight: '500' } } },
-              tooltip: isExport ? { enabled: false } : { ...CH.tooltipBase, callbacks: { title: it => `${rows[it[0].dataIndex].id} · ${rows[it[0].dataIndex].kind}`, afterBody: it => { const r = rows[it[0].dataIndex]; return `\nP: ${r.pin.toFixed(1)} → ${r.pout.toFixed(1)} bar (PR ${r.pr.toFixed(2)})\nT: ${r.tin.toFixed(1)} → ${r.tout.toFixed(1)} °C · ${r.phaseIn} → ${r.phaseOut}`; } } },
+              tooltip: isExport ? { enabled: false } : {
+                ...CH.tooltipBase,
+                callbacks: {
+                  title: it => `${rows[it[0].dataIndex].id} · ${rows[it[0].dataIndex].kind}`,
+                  afterBody: it => {
+                    const r = rows[it[0].dataIndex];
+                    return `\nP: ${r.pin.toFixed(1)} → ${r.pout.toFixed(1)} bar (PR ${r.pr.toFixed(2)})\nT: ${r.tin.toFixed(1)} → ${r.tout.toFixed(1)} °C · ${r.phaseIn} → ${r.phaseOut}\nHeat Sink: ${r.sinkDetail}`;
+                  }
+                }
+              },
               smartLabels: { enabled: true, labelMode: state.labelMode === 'off' ? 'off' : 'all', isWaterfall: true, scaleFactor: sf, theme: th }
             },
             scales: {
               x: { border: { display: true, color: th.spine, width: 1.2 * sf }, grid: { display: false }, ticks: { font: { size: 10 * sf * fb, weight: '700' }, color: '#0f172a' } },
-              y: { display: datasets.length > 0, min: 0, suggestedMax: 18, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Stage Duty / Heat Rejection (MW)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { color: '#0f172a', font: { size: 9.6 * sf * fb } } }
+              y: { display: datasets.length > 0, min: 0, suggestedMax: Math.ceil((maxStageVal + 3) / 4) * 4, border: { display: true, color: th.spine, width: 1.2 * sf }, title: { display: true, text: 'Stage Duty / Intercooler Q_rej (MW)', font: { size: 10.2 * sf * fb, weight: '700' }, color: th.indigo }, grid: { color: th.grid, lineWidth: 1 * sf }, ticks: { color: '#0f172a', font: { size: 9.6 * sf * fb } } }
             }
           }
         };
@@ -1194,14 +1264,49 @@
         });
       }
 
+      function renderSinkBadge(sinkType, sinkLabel) {
+        if (sinkType === 'recup') {
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-sans text-[10px] font-bold whitespace-nowrap">${sinkLabel}</span>`;
+        }
+        if (sinkType === 'hrs') {
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-300 font-sans text-[10px] font-bold whitespace-nowrap">${sinkLabel}</span>`;
+        }
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 font-sans text-[10px] font-medium whitespace-nowrap">${sinkLabel}</span>`;
+      }
+
       function renderTab4TableAndKPIs() {
-        const d = DATA[state.trainPhase] || DATA[10], rows = getTrainRows(state.trainPhase);
+        const d = DATA[state.trainPhase] || DATA[10];
+        const rows = getTrainRows(state.trainPhase);
+        const hrs = getPhaseHrs(d);
+        const recupTotalMW = d.p === 10 ? (d.compQRejTotalMW + 123.01) : d.compQRejTotalMW;
+
         document.getElementById('kpiRowTab4').innerHTML = `
-          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-indigo-800">Active Main CO₂ Comp.</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${d.activeCompStages} Stage(s) &middot; ${d.compMW.toFixed(2)} MW</div><div class="text-[10.5px] font-mono text-indigo-900/80 mt-0.5">${d.pexh.toFixed(2)} &rarr; 80.0 bar (PRc ${d.PR_comp.toFixed(2)})</div></div>
-          <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-rose-800">Total Comp. Intercooling</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${d.compQRejTotalMW.toFixed(2)} MW Q<sub>rej</sub></div><div class="text-[10.5px] font-mono text-rose-900/80 mt-0.5">Available for thermal integration</div></div>
-          <div class="rounded-xl border border-teal-200 bg-teal-50/70 p-2.5"><div class="text-[10px] font-bold uppercase text-teal-800">Active CO₂ Pump Stages</div><div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${d.activePumpStages} Stage(s) &middot; ${d.pumpShaftMW.toFixed(2)} MW shaft</div><div class="text-[10.5px] font-mono text-teal-900/80 mt-0.5">${d.pumpMW.toFixed(2)} MW elec. (80 &rarr; ${d.pMax.toFixed(1)} bar)</div></div>
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase text-indigo-800">Active Main CO₂ Comp.</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${d.activeCompStages} Stage(s) &middot; ${d.compMW.toFixed(2)} MW</div>
+            <div class="text-[10.5px] font-mono text-indigo-900/80 mt-0.5">${d.pexh.toFixed(2)} &rarr; 80.0 bar (Exit ${hrs.n188.toFixed(2)} &deg;C)</div>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase text-amber-800">Comp. Q<sub>rej</sub> &rarr; Recup. Int.</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${d.compQRejTotalMW.toFixed(2)} MWth</div>
+            <div class="text-[10.5px] font-mono text-amber-900/85 mt-0.5">${d.p === 10 ? '+ 123.01 ASU = 155.09 MWth (R163)' : 'Exclusive &rarr; Recuperator (Not HRS)'}</div>
+          </div>
+          <div class="rounded-xl border border-teal-200 bg-teal-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase text-teal-800">Active CO₂ Pump &amp; Pump IC</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${d.activePumpStages} Stg &middot; ${d.pumpMW.toFixed(2)} MW elec.</div>
+            <div class="text-[10.5px] font-mono text-teal-900/85 mt-0.5">Pump IC: ${hrs.icTot.toFixed(2)} MWth &rarr; External HRS</div>
+          </div>
+          <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5">
+            <div class="text-[10px] font-bold uppercase text-sky-800">Total External HRS Q<sub>rej</sub></div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${hrs.hrsTot.toFixed(2)} MWth</div>
+            <div class="text-[10.5px] font-mono text-sky-900/85 mt-0.5">N184 ${hrs.n184.toFixed(1)} + N191 ${hrs.n191.toFixed(1)} + IC ${hrs.icTot.toFixed(1)}</div>
+          </div>
         `;
-        document.getElementById('trainTbody').innerHTML = rows.map(r => `
+
+        const compRows = rows.filter(r => r.id.startsWith('C'));
+        const pumpRows = rows.filter(r => r.id.startsWith('P'));
+
+        const renderStageRow = r => `
           <tr class="${r.id.startsWith('P') ? 'bg-teal-50/40' : 'hover:bg-slate-50'}">
             <td class="py-1.5 px-2.5 font-sans font-bold text-slate-900 whitespace-nowrap">${r.id} &middot; ${r.kind}</td>
             <td class="py-1.5 px-2 text-right">${r.pin.toFixed(2)}</td>
@@ -1212,9 +1317,66 @@
             <td class="py-1.5 px-2 font-sans text-[10.5px] whitespace-nowrap"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${r.phaseIn}</span> &rarr; <span class="px-1.5 py-0.5 rounded ${r.phaseOut.includes('supercritical') ? 'bg-sky-100 text-sky-900 font-semibold' : 'bg-slate-100 text-slate-700'}">${r.phaseOut}</span></td>
             <td class="py-1.5 px-2 text-right">${r.mass.toFixed(1)}</td>
             <td class="py-1.5 px-2 text-right font-bold text-indigo-900">${r.work.toFixed(3)}</td>
-            <td class="py-1.5 px-2 text-right font-semibold text-rose-800">${(r.qRej || 0).toFixed(3)}</td>
+            <td class="py-1.5 px-2 text-right font-semibold ${r.sinkType === 'hrs' ? 'text-sky-800' : (r.sinkType === 'recup' ? 'text-amber-800' : 'text-slate-400')}">${(r.qRej || 0).toFixed(3)}</td>
+            <td class="py-1.5 px-2.5">${renderSinkBadge(r.sinkType, r.sinkLabel)}</td>
           </tr>
-        `).join('');
+        `;
+
+        const liquefactionRow = `
+          <tr class="bg-sky-50/80 border-y border-sky-200/80">
+            <td class="py-1.5 px-2.5 font-sans font-bold text-sky-950 whitespace-nowrap">HRS-P2 &middot; 80-bar Liquefaction (N191)</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-sky-900">80.00</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-sky-900">80.00</td>
+            <td class="py-1.5 px-2 text-right text-slate-500">1.000</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-sky-900">${hrs.n188.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-sky-900">15.00</td>
+            <td class="py-1.5 px-2 font-sans text-[10.5px] whitespace-nowrap"><span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900">supercritical</span> &rarr; <span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-900 font-semibold">supercritical_liquid</span></td>
+            <td class="py-1.5 px-2 text-right">${d.hpFlow.toFixed(1)}</td>
+            <td class="py-1.5 px-2 text-right text-slate-400">&mdash;</td>
+            <td class="py-1.5 px-2 text-right font-bold text-sky-900">${hrs.n191.toFixed(3)}</td>
+            <td class="py-1.5 px-2.5">${renderSinkBadge('hrs', 'External HRS (Pass 2)')}</td>
+          </tr>
+        `;
+
+        document.getElementById('trainTbody').innerHTML = [
+          ...compRows.map(renderStageRow),
+          liquefactionRow,
+          ...pumpRows.map(renderStageRow)
+        ].join('');
+
+        document.getElementById('trainTfoot').innerHTML = `
+          <tr>
+            <td colspan="11" class="p-2.5">
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2 text-[11px] font-mono">
+                <div class="rounded-lg border border-sky-200 bg-white px-2.5 py-1.5">
+                  <div class="text-[9.5px] font-sans font-bold uppercase text-sky-700">HRS Pass 1 &middot; Knockout (N184)</div>
+                  <div class="font-bold text-slate-900 mt-0.5">${hrs.n184.toFixed(3)} MWth</div>
+                  <div class="text-[10px] font-sans text-slate-500">${hrs.n184 > 0 ? 'Pre-comp exhaust cooling' : 'Inactive (P0–P8)'}</div>
+                </div>
+                <div class="rounded-lg border border-sky-200 bg-white px-2.5 py-1.5">
+                  <div class="text-[9.5px] font-sans font-bold uppercase text-sky-700">HRS Pass 2 &middot; 80-bar Liq. (N191)</div>
+                  <div class="font-bold text-slate-900 mt-0.5">${hrs.n191.toFixed(3)} MWth</div>
+                  <div class="text-[10px] font-sans text-slate-500">${hrs.n188.toFixed(2)} &rarr; 15.0 &deg;C @ 80 bar</div>
+                </div>
+                <div class="rounded-lg border border-rose-200 bg-white px-2.5 py-1.5">
+                  <div class="text-[9.5px] font-sans font-bold uppercase text-rose-700">HRS Pass 3 &middot; Pump IC</div>
+                  <div class="font-bold text-slate-900 mt-0.5">${hrs.icTot.toFixed(3)} MWth</div>
+                  <div class="text-[10px] font-sans text-slate-500">IC 1&rarr;2: ${hrs.ic12.toFixed(2)} &middot; IC 2&rarr;3: ${hrs.ic23.toFixed(2)}</div>
+                </div>
+                <div class="rounded-lg border border-sky-300 bg-sky-100/70 px-2.5 py-1.5">
+                  <div class="text-[9.5px] font-sans font-bold uppercase text-sky-900">Total External HRS Q<sub>rej</sub></div>
+                  <div class="font-extrabold text-sky-950 mt-0.5">${hrs.hrsTot.toFixed(3)} MWth</div>
+                  <div class="text-[10px] font-sans text-sky-900/80">Pass 1 + Pass 2 + Pass 3</div>
+                </div>
+                <div class="rounded-lg border border-amber-300 bg-amber-50/80 px-2.5 py-1.5">
+                  <div class="text-[9.5px] font-sans font-bold uppercase text-amber-900">Recup. Heat Int. (R163)</div>
+                  <div class="font-bold text-amber-950 mt-0.5">${recupTotalMW.toFixed(3)} MWth</div>
+                  <div class="text-[10px] font-sans text-amber-900/80">${d.p === 10 ? 'Comp 32.07 + ASU 123.01 (Excl. HRS)' : 'Comp Q_rej only (Excl. HRS)'}</div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
       }
 
       function rebuildCharts() {
@@ -1360,7 +1522,7 @@
         if (state.activeTab === 'tab5') {
           return { keys: ['P6A'], mode: 'single', tag: 'P6A_Pressure_Stage_Stack', title: 'P6A. Governing Pressure Envelope & Active Stage Stack', sub: 'Floating pressure lift split at 80.0 bar with active CO₂ compressor (C) and pump (P) stage counts across P0–P10.' };
         }
-        return { keys: ['P5A', 'P5B'], mode: 'side', splitFrac: 0.50, tag: `P5_StageTrain_P${state.trainPhase}`, title: `P5. CO₂ Compression & Pumping Stage Train — P${state.trainPhase} (${DATA[state.trainPhase].mode})`, sub: 'Stage-by-stage CO₂ work, intercooler heat rejection, and pressure staircase.' };
+        return { keys: ['P5A', 'P5B'], mode: 'side', splitFrac: 0.50, tag: `P5_StageTrain_P${state.trainPhase}`, title: `P5. CO₂ Compression & Pumping Stage Train — P${state.trainPhase} (${DATA[state.trainPhase].mode})`, sub: 'Stage-by-stage CO₂ work, compressor/pump intercooler heat rejection, and pressure staircase.' };
       }
 
       function runExport(kind) {
@@ -1458,9 +1620,29 @@
         }));
         document.getElementById('selectTrainPhase').addEventListener('change', e => { state.trainPhase = Number(e.target.value); if (state.activeTab === 'tab4') rebuildCharts(); });
         document.getElementById('btnCopyTrainCsv').addEventListener('click', () => {
+          const d = DATA[state.trainPhase] || DATA[10];
           const rows = getTrainRows(state.trainPhase);
-          const csv = ['Stage,Machine,Pin_bar,Pout_bar,PR,Tin_C,Tout_C,Phase_In,Phase_Out,Mass_kgs,Work_MW,Qrej_MW', ...rows.map(r => [r.id, `"${r.kind}"`, r.pin.toFixed(3), r.pout.toFixed(3), r.pr.toFixed(4), r.tin.toFixed(2), r.tout.toFixed(2), r.phaseIn, r.phaseOut, r.mass.toFixed(3), r.work.toFixed(3), (r.qRej || 0).toFixed(3)].join(','))].join('\n');
-          UI.copyToClipboard(csv, `Copied P${state.trainPhase} stage train CSV`);
+          const hrs = getPhaseHrs(d);
+          const compRows = rows.filter(r => r.id.startsWith('C'));
+          const pumpRows = rows.filter(r => r.id.startsWith('P'));
+          const fmtRow = r => [
+            r.id, `"${r.kind}"`, r.pin.toFixed(3), r.pout.toFixed(3), r.pr.toFixed(4),
+            r.tin.toFixed(2), r.tout.toFixed(2), r.phaseIn, r.phaseOut,
+            r.mass.toFixed(3), r.work.toFixed(3), (r.qRej || 0).toFixed(3), `"${r.sinkLabel}"`
+          ].join(',');
+          const csvLines = [
+            'Stage,Machine,Pin_bar,Pout_bar,PR,Tin_C,Tout_C,Phase_In,Phase_Out,Mass_kgs,Work_MW,Qrej_MW,Heat_Sink',
+            ['HRS_P1', '"Pre-Comp / Knockout (N184)"', d.pexh.toFixed(3), d.pexh.toFixed(3), '1.0000', '', '', 'exhaust_gas', 'gas', d.hpFlow.toFixed(3), '0.000', hrs.n184.toFixed(3), '"External HRS (Pass 1)"'].join(','),
+            ...compRows.map(fmtRow),
+            ['HRS_P2', '"80-bar CO2 Liquefaction (N191)"', '80.000', '80.000', '1.0000', hrs.n188.toFixed(2), '15.00', 'supercritical', 'supercritical_liquid', d.hpFlow.toFixed(3), '0.000', hrs.n191.toFixed(3), '"External HRS (Pass 2)"'].join(','),
+            ...pumpRows.map(fmtRow),
+            ['SUMMARY_RECUP_COMP', '"Main CO2 Comp Intercooling Total"', '', '', '', '', '', '', '', '', d.compMW.toFixed(3), d.compQRejTotalMW.toFixed(3), '"Recup. Int. (R163)"'].join(','),
+            ['SUMMARY_HRS_P1', '"HRS Pass 1: Pre-Comp / Knockout (N184)"', '', '', '', '', '', '', '', '', '0.000', hrs.n184.toFixed(3), '"External HRS"'].join(','),
+            ['SUMMARY_HRS_P2', '"HRS Pass 2: 80-bar Liquefaction (N191)"', '', '', '', '', '', '', '', '', '0.000', hrs.n191.toFixed(3), '"External HRS"'].join(','),
+            ['SUMMARY_HRS_P3', '"HRS Pass 3: Pump Intercooling (IC 1->2 + IC 2->3)"', '', '', '', '', '', '', '', '', d.pumpShaftMW.toFixed(3), hrs.icTot.toFixed(3), '"External HRS"'].join(','),
+            ['SUMMARY_HRS_TOTAL', '"Total External HRS Heat Rejection"', '', '', '', '', '', '', '', '', '', hrs.hrsTot.toFixed(3), '"External HRS Total"'].join(',')
+          ];
+          UI.copyToClipboard(csvLines.join('\n'), `Copied P${state.trainPhase} stage train & HRS CSV`);
         });
 
         document.querySelectorAll('.labelmode-btn').forEach(b => b.addEventListener('click', () => {
