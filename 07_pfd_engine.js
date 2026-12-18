@@ -1,8 +1,8 @@
 /**
- * Allam Cycle Suite — Studio 07 Planar PFD (Single-Shaft Brayton + Diffuser & 3-Pass HRS)
- * Single-shaft coupling: Generator === 6-Stage sCO2 Turbine === Main CO2 Compressor
- * Exclusive ASU / Compressor thermal integration -> Recuperator; 3-Pass External HRS (N184, N191, Pump IC).
- * Dynamic zone-anchored pipes, full editable fine print (_sub), per-box fine-print scale & hide toggle.
+ * Allam Cycle Suite — Studio 07 Planar PFD (Single-Shaft Brayton + Startup Motor + Diffuser & 3-Pass HRS)
+ * Single-shaft coupling: Generator === 6-Stage sCO2 Turbine === Main CO2 Compressor (with P0 Startup Motor)
+ * Exclusive ASU / Compressor thermal integration -> Recuperator; 3-Pass External HRS (Pre-Cool, 80-bar Liq., Pump IC).
+ * Dynamic zone-anchored pipes, full editable fine print (_sub), per-phase overrides, fine-print scale & hide toggle.
  */
 (function (global) {
   'use strict';
@@ -61,6 +61,8 @@
     { id: 'eq_gen_sub',     group: 'Equipment Boxes',      label: 'Generator Fine Print',          def: '', isSub: true },
     { id: 'eq_comp',        group: 'Equipment Boxes',      label: 'Main CO₂ Compressor Title',     def: 'Main CO₂ Compressor' },
     { id: 'eq_comp_sub',    group: 'Equipment Boxes',      label: 'Compressor Fine Print',         def: '', isSub: true },
+    { id: 'eq_motor',       group: 'Equipment Boxes',      label: 'Startup Motor Title',           def: 'Startup Motor' },
+    { id: 'eq_motor_sub',   group: 'Equipment Boxes',      label: 'Startup Motor Fine Print',      def: '', isSub: true },
     { id: 'eq_cooler',      group: 'Equipment Boxes',      label: 'Water Separator Title',         def: 'Water Separator' },
     { id: 'eq_cooler_sub',  group: 'Equipment Boxes',      label: 'Water Separator Fine Print',    def: 'H₂O Knockout · Dry CO₂', isSub: true },
     { id: 'eq_pump',        group: 'Equipment Boxes',      label: '3-Stage sCO₂ Pump Title',       def: '3-Stage sCO₂ Pump' },
@@ -75,9 +77,9 @@
     { id: 'rz_cold_sub',    group: 'Recuperator Zones',    label: 'Zone 3 Fine Print',             def: '', isSub: true },
 
     { id: 'eq_hrs',         group: 'Heat Rejection (HRS)', label: 'HRS Manifold Title',            def: 'External Heat Rejection System (HRS) — 3-Pass Manifold' },
-    { id: 'hrs_p1',         group: 'Heat Rejection (HRS)', label: 'HRS Pass 1 Title (N184)',       def: 'Pass 1 · Pre-Comp / H₂O' },
+    { id: 'hrs_p1',         group: 'Heat Rejection (HRS)', label: 'HRS Pass 1 Title (Pre-Cool)',   def: 'Pass 1 · Pre-Comp / H₂O' },
     { id: 'hrs_p1_sub',     group: 'Heat Rejection (HRS)', label: 'HRS Pass 1 Fine Print',         def: '', isSub: true },
-    { id: 'hrs_p2',         group: 'Heat Rejection (HRS)', label: 'HRS Pass 2 Title (N191)',       def: 'Pass 2 · 80-bar Liquefaction' },
+    { id: 'hrs_p2',         group: 'Heat Rejection (HRS)', label: 'HRS Pass 2 Title (80-bar Liq)', def: 'Pass 2 · 80-bar Liquefaction' },
     { id: 'hrs_p2_sub',     group: 'Heat Rejection (HRS)', label: 'HRS Pass 2 Fine Print',         def: '', isSub: true },
     { id: 'hrs_p3',         group: 'Heat Rejection (HRS)', label: 'HRS Pass 3 Title (Pump IC)',    def: 'Pass 3 · Pump Intercooling' },
     { id: 'hrs_p3_sub',     group: 'Heat Rejection (HRS)', label: 'HRS Pass 3 Fine Print',         def: '', isSub: true },
@@ -117,7 +119,7 @@
     { id: 'st_qint_sub',    group: 'Stream Labels',        label: 'Stream 9 Fine Print',           def: '', isSub: true },
     { id: 'st_bleed',       group: 'Stream Labels',        label: 'Stream 10: Bleed Flow',         def: '' },
     { id: 'st_bleed_sub',   group: 'Stream Labels',        label: 'Stream 10 Fine Print',          def: '', isSub: true },
-    { id: 'st_hrs_p1',      group: 'Stream Labels',        label: 'Stream 11: HRS Pass 1 (N184)',  def: '' },
+    { id: 'st_hrs_p1',      group: 'Stream Labels',        label: 'Stream 11: HRS Pass 1',         def: '' },
     { id: 'st_hrs_p1_sub',  group: 'Stream Labels',        label: 'Stream 11 Fine Print',          def: '', isSub: true },
     { id: 'st_pump_ic',     group: 'Stream Labels',        label: 'Stream 12: Pump IC Loop',       def: '' },
     { id: 'st_pump_ic_sub', group: 'Stream Labels',        label: 'Stream 12 Fine Print',          def: '', isSub: true }
@@ -132,7 +134,8 @@
   });
 
   // Center-locked base geometry on the 1280 x 808 canvas
-  // Single-Shaft Brayton Spine at cy = 294: Generator (left) === 6-Stage Turbine (center) === Main CO2 Compressor (right)
+  // Single-Shaft Brayton Spine at cy = 294: Generator === 6-Stage Turbine === Main CO2 Compressor
+  // Startup Motor sits cleanly beneath Main CO2 Compressor (cy = 386) with zero crossed pipes
   const DEFAULT_BOXES = {
     hud_regime:  { cx: 204,  cy: 24,  w: 372, h: 28  },
     hud_metrics: { cx: 642,  cy: 24,  w: 472, h: 28  },
@@ -143,6 +146,7 @@
     eq_gen:      { cx: 136,  cy: 294, w: 136, h: 58  },
     eq_turb:     { cx: 408,  cy: 294, w: 168, h: 106 },
     eq_comp:     { cx: 678,  cy: 294, w: 168, h: 76  },
+    eq_motor:    { cx: 678,  cy: 386, w: 106, h: 34  },
     eq_diff:     { cx: 636,  cy: 186, w: 106, h: 56  },
     eq_asu:      { cx: 1022, cy: 44,  w: 222, h: 56  },
     eq_recup:    { cx: 1022, cy: 270, w: 226, h: 236 },
@@ -185,7 +189,13 @@
     return { n184, n188, n191, ic12, ic23, icTot, hrsTot };
   }
 
-  function getLbl(state, id, autoText) {
+  // Resolves phase-specific override first (state.phaseLabels[phaseP][id]), then global state.labels[id], then autoText
+  function getLbl(state, id, autoText, phaseP) {
+    const pKey = (phaseP !== undefined && phaseP !== null) ? String(phaseP) : null;
+    if (pKey && state.phaseLabels && state.phaseLabels[pKey]) {
+      const pOv = state.phaseLabels[pKey][id];
+      if (pOv !== undefined && pOv !== '') return pOv;
+    }
     const ov = state.labels && state.labels[id];
     if (ov !== undefined && ov !== '') return ov;
     return autoText !== undefined ? autoText : (DEFAULT_LABELS[id] || '');
@@ -208,11 +218,16 @@
     };
   }
 
-  function getSubText(state, id, autoSubText) {
+  function getSubText(state, id, autoSubText, phaseP) {
     const ov = getSizeOverride(state, id);
     if (ov.hideSub) return '';
     const subId = SUBTITLE_PAIRS[id];
     if (subId) {
+      const pKey = (phaseP !== undefined && phaseP !== null) ? String(phaseP) : null;
+      if (pKey && state.phaseLabels && state.phaseLabels[pKey]) {
+        const pOv = state.phaseLabels[pKey][subId];
+        if (pOv !== undefined && pOv !== '') return pOv;
+      }
       const custom = state.labels && state.labels[subId];
       if (custom !== undefined && custom !== '') return custom;
       if (autoSubText !== undefined) return autoSubText;
@@ -276,10 +291,10 @@
     return `<g class="pfd-editable" data-edit-id="${id}">${inner}<rect class="pfd-hover" x="${f(bx - 3)}" y="${f(by - 3)}" width="${f(bw + 6)}" height="${f(bh + 6)}" rx="${f(rx)}" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>${isSel ? `<rect x="${f(bx - 3)}" y="${f(by - 3)}" width="${f(bw + 6)}" height="${f(bh + 6)}" rx="${f(rx)}" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>` : ''}</g>`;
   }
 
-  function drawPill(id, state, exportMode, cx, cy, autoLine1, autoLine2, strokeCol, th, boxMap, gFs = 1, gSubFs = 1, mono = true) {
+  function drawPill(id, state, exportMode, cx, cy, autoLine1, autoLine2, strokeCol, th, boxMap, gFs = 1, gSubFs = 1, phaseP = null, mono = true) {
     if (state.vis && state.vis.telemetryPills === false) return '';
-    const line1 = getLbl(state, id, autoLine1);
-    const line2 = getSubText(state, id, autoLine2);
+    const line1 = getLbl(state, id, autoLine1, phaseP);
+    const line2 = getSubText(state, id, autoLine2, phaseP);
     if (!line1 && !line2) return '';
 
     const ov = getSizeOverride(state, id);
@@ -289,7 +304,6 @@
     const minTwoLineH = line2 ? Math.round(fs1Base + fs2Base + 10) : Math.round(fs1Base + 8);
     const autoH = Math.max(line2 ? 28 : 18, minTwoLineH);
     const w = ov.w || autoW;
-    // Prevent 2-line pills (like saved st_qasu h=20) from overflowing their border
     const h = ov.h ? (line2 ? Math.max(ov.h, Math.round(fs1Base * 0.85 + fs2Base * 0.85 + 8)) : ov.h) : autoH;
     const x = cx - w / 2, y = cy - h / 2;
     if (boxMap) boxMap[id] = { x, y, w: Math.round(w), h: Math.round(h), autoW, autoH };
@@ -327,7 +341,7 @@
   }
 
   // =========================================================================
-  // 1. SINGLE-SHAFT BRAYTON PLANAR PFD (+ DIFFUSER, SEPARATOR & 3-PASS HRS)
+  // 1. SINGLE-SHAFT BRAYTON PLANAR PFD (+ STARTUP MOTOR, DIFFUSER & 3-PASS HRS)
   // =========================================================================
   function buildPlanarPFD(d, state, { exportMode = false, compact = false } = {}) {
     const th = THEMES[state.theme] || THEMES.web, sw = th.strokeW, vis = state.vis || {};
@@ -339,7 +353,8 @@
     const sans = "'Inter', system-ui, sans-serif", mono = "'JetBrains Mono', monospace";
     const W = 1280;
     const H = showHrs ? (compact ? 752 : 808) : 648;
-    const isP0 = d.p === 0, isP10 = d.p === 10, isFired = d.p >= 1, isBleed = d.extraction > 0.01, isPump = d.pumpMW > 0.01;
+    const pIdx = d.p;
+    const isP0 = pIdx === 0, isP10 = pIdx === 10, isFired = pIdx >= 1, isBleed = d.extraction > 0.01, isPump = d.pumpMW > 0.01;
     const qAsu = getQAsuMW(state), qAsuStr = fmtQ(qAsu);
     const hrs = getPhaseHrs(d);
     const isPass1Active = hrs.n184 > 0.01;
@@ -354,8 +369,19 @@
       boxMap[id] = { x: B[id].x, y: B[id].y, w: Math.round(B[id].w), h: Math.round(B[id].h), autoW: B[id].autoW, autoH: B[id].autoH };
     });
 
-    // Resolve the 3 internal Recuperator sub-zones relative to eq_recup's current live dimensions
-    // Top: Hot Exhaust Pass | Middle: Blade Coolant + ASU/Comp Heat | Bottom: HP Recycle & Diluent Pass
+    // Keep Startup Motor cleanly separated below Compressor even if Compressor height is increased
+    const comp = B.eq_comp;
+    const motor = B.eq_motor;
+    const minMotorTop = comp.bot + 26;
+    if (motor.top < minMotorTop) {
+      motor.top = minMotorTop;
+      motor.y = minMotorTop;
+      motor.bot = motor.top + motor.h;
+      motor.cy = motor.top + motor.h / 2;
+      boxMap.eq_motor = { x: motor.x, y: motor.y, w: Math.round(motor.w), h: Math.round(motor.h), autoW: motor.autoW, autoH: motor.autoH };
+    }
+
+    // Resolve the 3 internal Recuperator sub-zones relative to eq_recup's live dimensions
     const rec = B.eq_recup;
     const zGap = 8, zHdr = 30;
     const zAvailH = Math.max(108, rec.h - zHdr - 12);
@@ -409,20 +435,21 @@
     out.push(buildMarkers(th));
     out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${th.bg}"/>`);
 
-    // Top Editable Regime Badge & Metrics Pill Strip (with clear space above O2 pipe)
+    // Top Editable Regime Badge & Metrics Pill Strip
     if (!compact && showTopBanner) {
       const hudReg = B.hud_regime, hudMet = B.hud_metrics;
-      const autoTag = d.p === 0 ? 'P0 · Zero-Fuel Motoring (η_is = 0)' : (d.p === 1 ? 'P1 · FSNL Ignition' : (d.p === 9 ? 'P9 · Base Load (ASU Decoupled)' : (d.p === 10 ? 'P10 · Design Point (ASU Integrated)' : `P${d.p} · Part-Load Ramp (${d.cond})`)));
-      const regTxt = getLbl(state, 'hud_regime', autoTag);
+      const autoTag = isP0 ? 'P0 · Zero-Fuel Motoring (η_is = 0)' : (pIdx === 1 ? 'P1 · FSNL Ignition' : (pIdx === 9 ? 'P9 · Base Load (ASU Decoupled)' : (isP10 ? 'P10 · Design Point (ASU Integrated)' : `P${pIdx} · Part-Load Ramp (${d.cond})`)));
+      const regTxt = getLbl(state, 'hud_regime', autoTag, pIdx);
       const regFs = fitFontSize(regTxt, 11.2 * th.fontBump * gFs * hudReg.fsMul, hudReg.w - 20, false);
       out.push(editableWrap('hud_regime', state, exportMode, hudReg.x, hudReg.y, hudReg.w, hudReg.h,
-        `<rect x="${f(hudReg.x)}" y="${f(hudReg.y)}" width="${f(hudReg.w)}" height="${f(hudReg.h)}" rx="7" fill="#f8fafc" stroke="${isP10 ? th.cold : (d.p === 9 ? th.warm : th.boxStroke)}" stroke-width="1.3"/>` +
+        `<rect x="${f(hudReg.x)}" y="${f(hudReg.y)}" width="${f(hudReg.w)}" height="${f(hudReg.h)}" rx="7" fill="#f8fafc" stroke="${isP10 ? th.cold : (pIdx === 9 ? th.warm : th.boxStroke)}" stroke-width="1.3"/>` +
         `<text x="${f(hudReg.cx)}" y="${f(hudReg.cy)}" text-anchor="middle" dominant-baseline="central" font-family="${sans}" font-size="${f(regFs)}" font-weight="800" fill="${th.text}">${esc(regTxt)}</text>`
       ));
 
       const qAsuSummary = isP10 ? ` · Q_ASU: ${qAsuStr} MWth` : '';
-      const autoMet = `W_elec: ${d.grossMW.toFixed(1)} MW · Eff: ${d.eff === null ? 'N/A' : d.eff.toFixed(1) + '%'} · Q_HRS: ${hrs.hrsTot.toFixed(1)} MWth${qAsuSummary}`;
-      const metTxt = getLbl(state, 'hud_metrics', autoMet);
+      const powerLead = isP0 ? `Motoring: ${d.compMW.toFixed(1)} MW` : `W_elec: ${d.grossMW.toFixed(1)} MW`;
+      const autoMet = `${powerLead} · Eff: ${d.eff === null ? 'N/A' : d.eff.toFixed(1) + '%'} · Q_HRS: ${hrs.hrsTot.toFixed(1)} MWth${qAsuSummary}`;
+      const metTxt = getLbl(state, 'hud_metrics', autoMet, pIdx);
       const metFs = fitFontSize(metTxt, 9.3 * th.fontBump * gFs * hudMet.fsMul, hudMet.w - 18, true);
       out.push(editableWrap('hud_metrics', state, exportMode, hudMet.x, hudMet.y, hudMet.w, hudMet.h,
         `<rect x="${f(hudMet.x)}" y="${f(hudMet.y)}" width="${f(hudMet.w)}" height="${f(hudMet.h)}" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>` +
@@ -430,21 +457,49 @@
       ));
     }
 
-    // ---- DYNAMICALLY ANCHORED PIPES (ALL RECUPERATOR PORTS FOLLOW RESIZING) ----
+    // ---- DYNAMICALLY ANCHORED PIPES & MECHANICAL SHAFTS ----
     const pipe = (pathD, col, mEnd, dash = '', wMul = 1) =>
       `<path d="${pathD}" fill="none" stroke="${col}" stroke-width="${f(sw * wMul)}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ''}${mEnd ? ` marker-end="url(#${mEnd})"` : ''}/>`;
 
     const comb = B.eq_comb, turb = B.eq_turb, diff = B.eq_diff, gen = B.eq_gen;
-    const sep = B.eq_cooler, comp = B.eq_comp, pump = B.eq_pump;
+    const sep = B.eq_cooler, pump = B.eq_pump;
     const fuel = B.eq_fuel, lox = B.eq_lox, preheat = B.eq_preheat, asu = B.eq_asu, bleed = B.eq_bleed;
 
-    // 1. HORIZONTAL SINGLE-SHAFT BRAYTON MECHANICAL COUPLING (Generator === Turbine === Main CO2 Compressor)
+    // 1. HORIZONTAL SINGLE-SHAFT BRAYTON COUPLING (Generator === Turbine === Main CO2 Compressor)
+    // At P0: Generator segment is unloaded (dashed idle), while Startup Motor drives Compressor & Turbine
     const shaftY = turb.cy;
-    out.push(`<line x1="${f(gen.right)}" y1="${f(shaftY)}" x2="${f(comp.left)}" y2="${f(shaftY)}" stroke="${th.shaft}" stroke-width="6.2"/>`);
-    out.push(`<line x1="${f(gen.right)}" y1="${f(shaftY)}" x2="${f(comp.left)}" y2="${f(shaftY)}" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="6 4"/>`);
-    const drawCoupling = xPos => `<rect x="${f(xPos - 4)}" y="${f(shaftY - 8)}" width="8" height="16" rx="2" fill="#e2e8f0" stroke="${th.shaft}" stroke-width="1.4"/>`;
-    out.push(drawCoupling((gen.right + turb.left) / 2));
-    out.push(drawCoupling((turb.right + comp.left) / 2));
+    const drawCoupling = (xPos, yPos, active = true) =>
+      `<rect x="${f(xPos - 4)}" y="${f(yPos - 7.5)}" width="8" height="15" rx="2" fill="${active ? '#e2e8f0' : '#f8fafc'}" stroke="${active ? th.shaft : th.idleStroke}" stroke-width="1.3"/>`;
+
+    // Left shaft segment: Generator <-> Turbine
+    if (isP0) {
+      out.push(`<line x1="${f(gen.right)}" y1="${f(shaftY)}" x2="${f(turb.left)}" y2="${f(shaftY)}" stroke="${th.idleStroke}" stroke-width="4.2" stroke-dasharray="6 4"/>`);
+    } else {
+      out.push(`<line x1="${f(gen.right)}" y1="${f(shaftY)}" x2="${f(turb.left)}" y2="${f(shaftY)}" stroke="${th.shaft}" stroke-width="6.0"/>`);
+      out.push(`<line x1="${f(gen.right)}" y1="${f(shaftY)}" x2="${f(turb.left)}" y2="${f(shaftY)}" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="6 4"/>`);
+    }
+    out.push(drawCoupling((gen.right + turb.left) / 2, shaftY, !isP0));
+
+    // Right shaft segment: Turbine <-> Main CO2 Compressor (always mechanically coupled)
+    out.push(`<line x1="${f(turb.right)}" y1="${f(shaftY)}" x2="${f(comp.left)}" y2="${f(shaftY)}" stroke="${th.shaft}" stroke-width="6.0"/>`);
+    out.push(`<line x1="${f(turb.right)}" y1="${f(shaftY)}" x2="${f(comp.left)}" y2="${f(shaftY)}" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="6 4"/>`);
+    out.push(drawCoupling((turb.right + comp.left) / 2, shaftY, true));
+
+    // Vertical Startup Motor Drive Shaft: Startup Motor <-> Bottom Center of Main CO2 Compressor
+    const cInset = Math.round(comp.h * 0.14);
+    const compBotAtX = xPos => {
+      const frac = clampRange((xPos - comp.left) / Math.max(1, comp.w), 0, 1);
+      return (comp.bot - cInset) + cInset * frac;
+    };
+    const motorShaftTopY = compBotAtX(comp.cx);
+    if (isP0) {
+      out.push(`<line x1="${f(comp.cx)}" y1="${f(motorShaftTopY)}" x2="${f(motor.cx)}" y2="${f(motor.top)}" stroke="${th.heat}" stroke-width="5.2"/>`);
+      out.push(`<line x1="${f(comp.cx)}" y1="${f(motorShaftTopY)}" x2="${f(motor.cx)}" y2="${f(motor.top)}" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="4 3"/>`);
+    } else {
+      out.push(`<line x1="${f(comp.cx)}" y1="${f(motorShaftTopY)}" x2="${f(motor.cx)}" y2="${f(motor.top)}" stroke="${th.idleStroke}" stroke-width="3.6" stroke-dasharray="4 3"/>`);
+    }
+    const motorCplY = (motorShaftTopY + motor.top) / 2;
+    out.push(`<rect x="${f(comp.cx - 7)}" y="${f(motorCplY - 3.5)}" width="14" height="7" rx="2" fill="${isP0 ? '#ffedd5' : '#f8fafc'}" stroke="${isP0 ? th.heat : th.idleStroke}" stroke-width="1.2"/>`);
 
     // 2. Feeds into Combustor (Left): Fuel, LOX, External Preheat
     const feedMidX = Math.round((Math.max(fuel.right, lox.right, preheat.right) + comb.left) / 2);
@@ -452,11 +507,11 @@
     out.push(pipe(`M ${f(lox.right)} ${f(lox.cy)} L ${f(comb.left - 2)} ${f(lox.cy)}`, (isFired && !isP10) ? th.o2 : th.idleStroke, (isFired && !isP10) ? 'aO2' : 'aIdle', (isFired && !isP10) ? '' : '5 3'));
     out.push(pipe(`M ${f(preheat.right)} ${f(preheat.cy)} L ${feedMidX} ${f(preheat.cy)} L ${feedMidX} ${f(comb.bot - comb.h * 0.22)} L ${f(comb.left - 2)} ${f(comb.bot - comb.h * 0.22)}`, isP0 ? th.heat : th.idleStroke, isP0 ? 'aHeat' : 'aIdle', isP0 ? '' : '5 3'));
 
-    // 3. Integrated ASU -> Online O2 along clean top lane (clear below Top Metrics Strip) to Combustor top
+    // 3. Integrated ASU -> Online O2 along clean top lane to Combustor top
     const o2LaneY = Math.max(58, Math.min(asu.bot - 12, comb.top - 24));
     out.push(pipe(`M ${f(asu.left)} ${f(o2LaneY)} L ${f(comb.cx)} ${f(o2LaneY)} L ${f(comb.cx)} ${f(comb.top - 2)}`, isP10 ? th.o2 : th.idleStroke, isP10 ? 'aO2' : 'aIdle', isP10 ? '' : '6 4'));
 
-    // 4. Hot Gas Spine: Combustor -> Turbine Inlet -> Turbine Exhaust -> Diffuser -> Recuperator Hot Pass (zone-anchored!)
+    // 4. Hot Gas Spine: Combustor -> Turbine -> Diffuser -> Recuperator Hot Pass (zone-anchored!)
     const tInX = Math.round(turb.left + turb.w * 0.28);
     const tInY = Math.round(turb.top + turb.h * 0.14);
     const tExX = Math.round(turb.right - turb.w * 0.16);
@@ -464,17 +519,16 @@
     out.push(pipe(`M ${f(comb.right)} ${f(comb.cy + 14)} L ${tInX} ${f(comb.cy + 14)} L ${tInX} ${f(tInY - 2)}`, isFired ? th.hot : th.warm, 'aHot', '', 1.25));
     out.push(pipe(`M ${tExX} ${f(tExY)} L ${tExX} ${f(diff.cy)} L ${f(diff.left - 2)} ${f(diff.cy)}`, th.diffuser, 'aDiff', '', 1.2));
 
-    // Diffuser -> Recuperator Hot Pass (follows rzHot.cy dynamically when eq_recup is resized)
     const diffDogX = Math.round(diff.right + 28);
     const hotPortY = rzHot.cy;
     out.push(pipe(buildHorizDogleg(diff.right, diff.cy, rec.left - 2, hotPortY, diffDogX), isFired ? th.warm : th.cold, 'aWarm', '', 1.2));
 
-    // 5. Diluent CO2: Recuperator Top-Left (moves with rec.left & rec.top) -> Combustor Right
+    // 5. Diluent CO2: Recuperator Top-Left -> Combustor Right
     const dilLaneY = Math.max(o2LaneY + 42, Math.min(comb.top + 16, diff.top - 32));
     const recDilX = Math.round(rec.left + 26);
     out.push(pipe(`M ${recDilX} ${f(rec.top)} L ${recDilX} ${f(dilLaneY)} L ${f(comb.right + 2)} ${f(dilLaneY)}`, th.warm, 'aWarm', '', 1.15));
 
-    // 6. 400 °C Turbine Blade Coolant: Recuperator Zone 2 Upper Port (follows rzCool) -> Turbine Top
+    // 6. 400 °C Turbine Blade Coolant: Recuperator Zone 2 Upper Port -> Turbine Top
     const coolPortY = Math.round(rzCool.top + Math.min(14, rzCool.h * 0.25));
     const coolLaneY = Math.round((diff.bot + comp.top) / 2);
     const coolStepX = Math.round(rec.left - 20);
@@ -489,53 +543,53 @@
     const compHeatPortY = Math.round(rzCool.top + rzCool.h * 0.72);
     const compHeatMidX = Math.round((comp.right + rec.left) / 2);
     if (vis.thermalInt !== false) {
-      // Vertical Q_ASU dashed arrow: ASU bottom -> Recuperator top (follows rec.top!)
       out.push(pipe(`M ${f(asu.cx)} ${f(asu.bot)} L ${f(rec.cx)} ${f(rec.top - 2)}`, isP10 ? th.heat : th.idleStroke, isP10 ? 'aHeat' : 'aIdle', '5 3', 1.2));
-      // Main CO2 Compressor interstage Q_rej -> Recuperator Zone 2 Lower Port (follows rzCool!)
       out.push(pipe(buildHorizDogleg(comp.right, comp.cy, rec.left - 2, compHeatPortY, compHeatMidX), th.heat, 'aHeat', '5 3', 1.1));
     }
 
-    // 8. Recuperator Bottom -> Water Separator -> V-CUS Bleed (follows rec.bot!)
+    // 8. Recuperator Bottom -> Water Separator -> V-CUS Bleed
     const recSepX = clampRange(sep.cx, rec.left + 26, rec.right - 22);
     out.push(pipe(`M ${f(recSepX)} ${f(rec.bot)} L ${f(recSepX)} ${f(sep.top - 2)}`, th.cold, 'aCold', '', 1.15));
     out.push(pipe(`M ${f(sep.right)} ${f(sep.cy)} L ${f(bleed.left - 2)} ${f(bleed.cy)}`, isBleed ? th.bleed : th.idleStroke, isBleed ? 'aBleed' : 'aIdle', isBleed ? '' : '5 3'));
 
-    // 9. Bottom Cold-End Routing: Through Horizontal 3-Pass HRS Manifold OR Direct Fallback Spine
-    let sepDropX = sep.cx, p1UpX = 810, compDropX = comp.cx - 32, p2UpX = 548, p3DropX = pump.cx - 22, p3RetX = pump.cx + 22;
-    const compSucX = Math.round(comp.cx + 34);
-    const compSucTurnY = Math.round(comp.bot + 36);
+    // 9. Bottom Cold-End Routing: Cleared neatly around Startup Motor (left = compDropX, right = compSucX)
+    let sepDropX = sep.cx, p1UpX = 810, p2UpX = 544, p3DropX = pump.cx - 22, p3RetX = pump.cx + 22;
+    let compDropX = clampRange(Math.min(comp.left + 16, motor.left - 14), hrsP2.x + 36, hrsP2.x + hrsP2.w - 18);
+    const compSucX = clampRange(Math.max(comp.right - 14, motor.right + 14), motor.right + 12, Math.min(comp.right - 6, 772));
+    const compDropStartY = compBotAtX(compDropX);
+    const compSucEndY = compBotAtX(compSucX);
+    const compSucTurnY = Math.round(Math.min(motor.top - 14, comp.bot + 20));
 
     if (showHrs) {
-      // Pass 1 (Right): Water Separator bottom -> HRS Pass 1 -> Main CO2 Compressor Suction (bottom-right)
+      // Pass 1 (Right): Water Separator -> HRS Pass 1 -> Main CO2 Compressor Suction (clears right of Startup Motor!)
       sepDropX = clampRange(sep.cx, hrsP1.x + 28, hrsP1.x + hrsP1.w - 18);
       p1UpX = clampRange(810, hrsP1.x + 14, Math.min(sep.left - 22, sepDropX - 30));
       out.push(pipe(`M ${f(sepDropX)} ${f(sep.bot)} L ${f(sepDropX)} ${f(hrsP1.top - 2)}`, th.cold, 'aCold', '', 1.15));
-      out.push(pipe(`M ${f(p1UpX)} ${f(hrsP1.top)} L ${f(p1UpX)} ${f(compSucTurnY)} L ${f(compSucX)} ${f(compSucTurnY)} L ${f(compSucX)} ${f(comp.bot + 2)}`, th.cold, 'aCold', '', 1.15));
+      out.push(pipe(`M ${f(p1UpX)} ${f(hrsP1.top)} L ${f(p1UpX)} ${f(compSucTurnY)} L ${f(compSucX)} ${f(compSucTurnY)} L ${f(compSucX)} ${f(compSucEndY + 2)}`, th.cold, 'aCold', '', 1.15));
 
-      // Pass 2 (Center): Main CO2 Compressor Discharge (bottom-left) -> HRS Pass 2 (N191 80-bar Liquefaction) -> Pump Suction
-      compDropX = clampRange(comp.cx - 32, hrsP2.x + 36, hrsP2.x + hrsP2.w - 18);
-      p2UpX = clampRange(548, hrsP2.x + 14, Math.min(compDropX - 36, hrsP2.x + hrsP2.w - 60));
-      out.push(pipe(`M ${f(compDropX)} ${f(comp.bot)} L ${f(compDropX)} ${f(hrsP2.top - 2)}`, th.warm, 'aWarm', '', 1.18));
+      // Pass 2 (Center): Main CO2 Compressor Discharge (clears left of Startup Motor!) -> HRS Pass 2 -> Pump Suction
+      p2UpX = clampRange(544, hrsP2.x + 14, Math.min(compDropX - 36, hrsP2.x + hrsP2.w - 60));
+      out.push(pipe(`M ${f(compDropX)} ${f(compDropStartY)} L ${f(compDropX)} ${f(hrsP2.top - 2)}`, th.warm, 'aWarm', '', 1.18));
       out.push(pipe(`M ${f(p2UpX)} ${f(hrsP2.top)} L ${f(p2UpX)} ${f(pump.cy)} L ${f(pump.right + 2)} ${f(pump.cy)}`, th.dense, 'aDense', '', 1.22));
 
-      // Pass 3 (Left): sCO2 Pump Intercooling Loop (Pump bottom <-> HRS Pass 3)
+      // Pass 3 (Left): sCO2 Pump Intercooling Loop
       p3DropX = clampRange(pump.cx - 22, hrsP3.x + 16, hrsP3.x + hrsP3.w - 38);
       p3RetX = clampRange(pump.cx + 22, p3DropX + 26, hrsP3.x + hrsP3.w - 16);
       out.push(pipe(`M ${f(p3DropX)} ${f(pump.bot)} L ${f(p3DropX)} ${f(hrsP3.top - 2)}`, isPass3Active ? th.dense : th.idleStroke, isPass3Active ? 'aDense' : 'aIdle', isPass3Active ? '' : '4 3', 1.05));
       out.push(pipe(`M ${f(p3RetX)} ${f(hrsP3.top)} L ${f(p3RetX)} ${f(pump.bot + 2)}`, isPass3Active ? th.cold : th.idleStroke, isPass3Active ? 'aCold' : 'aIdle', isPass3Active ? '' : '4 3', 1.05));
 
-      // Total HRS Heat Sink Header Arrow: HRS Right -> External Heat Sink
+      // Total HRS Heat Sink Header Arrow
       out.push(pipe(`M ${f(hrsBox.right)} ${f(hrsBox.cy)} L ${f(hrsSink.left - 2)} ${f(hrsSink.cy)}`, th.hrs, 'aHrs', '', 1.35));
     } else {
       p1UpX = 810;
-      compDropX = Math.round(comp.cx - 32);
-      out.push(pipe(`M ${f(sep.left)} ${f(sep.cy)} L ${f(p1UpX)} ${f(sep.cy)} L ${f(p1UpX)} ${f(compSucTurnY)} L ${f(compSucX)} ${f(compSucTurnY)} L ${f(compSucX)} ${f(comp.bot + 2)}`, th.cold, 'aCold', '', 1.15));
-      out.push(pipe(`M ${f(compDropX)} ${f(comp.bot)} L ${f(compDropX)} ${f(pump.cy)} L ${f(pump.right + 2)} ${f(pump.cy)}`, th.dense, 'aDense', '', 1.2));
+      out.push(pipe(`M ${f(sep.left)} ${f(sep.cy)} L ${f(p1UpX)} ${f(sep.cy)} L ${f(p1UpX)} ${f(compSucTurnY)} L ${f(compSucX)} ${f(compSucTurnY)} L ${f(compSucX)} ${f(compSucEndY + 2)}`, th.cold, 'aCold', '', 1.15));
+      out.push(pipe(`M ${f(compDropX)} ${f(compDropStartY)} L ${f(compDropX)} ${f(pump.cy)} L ${f(pump.right + 2)} ${f(pump.cy)}`, th.dense, 'aDense', '', 1.2));
     }
 
-    // 10. Pump Discharge (HP CO2) -> Clean Mid-Corridor -> Recuperator Cold Pass (follows rzCold.cy, never crosses Comp Q!)
+    // 10. Pump Discharge (HP CO2) -> Clean Mid-Corridor below Startup Motor -> Recuperator Cold Pass
     const hpTurnX = Math.min(242, Math.round(pump.left - 44));
-    const hpLaneY = Math.round((Math.max(turb.bot, comp.bot + 36) + pump.top) / 2);
+    const upperFloorY = Math.max(turb.bot, motor.bot);
+    const hpLaneY = Math.round((upperFloorY + pump.top) / 2);
     const hpEnterX = Math.round(rec.left - 22);
     const recColdInY = rzCold.cy;
     const hpPathD = `M ${f(pump.left)} ${f(pump.cy)} L ${f(hpTurnX)} ${f(pump.cy)} L ${f(hpTurnX)} ${f(hpLaneY)}` +
@@ -547,7 +601,7 @@
     // ---- EQUIPMENT BOXES (SYMMETRICALLY CENTERED, AUTO-FIT & EDITABLE FINE PRINT) ----
     const drawBox = (id, box, titleTxt, autoSubTxt, fill, stroke, tCol, active = true) => {
       const fCol = active ? fill : th.idleFill, sCol = active ? stroke : th.idleStroke, txtC = active ? tCol : th.idleText;
-      const subTxt = getSubText(state, id, autoSubTxt);
+      const subTxt = getSubText(state, id, autoSubTxt, pIdx);
       const maxW = Math.max(30, box.w - 14);
       const rawFT = fitFontSize(titleTxt, 10.8 * th.fontBump * gFs * box.fsMul, maxW, false);
       const rawFS = subTxt ? fitFontSize(subTxt, 8.7 * th.fontBump * gFs * gSubFs * box.fsMul * box.subFsMul, maxW, true) : 0;
@@ -559,15 +613,16 @@
     };
 
     // Combustor
-    out.push(drawBox('eq_comb', comb, getLbl(state, 'eq_comb'), getLbl(state, 'eq_comb_sub'), isFired ? '#fef2f2' : '#f8fafc', isFired ? th.hot : th.boxStroke, th.text, true));
+    out.push(drawBox('eq_comb', comb, getLbl(state, 'eq_comb', undefined, pIdx), DEFAULT_LABELS.eq_comb_sub, isFired ? '#fef2f2' : '#f8fafc', isFired ? th.hot : th.boxStroke, th.text, true));
 
-    // Generator (Left of Turbine on Brayton Shaft)
-    out.push(drawBox('eq_gen', gen, getLbl(state, 'eq_gen'), `${d.grossMW.toFixed(1)} MW Elec.`, '#eff6ff', th.cold, th.text, true));
+    // Generator (Greyed out & OFF at P0; Active P1-P10)
+    const genAutoSub = isP0 ? 'OFF (Unloaded)' : (pIdx === 1 ? '0.0 MW (FSNL)' : `${d.grossMW.toFixed(1)} MW Elec.`);
+    out.push(drawBox('eq_gen', gen, getLbl(state, 'eq_gen', undefined, pIdx), genAutoSub, '#eff6ff', th.cold, th.text, !isP0));
 
     // 6-Stage sCO2 Turbine (Center of Brayton Shaft — Expanding Trapezoid)
     const tInset = Math.round(turb.h * 0.20);
-    const tTitle = getLbl(state, 'eq_turb');
-    const tSub = getSubText(state, 'eq_turb', `η_is=${d.turbineStages[0].eta.toFixed(2)} · ΣW=${d.turbMechMW.toFixed(1)} MW`);
+    const tTitle = getLbl(state, 'eq_turb', undefined, pIdx);
+    const tSub = getSubText(state, 'eq_turb', `η_is=${d.turbineStages[0].eta.toFixed(2)} · ΣW=${d.turbMechMW.toFixed(1)} MW`, pIdx);
     const tMaxW = Math.max(40, turb.w - 18);
     const tLay = layoutTwoLines(turb.cy, turb.h - tInset * 1.4, fitFontSize(tTitle, 11.0 * th.fontBump * gFs * turb.fsMul, tMaxW, false), tSub ? fitFontSize(tSub, 8.9 * th.fontBump * gFs * gSubFs * turb.fsMul * turb.subFsMul, tMaxW, true) : 0, Boolean(tSub));
     out.push(editableWrap('eq_turb', state, exportMode, turb.x, turb.y, turb.w, turb.h,
@@ -576,22 +631,24 @@
       (tSub ? `<text x="${f(turb.cx)}" y="${f(tLay.yS)}" text-anchor="middle" dominant-baseline="central" font-family="${mono}" font-size="${f(tLay.fS)}" font-weight="600" fill="${th.sub}">${esc(tSub)}</text>` : '')
     ));
 
-    // Main CO2 Compressor (Right of Turbine on Brayton Shaft — Converging Trapezoid)
-    const cInset = Math.round(comp.h * 0.14);
-    const cTitle = getLbl(state, 'eq_comp');
-    const cSub = getSubText(state, 'eq_comp', `${d.activeCompStages} Stg · ${d.compMW.toFixed(1)} MW (Q ${d.compQRejTotalMW.toFixed(1)})`);
+    // Main CO2 Compressor (Right of Turbine on Brayton Shaft — Clean label without duplicate Q)
+    const cTitle = getLbl(state, 'eq_comp', undefined, pIdx);
+    const cSub = getSubText(state, 'eq_comp', `${d.activeCompStages} Stg · ${d.compMW.toFixed(1)} MW`, pIdx);
     const cMaxW = Math.max(40, comp.w - 16);
-    const cLay = layoutTwoLines(comp.cy, comp.h - cInset * 1.4, fitFontSize(cTitle, 10.6 * th.fontBump * gFs * comp.fsMul, cMaxW, false), cSub ? fitFontSize(cSub, 8.5 * th.fontBump * gFs * gSubFs * comp.fsMul * comp.subFsMul, cMaxW, true) : 0, Boolean(cSub));
+    const cLay = layoutTwoLines(comp.cy, comp.h - cInset * 1.4, fitFontSize(cTitle, 10.6 * th.fontBump * gFs * comp.fsMul, cMaxW, false), cSub ? fitFontSize(cSub, 8.6 * th.fontBump * gFs * gSubFs * comp.fsMul * comp.subFsMul, cMaxW, true) : 0, Boolean(cSub));
     out.push(editableWrap('eq_comp', state, exportMode, comp.x, comp.y, comp.w, comp.h,
       `<polygon points="${f(comp.left)},${f(comp.top + cInset)} ${f(comp.right)},${f(comp.top)} ${f(comp.right)},${f(comp.bot)} ${f(comp.left)},${f(comp.bot - cInset)}" fill="#eef2ff" stroke="${th.boxStroke}" stroke-width="${f(sw)}"/>` +
       `<text x="${f(comp.cx)}" y="${f(cLay.yT)}" text-anchor="middle" dominant-baseline="central" font-family="${sans}" font-size="${f(cLay.fT)}" font-weight="800" fill="${th.text}">${esc(cTitle)}</text>` +
       (cSub ? `<text x="${f(comp.cx)}" y="${f(cLay.yS)}" text-anchor="middle" dominant-baseline="central" font-family="${mono}" font-size="${f(cLay.fS)}" font-weight="600" fill="${th.sub}">${esc(cSub)}</text>` : '')
     ));
 
+    // Startup Motor (Active at P0 with no values; greyed out P1-P10)
+    out.push(drawBox('eq_motor', motor, getLbl(state, 'eq_motor', undefined, pIdx), '', '#fff7ed', th.heat, th.text, isP0));
+
     // Diffuser (Diverging Recovery Duct above shaft)
     const dInset = Math.round(diff.h * 0.16);
-    const dTitle = getLbl(state, 'eq_diff');
-    const dSub = getSubText(state, 'eq_diff', getLbl(state, 'eq_diff_sub'));
+    const dTitle = getLbl(state, 'eq_diff', undefined, pIdx);
+    const dSub = getSubText(state, 'eq_diff', DEFAULT_LABELS.eq_diff_sub, pIdx);
     const dMaxW = Math.max(30, diff.w - 14);
     const dLay = layoutTwoLines(diff.cy, diff.h - dInset * 1.3, fitFontSize(dTitle, 10.4 * th.fontBump * gFs * diff.fsMul, dMaxW, false), dSub ? fitFontSize(dSub, 8.4 * th.fontBump * gFs * gSubFs * diff.fsMul * diff.subFsMul, dMaxW, true) : 0, Boolean(dSub));
     out.push(editableWrap('eq_diff', state, exportMode, diff.x, diff.y, diff.w, diff.h,
@@ -601,7 +658,7 @@
     ));
 
     // Multi-Stream Recuperator + 3 Editable & Resizable Sub-Zones
-    const recTitle = getLbl(state, 'eq_recup');
+    const recTitle = getLbl(state, 'eq_recup', undefined, pIdx);
     const recFs = fitFontSize(recTitle, 11.0 * th.fontBump * gFs * rec.fsMul, rec.w - 18, false);
     out.push(editableWrap('eq_recup', state, exportMode, rec.x, rec.y, rec.w, rec.h,
       `<rect x="${f(rec.x)}" y="${f(rec.y)}" width="${f(rec.w)}" height="${f(rec.h)}" rx="${f(Math.min(14, rBox + 2))}" fill="${th.recupFill}" stroke="${th.boxStroke}" stroke-width="${f(sw)}"/>` +
@@ -609,7 +666,7 @@
     , rBox + 3));
 
     const drawZone = (z, titleTxt, autoSubTxt, fill, stroke, dash = '') => {
-      const subTxt = getSubText(state, z.id, autoSubTxt);
+      const subTxt = getSubText(state, z.id, autoSubTxt, pIdx);
       const maxW = Math.max(30, z.w - 12);
       const zLay = layoutTwoLines(z.cy, z.h, fitFontSize(titleTxt, 9.4 * th.fontBump * gFs * z.fsMul, maxW, false), subTxt ? fitFontSize(subTxt, 8.4 * th.fontBump * gFs * gSubFs * z.fsMul * z.subFsMul, maxW, true) : 0, Boolean(subTxt));
       return editableWrap(z.id, state, exportMode, z.x, z.y, z.w, z.h,
@@ -618,17 +675,17 @@
         (subTxt ? `<text x="${f(z.cx)}" y="${f(zLay.yS)}" text-anchor="middle" dominant-baseline="central" font-family="${mono}" font-size="${f(zLay.fS)}" fill="${th.sub}">${esc(subTxt)}</text>` : '')
       );
     };
-    out.push(drawZone(rzHot,  getLbl(state, 'rz_hot'),  `In: ${d.texh.toFixed(1)} °C · ${d.pexh.toFixed(1)} bar`, th.zoneHot, th.warm));
-    out.push(drawZone(rzCool, getLbl(state, 'rz_cool'), isP10 ? `Coolant ${d.tCoolSupply.toFixed(0)} °C · Q_ASU ${qAsuStr} MWth` : `Coolant ${d.tCoolSupply.toFixed(0)} °C · Comp Q_rej`, th.zoneInt, th.heat, '4 2'));
-    out.push(drawZone(rzCold, getLbl(state, 'rz_cold'), `T_dil Out: ${d.tDil.toFixed(1)} °C`, th.zoneCold, th.cold));
+    out.push(drawZone(rzHot,  getLbl(state, 'rz_hot', undefined, pIdx),  `In: ${d.texh.toFixed(1)} °C · ${d.pexh.toFixed(1)} bar`, th.zoneHot, th.warm));
+    out.push(drawZone(rzCool, getLbl(state, 'rz_cool', undefined, pIdx), isP10 ? `Coolant ${d.tCoolSupply.toFixed(0)} °C · Q_ASU ${qAsuStr} MWth` : `Coolant ${d.tCoolSupply.toFixed(0)} °C · Comp Q_rej`, th.zoneInt, th.heat, '4 2'));
+    out.push(drawZone(rzCold, getLbl(state, 'rz_cold', undefined, pIdx), `T_dil Out: ${d.tDil.toFixed(1)} °C`, th.zoneCold, th.cold));
 
     // Water Separator (eq_cooler ID preserved) & 3-Stage sCO2 Pump
-    out.push(drawBox('eq_cooler', sep, getLbl(state, 'eq_cooler'), getLbl(state, 'eq_cooler_sub'), '#f0f9ff', th.cold, th.text, true));
-    out.push(drawBox('eq_pump', pump, getLbl(state, 'eq_pump'), isPump ? `${d.activePumpStages} Stg · ${d.pumpMW.toFixed(1)} MW` : 'IDLE (P_in < 80 bar)', '#f0fdfa', th.dense, th.text, isPump));
+    out.push(drawBox('eq_cooler', sep, getLbl(state, 'eq_cooler', undefined, pIdx), DEFAULT_LABELS.eq_cooler_sub, '#f0f9ff', th.cold, th.text, true));
+    out.push(drawBox('eq_pump', pump, getLbl(state, 'eq_pump', undefined, pIdx), isPump ? `${d.activePumpStages} Stg · ${d.pumpMW.toFixed(1)} MW` : 'IDLE (P_in < 80 bar)', '#f0fdfa', th.dense, th.text, isPump));
 
     // Horizontal 3-Pass External Heat Rejection System (HRS) Manifold + External Heat Sink Header
     if (showHrs) {
-      const hrsTitle = getLbl(state, 'eq_hrs');
+      const hrsTitle = getLbl(state, 'eq_hrs', undefined, pIdx);
       const hrsFs = fitFontSize(hrsTitle, 10.6 * th.fontBump * gFs * hrsBox.fsMul, hrsBox.w - 24, false);
       out.push(editableWrap('eq_hrs', state, exportMode, hrsBox.x, hrsBox.y, hrsBox.w, hrsBox.h,
         `<rect x="${f(hrsBox.x)}" y="${f(hrsBox.y)}" width="${f(hrsBox.w)}" height="${f(hrsBox.h)}" rx="${f(Math.min(12, rBox + 2))}" fill="${th.hrsFill}" stroke="${th.hrs}" stroke-width="${f(sw)}"/>` +
@@ -636,7 +693,7 @@
       , rBox + 3));
 
       const drawHrsPass = (pObj, titleTxt, autoSubTxt, active, strokeCol, fillCol) => {
-        const subTxt = getSubText(state, pObj.id, autoSubTxt);
+        const subTxt = getSubText(state, pObj.id, autoSubTxt, pIdx);
         const fC = active ? fillCol : th.idleFill;
         const sC = active ? strokeCol : th.idleStroke;
         const tC = active ? th.text : th.idleText;
@@ -655,65 +712,63 @@
         : '0.0 MWth · Idle (0P)';
       const p2Sub = `${hrs.n191.toFixed(1)} MWth · ${hrs.n188.toFixed(1)}→15.0 °C`;
       const p1Sub = isPass1Active
-        ? `${hrs.n184.toFixed(1)} MWth · N184 Active`
+        ? `${hrs.n184.toFixed(1)} MWth · Pre-Cool Active`
         : '0.0 MWth · Bypass (P0–P8)';
 
-      out.push(drawHrsPass(hrsP3, getLbl(state, 'hrs_p3'), p3Sub, isPass3Active, th.dense, th.hrsPassFill));
-      out.push(drawHrsPass(hrsP2, getLbl(state, 'hrs_p2'), p2Sub, true, th.hrs, th.hrsPassFill));
-      out.push(drawHrsPass(hrsP1, getLbl(state, 'hrs_p1'), p1Sub, isPass1Active, th.cold, th.hrsPassFill));
+      out.push(drawHrsPass(hrsP3, getLbl(state, 'hrs_p3', undefined, pIdx), p3Sub, isPass3Active, th.dense, th.hrsPassFill));
+      out.push(drawHrsPass(hrsP2, getLbl(state, 'hrs_p2', undefined, pIdx), p2Sub, true, th.hrs, th.hrsPassFill));
+      out.push(drawHrsPass(hrsP1, getLbl(state, 'hrs_p1', undefined, pIdx), p1Sub, isPass1Active, th.cold, th.hrsPassFill));
 
       // External Heat Sink Header Box
-      out.push(drawBox('eq_hrs_sink', hrsSink, getLbl(state, 'eq_hrs_sink'), `ΣQ_HRS = ${hrs.hrsTot.toFixed(1)} MWth`, '#e0f2fe', th.hrs, th.hrs, true));
+      out.push(drawBox('eq_hrs_sink', hrsSink, getLbl(state, 'eq_hrs_sink', undefined, pIdx), `ΣQ_HRS = ${hrs.hrsTot.toFixed(1)} MWth`, '#e0f2fe', th.hrs, th.hrs, true));
     }
 
-    // External Utilities: Fuel Comp, LOX, Preheat, Integrated ASU (with Q_ASU!), Bleed
-    out.push(drawBox('eq_fuel', fuel, getLbl(state, 'eq_fuel'), isFired ? `${d.fuel.toFixed(2)} kg/s · ${d.wFuelCompMW.toFixed(1)} MW` : 'OFF (0 kg/s)', '#fffbeb', th.fuel, th.text, isFired));
-    out.push(drawBox('eq_lox', lox, getLbl(state, 'eq_lox'), (isFired && !isP10) ? `${d.o2.toFixed(2)} kg/s LOX` : (isP10 ? 'STANDBY (ASU ON)' : 'OFF'), '#f0fdfa', th.o2, th.text, isFired && !isP10));
-    out.push(drawBox('eq_preheat', preheat, getLbl(state, 'eq_preheat'), isP0 ? `ACTIVE · ${d.qPreheatMW.toFixed(2)} MW` : 'OFF (Fired)', '#fff7ed', th.heat, th.text, isP0));
-    out.push(drawBox('eq_asu', asu, getLbl(state, 'eq_asu'), isP10 ? `ONLINE · O₂ ${d.o2.toFixed(1)} kg/s · Q_ASU ${qAsuStr} MWth` : 'DECOUPLED / STANDBY', '#f0f9ff', th.cold, th.text, isP10));
-    out.push(drawBox('eq_bleed', bleed, getLbl(state, 'eq_bleed'), isBleed ? `OPEN · ${d.extraction.toFixed(1)} kg/s` : 'CLOSED (0 kg/s)', '#fff1f2', th.bleed, th.text, isBleed));
+    // External Utilities: Fuel Comp, LOX, Preheat, Integrated ASU, Bleed
+    out.push(drawBox('eq_fuel', fuel, getLbl(state, 'eq_fuel', undefined, pIdx), isFired ? `${d.fuel.toFixed(2)} kg/s · ${d.wFuelCompMW.toFixed(1)} MW` : 'OFF (0 kg/s)', '#fffbeb', th.fuel, th.text, isFired));
+    out.push(drawBox('eq_lox', lox, getLbl(state, 'eq_lox', undefined, pIdx), (isFired && !isP10) ? `${d.o2.toFixed(2)} kg/s LOX` : (isP10 ? 'STANDBY (ASU ON)' : 'OFF'), '#f0fdfa', th.o2, th.text, isFired && !isP10));
+    out.push(drawBox('eq_preheat', preheat, getLbl(state, 'eq_preheat', undefined, pIdx), isP0 ? `ACTIVE · ${d.qPreheatMW.toFixed(2)} MW` : 'OFF (Fired)', '#fff7ed', th.heat, th.text, isP0));
+    out.push(drawBox('eq_asu', asu, getLbl(state, 'eq_asu', undefined, pIdx), isP10 ? `ONLINE · O₂ ${d.o2.toFixed(1)} kg/s · Q_ASU ${qAsuStr} MWth` : 'DECOUPLED / STANDBY', '#f0f9ff', th.cold, th.text, isP10));
+    out.push(drawBox('eq_bleed', bleed, getLbl(state, 'eq_bleed', undefined, pIdx), isBleed ? `OPEN · ${d.extraction.toFixed(1)} kg/s` : 'CLOSED (0 kg/s)', '#fff1f2', th.bleed, th.text, isBleed));
 
     // ---- STREAM TELEMETRY PILLS (ALL DYNAMICALLY ANCHORED & FINE-PRINT EDITABLE) ----
     if (vis.telemetryPills !== false) {
-      out.push(drawPill('st_shaft', state, exportMode, (turb.right + comp.left) / 2, shaftY + 28, isP0 ? 'Motor Drive' : 'Common Shaft', `W_c: ${d.compMW.toFixed(1)} MW`, th.shaft, th, boxMap, gFs, gSubFs));
-      out.push(drawPill('st_tit', state, exportMode, tInX, Math.round((comb.cy + 14 + tInY) / 2), `${d.tin.toFixed(1)} °C`, `${d.pin.toFixed(1)} bar`, th.hot, th, boxMap, gFs, gSubFs));
-      out.push(drawPill('st_s6', state, exportMode, Math.round((tExX + diff.left) / 2), diff.cy, `S6: ${d.s6OutT.toFixed(0)} °C`, `${d.s6OutP.toFixed(1)} bar`, th.diffuser, th, boxMap, gFs, gSubFs));
-      out.push(drawPill('st_exh', state, exportMode, Math.round((diffDogX + rec.left) / 2), Math.round(hotPortY - 10), `Diff: ${d.texh.toFixed(0)} °C`, `${d.pexh.toFixed(1)} bar · ${d.exhFlow.toFixed(0)} kg/s`, th.warm, th, boxMap, gFs, gSubFs));
-      out.push(drawPill('st_dil', state, exportMode, 526, dilLaneY, `Diluent: ${d.tDil.toFixed(1)} °C`, `${d.dilFlow.toFixed(0)} kg/s CO₂`, th.warm, th, boxMap, gFs, gSubFs));
-      out.push(drawPill('st_blade', state, exportMode, Math.round((diff.right + rec.left) / 2), coolLaneY, `Coolant: ${d.tCoolSupply.toFixed(0)} °C`, `${d.coolFlow.toFixed(1)} kg/s`, th.cold, th, boxMap, gFs, gSubFs));
-      out.push(drawPill('st_hp_cold', state, exportMode, 472, hpLaneY, `HP CO₂: ${d.hpFlow.toFixed(0)} kg/s`, `${d.pMax.toFixed(1)} bar`, th.dense, th, boxMap, gFs, gSubFs));
+      out.push(drawPill('st_shaft', state, exportMode, (turb.right + comp.left) / 2, shaftY + 28, isP0 ? 'Motoring Shaft' : 'Common Shaft', `W_c: ${d.compMW.toFixed(1)} MW`, th.shaft, th, boxMap, gFs, gSubFs, pIdx));
+      out.push(drawPill('st_tit', state, exportMode, tInX, Math.round((comb.cy + 14 + tInY) / 2), `${d.tin.toFixed(1)} °C`, `${d.pin.toFixed(1)} bar`, th.hot, th, boxMap, gFs, gSubFs, pIdx));
+      out.push(drawPill('st_s6', state, exportMode, Math.round((tExX + diff.left) / 2), diff.cy, `S6: ${d.s6OutT.toFixed(0)} °C`, `${d.s6OutP.toFixed(1)} bar`, th.diffuser, th, boxMap, gFs, gSubFs, pIdx));
+      out.push(drawPill('st_exh', state, exportMode, Math.round((diffDogX + rec.left) / 2), Math.round(hotPortY - 10), `Diff: ${d.texh.toFixed(0)} °C`, `${d.pexh.toFixed(1)} bar · ${d.exhFlow.toFixed(0)} kg/s`, th.warm, th, boxMap, gFs, gSubFs, pIdx));
+      out.push(drawPill('st_dil', state, exportMode, 526, dilLaneY, `Diluent: ${d.tDil.toFixed(1)} °C`, `${d.dilFlow.toFixed(0)} kg/s CO₂`, th.warm, th, boxMap, gFs, gSubFs, pIdx));
+      out.push(drawPill('st_blade', state, exportMode, Math.round((diff.right + rec.left) / 2), coolLaneY, `Coolant: ${d.tCoolSupply.toFixed(0)} °C`, `${d.coolFlow.toFixed(1)} kg/s`, th.cold, th, boxMap, gFs, gSubFs, pIdx));
+      out.push(drawPill('st_hp_cold', state, exportMode, 472, hpLaneY, `HP CO₂: ${d.hpFlow.toFixed(0)} kg/s`, `${d.pMax.toFixed(1)} bar`, th.dense, th, boxMap, gFs, gSubFs, pIdx));
 
       if (showHrs) {
         const hrsGapY = Math.round((Math.max(pump.bot, sep.bot) + hrsBox.top) / 2);
-        out.push(drawPill('st_80bar', state, exportMode, Math.round((p2UpX + compDropX) / 2), hrsGapY, '80 bar · 15 °C Liq.', `Exit ${hrs.n188.toFixed(1)} °C · ${hrs.n191.toFixed(1)} MW`, th.dense, th, boxMap, gFs, gSubFs));
-        out.push(drawPill('st_pump_ic', state, exportMode, Math.round((p3DropX + p3RetX) / 2), hrsGapY, isPass3Active ? `Pump IC: ${hrs.icTot.toFixed(1)} MW` : 'Pump IC: 0.0 MW', isPass3Active ? `${activePumpICCount} Active IC${activePumpICCount > 1 ? 's' : ''}` : 'Idle (0P)', isPass3Active ? th.dense : th.idleStroke, th, boxMap, gFs, gSubFs));
-        out.push(drawPill('st_hrs_p1', state, exportMode, Math.round((p1UpX + sepDropX) / 2), hrsGapY, isPass1Active ? `Pre-Cool: ${hrs.n184.toFixed(1)} MW` : 'Pre-Cool: 0.0 MW', isPass1Active ? 'N184 Active' : 'Bypass (P0–P8)', isPass1Active ? th.cold : th.idleStroke, th, boxMap, gFs, gSubFs));
+        out.push(drawPill('st_80bar', state, exportMode, Math.round((p2UpX + compDropX) / 2), hrsGapY, '80 bar · 15 °C Liq.', `Exit ${hrs.n188.toFixed(1)} °C · ${hrs.n191.toFixed(1)} MW`, th.dense, th, boxMap, gFs, gSubFs, pIdx));
+        out.push(drawPill('st_pump_ic', state, exportMode, Math.round((p3DropX + p3RetX) / 2), hrsGapY, isPass3Active ? `Pump IC: ${hrs.icTot.toFixed(1)} MW` : 'Pump IC: 0.0 MW', isPass3Active ? `${activePumpICCount} Active IC${activePumpICCount > 1 ? 's' : ''}` : 'Idle (0P)', isPass3Active ? th.dense : th.idleStroke, th, boxMap, gFs, gSubFs, pIdx));
+        out.push(drawPill('st_hrs_p1', state, exportMode, Math.round((p1UpX + sepDropX) / 2), hrsGapY, isPass1Active ? `Pre-Cool: ${hrs.n184.toFixed(1)} MW` : 'Pre-Cool: 0.0 MW', isPass1Active ? 'Pre-Cool Active' : 'Bypass (P0–P8)', isPass1Active ? th.cold : th.idleStroke, th, boxMap, gFs, gSubFs, pIdx));
       } else {
-        out.push(drawPill('st_80bar', state, exportMode, Math.round((pump.right + compDropX) / 2), pump.cy + 26, '80.0 bar / 15 °C', 'Pump Suction Split', th.dense, th, boxMap, gFs, gSubFs));
+        out.push(drawPill('st_80bar', state, exportMode, Math.round((pump.right + compDropX) / 2), pump.cy + 26, '80.0 bar / 15 °C', 'Pump Suction Split', th.dense, th, boxMap, gFs, gSubFs, pIdx));
       }
 
       if (vis.thermalInt !== false) {
-        // Compressor intercooler heat integration pill centered in the widened 150px corridor
         const qIntYPos = Math.round((comp.cy + compHeatPortY) / 2);
-        out.push(drawPill('st_qint', state, exportMode, compHeatMidX, qIntYPos, `Comp Q: ${d.compQRejTotalMW.toFixed(1)} MW`, '→ Recup. Int.', th.heat, th, boxMap, gFs, gSubFs));
+        out.push(drawPill('st_qint', state, exportMode, compHeatMidX, qIntYPos, `Comp Q: ${d.compQRejTotalMW.toFixed(1)} MW`, '→ Recup. Int.', th.heat, th, boxMap, gFs, gSubFs, pIdx));
 
-        // ASU -> Recuperator Thermal Integration pill (tracks rec.top cleanly!)
         if (isP10) {
           const asuGap = rec.top - asu.bot;
           const qAsuCy = Math.round((asu.bot + rec.top) / 2);
           const qAsuCx = asuGap >= 40 ? rec.cx : (rec.cx + 96);
-          out.push(drawPill('st_qasu', state, exportMode, qAsuCx, qAsuCy, `Q_ASU: ${qAsuStr} MWth`, 'ASU Heat Integration', th.heat, th, boxMap, gFs, gSubFs));
+          out.push(drawPill('st_qasu', state, exportMode, qAsuCx, qAsuCy, `Q_ASU: ${qAsuStr} MWth`, 'ASU Heat Integration', th.heat, th, boxMap, gFs, gSubFs, pIdx));
         }
       }
-      if (isBleed) out.push(drawPill('st_bleed', state, exportMode, bleed.cx, bleed.top - 26, `Bleed = ${d.extraction.toFixed(2)} kg/s`, 'Matches Fuel + O₂', th.bleed, th, boxMap, gFs, gSubFs));
+      if (isBleed) out.push(drawPill('st_bleed', state, exportMode, bleed.cx, bleed.top - 26, `Bleed = ${d.extraction.toFixed(2)} kg/s`, 'Matches Fuel + O₂', th.bleed, th, boxMap, gFs, gSubFs, pIdx));
     }
 
     // Bottom Model Basis Bar (clickable & editable)
     if (vis.basisNote !== false && !compact) {
       const bBar = B.basis_bar;
-      const footY = showHrs ? (bBar.y) : 596;
+      const footY = showHrs ? bBar.y : 596;
       const autoBasis = `Model Basis: Single-Shaft Brayton (Gen ══ Turb ══ Comp) · Recup. Heat Int.: Comp Q_rej + Q_ASU (${qAsuStr} MWth @ P10) · External HRS (3-Pass): ${hrs.hrsTot.toFixed(1)} MWth`;
-      const basisTxt = getLbl(state, 'basis_bar', autoBasis);
+      const basisTxt = getLbl(state, 'basis_bar', autoBasis, pIdx);
       const bFs = fitFontSize(basisTxt, 9.2 * th.fontBump * gFs * gSubFs * bBar.fsMul, bBar.w - 24, true);
       out.push(editableWrap('basis_bar', state, exportMode, bBar.x, footY, bBar.w, bBar.h,
         `<rect x="${f(bBar.x)}" y="${f(footY)}" width="${f(bBar.w)}" height="${f(bBar.h)}" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>` +
@@ -735,7 +790,7 @@
     const W = 1280, H = showHrs ? 824 : 768, pw = 612, ph = showHrs ? 384 : 356;
     const row2Y = showHrs ? 422 : 394;
     const slots = [
-      { d: phases[0],  x: 18,  y: 18,    title: 'A. P0 — Zero-Fuel Motoring (η_is = 0, Preheat ON)' },
+      { d: phases[0],  x: 18,  y: 18,    title: 'A. P0 — Zero-Fuel Motoring (η_is = 0, Startup Motor & Preheat ON)' },
       { d: phases[1],  x: 650, y: 18,    title: 'B. P1 — FSNL Ignition (LOX + Pump ON, W_elec = 0)' },
       { d: phases[9],  x: 18,  y: row2Y, title: 'C. P9 — Base Load (ASU Decoupled, V-CUS Bleed OPEN)' },
       { d: phases[10], x: 650, y: row2Y, title: `D. P10 — Design Point (Q_ASU ${qAsuStr} MWth, 583.2 MW / 76.0%)` }
@@ -753,7 +808,7 @@
       out.push(`<g transform="translate(${s.x} ${s.y})">`);
       out.push(`<rect x="0" y="0" width="${pw}" height="${ph}" rx="10" fill="#ffffff" stroke="${s.d.p === 10 ? th.cold : (s.d.p === 9 ? th.warm : '#cbd5e1')}" stroke-width="1.6"/>`);
       out.push(`<rect x="0" y="0" width="${pw}" height="28" rx="10" fill="#f8fafc"/><line x1="0" y1="28" x2="${pw}" y2="28" stroke="#e2e8f0" stroke-width="1"/>`);
-      out.push(`<text x="12" y="18.5" font-family="'Inter', sans-serif" font-size="11.5" font-weight="800" fill="${th.text}">${esc(s.title)}</text>`);
+      out.push(`<text x="12" y="18.5" font-family="'Inter', sans-serif" font-size="11.2" font-weight="800" fill="${th.text}">${esc(s.title)}</text>`);
       out.push(`<g transform="translate(${dx} ${dy}) scale(${sc.toFixed(4)})">${innerBody}</g>`);
       out.push(`</g>`);
     });
@@ -767,7 +822,7 @@
   function buildRecupCV(d, phases, state, { exportMode = false } = {}) {
     const th = THEMES[state.theme] || THEMES.web, p9 = phases[9], p10 = phases[10];
     const sans = "'Inter', system-ui, sans-serif", mono = "'JetBrains Mono', monospace";
-    const W = 1140, H = 662, isP10 = d.p === 10;
+    const W = 1140, H = 662, isP10 = d.p === 10, pIdx = d.p;
     const qAsu = getQAsuMW(state), qAsuStr = fmtQ(qAsu);
     const hrs = getPhaseHrs(d);
     const totalQInt = (d.compQRejTotalMW + (isP10 ? qAsu : 0)).toFixed(1);
@@ -778,19 +833,19 @@
 
     // Dashed CV Boundary
     out.push(`<rect x="280" y="88" width="580" height="360" rx="14" fill="${th.recupFill}" stroke="${th.boxStroke}" stroke-width="2.2" stroke-dasharray="7 4"/>`);
-    out.push(`<text x="570" y="116" text-anchor="middle" font-family="${sans}" font-size="13" font-weight="800" fill="${th.text}">${esc(getLbl(state, 'eq_recup'))} (Control Volume)</text>`);
+    out.push(`<text x="570" y="116" text-anchor="middle" font-family="${sans}" font-size="13" font-weight="800" fill="${th.text}">${esc(getLbl(state, 'eq_recup', undefined, pIdx))} (Control Volume)</text>`);
 
     // 3 Internal Channels
     out.push(`<rect x="315" y="140" width="510" height="72" rx="8" fill="${th.zoneHot}" stroke="${th.warm}" stroke-width="1.5"/>`);
-    out.push(`<text x="570" y="170" text-anchor="middle" font-family="${sans}" font-size="12" font-weight="700" fill="${th.text}">${esc(getLbl(state, 'rz_hot'))}</text>`);
+    out.push(`<text x="570" y="170" text-anchor="middle" font-family="${sans}" font-size="12" font-weight="700" fill="${th.text}">${esc(getLbl(state, 'rz_hot', undefined, pIdx))}</text>`);
     out.push(`<text x="570" y="192" text-anchor="middle" font-family="${mono}" font-size="10.3" fill="${th.sub}">Diffuser Exit In: ${d.texh.toFixed(1)} °C · ${d.pexh.toFixed(2)} bar · h = ${d.recup.hHotIn.toFixed(1)} kJ/kg (S6: ${d.s6OutT.toFixed(1)} °C / ${d.s6OutP.toFixed(2)} bar)</text>`);
 
     out.push(`<rect x="315" y="232" width="510" height="78" rx="8" fill="${th.zoneCold}" stroke="${th.cold}" stroke-width="1.5"/>`);
-    out.push(`<text x="570" y="262" text-anchor="middle" font-family="${sans}" font-size="12" font-weight="700" fill="${th.text}">${esc(getLbl(state, 'rz_cold'))}</text>`);
+    out.push(`<text x="570" y="262" text-anchor="middle" font-family="${sans}" font-size="12" font-weight="700" fill="${th.text}">${esc(getLbl(state, 'rz_cold', undefined, pIdx))}</text>`);
     out.push(`<text x="570" y="284" text-anchor="middle" font-family="${mono}" font-size="10.3" fill="${th.sub}">HP CO₂ In: ${d.hpFlow.toFixed(1)} kg/s (h = ${d.recup.hColdIn.toFixed(1)} kJ/kg) → Diluent Out: ${d.tDil.toFixed(1)} °C (${d.dilFlow.toFixed(1)} kg/s)</text>`);
 
     out.push(`<rect x="315" y="330" width="510" height="84" rx="8" fill="${th.zoneInt}" stroke="${th.heat}" stroke-width="1.5" stroke-dasharray="5 3"/>`);
-    out.push(`<text x="570" y="357" text-anchor="middle" font-family="${sans}" font-size="12" font-weight="700" fill="${th.text}">${esc(getLbl(state, 'rz_cool'))}</text>`);
+    out.push(`<text x="570" y="357" text-anchor="middle" font-family="${sans}" font-size="12" font-weight="700" fill="${th.text}">${esc(getLbl(state, 'rz_cool', undefined, pIdx))}</text>`);
     out.push(`<text x="570" y="377" text-anchor="middle" font-family="${mono}" font-size="10.2" fill="${th.sub}">Blade Coolant Bleed: ${d.coolFlow.toFixed(1)} kg/s @ ${d.tCoolSupply.toFixed(1)} °C</text>`);
     out.push(`<text x="570" y="397" text-anchor="middle" font-family="${mono}" font-size="10.2" font-weight="700" fill="${th.heat}">${isP10 ? `Q_ASU: ${qAsuStr} MWth + Comp Q_rej: ${d.compQRejTotalMW.toFixed(1)} MW (Total R163: ${totalQInt} MWth)` : `Comp Intercooler Q_rej: ${d.compQRejTotalMW.toFixed(1)} MW (R163) · Q_ASU: DECOUPLED (0 MWth)`}</text>`);
 
@@ -827,8 +882,8 @@
     out.push(`<text x="48" y="570" font-family="${sans}" font-size="11.3" font-weight="800" fill="${th.hrs}">Cold-End External Heat Rejection System (HRS) Breakdown — P${d.p} (Excludes Comp Q_rej &amp; Q_ASU)</text>`);
 
     const cards = [
-      { title: 'Pass 1 · Pre-Comp / Knockout (N184)', val: `${hrs.n184.toFixed(2)} MWth`, sub: hrs.n184 > 0.01 ? 'Active exhaust pre-cooling' : 'Inactive / Bypass (P0–P8)', stroke: hrs.n184 > 0.01 ? th.cold : th.idleStroke },
-      { title: 'Pass 2 · 80-bar Liquefaction (N191)', val: `${hrs.n191.toFixed(2)} MWth`, sub: `Comp Exit ${hrs.n188.toFixed(2)} → 15.0 °C`, stroke: th.hrs },
+      { title: 'Pass 1 · Exhaust Pre-Cool / Knockout', val: `${hrs.n184.toFixed(2)} MWth`, sub: hrs.n184 > 0.01 ? 'Pre-Cool Active' : 'Inactive / Bypass (P0–P8)', stroke: hrs.n184 > 0.01 ? th.cold : th.idleStroke },
+      { title: 'Pass 2 · 80-bar CO₂ Liquefaction', val: `${hrs.n191.toFixed(2)} MWth`, sub: `Comp Exit ${hrs.n188.toFixed(2)} → 15.0 °C`, stroke: th.hrs },
       { title: 'Pass 3 · sCO₂ Pump Intercooling', val: `${hrs.icTot.toFixed(2)} MWth`, sub: `IC 1→2: ${hrs.ic12.toFixed(1)} · IC 2→3: ${hrs.ic23.toFixed(1)} MW`, stroke: hrs.icTot > 0.01 ? th.dense : th.idleStroke },
       { title: 'Total External HRS Q_rej (ΣQ_HRS)', val: `${hrs.hrsTot.toFixed(2)} MWth`, sub: 'Pass 1 + Pass 2 + Pass 3', stroke: th.hrs, boldBg: true }
     ];
@@ -846,7 +901,7 @@
   }
 
   global.ALLAM_PFD = {
-    ENGINE_VERSION: '2026.12.18c',
+    ENGINE_VERSION: '2026.12.19',
     THEMES,
     DEFAULT_Q_ASU_MW,
     DEFAULT_BOXES,
