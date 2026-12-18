@@ -3,7 +3,7 @@
  * Upload this file alongside index.html on GitHub Pages to apply your edited labels, box sizes, Q_ASU value, default layers, and captions across all browsers.
  */
 window.ALLAM_PFD_CONFIG = /*__PFD07_CONFIG_START__*/{
-  "configVersion": "2026-12-17T14:23:25.182Z",
+  "configVersion": "2026-12-18T10:47:35.991Z",
   "defaultPhase": 3,
   "theme": "web",
   "fontScale": 100,
@@ -76,6 +76,16 @@ window.ALLAM_PFD_CONFIG = /*__PFD07_CONFIG_START__*/{
     },
     "st_blade": {
       "fontScale": 110
+    },
+    "eq_fuel": {
+      "w": 130
+    },
+    "eq_lox": {
+      "w": 130
+    },
+    "eq_preheat": {
+      "w": 130,
+      "fontScale": 99
     }
   },
   "labels": {
