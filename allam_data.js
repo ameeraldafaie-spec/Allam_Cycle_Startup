@@ -13,7 +13,9 @@
     LHV_CH4: 50009.0,    // Methane lower heating value (kJ/kg)
     O2_FUEL_RATIO: 4.0,  // Stoichiometric O2/CH4 mass ratio
     ETA_GEN: 0.98,       // Generator / motor electrical efficiency (S135, S137)
-    FLOW_COEFFS: [0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221]
+    FLOW_COEFFS: [0.002617, 0.002681, 0.003750, 0.005398, 0.007959, 0.011221],
+    PUMP_IC12_DH_KJKG: 13.8767, // 140 bar pump intercooling Δh (h_out,1 - h_in,2 -> 15 °C)
+    PUMP_IC23_DH_KJKG: 16.0137  // 245 bar pump intercooling Δh (h_out,2 - h_in,3 -> 15 °C)
   };
 
   // Literature / Reference 6-Stage Profile (from workbook reference columns)
@@ -37,6 +39,8 @@
       pumpShaftMW: 0.000, pumpMW: 0.000, wFuelCompMW: 0.000,
       exhFlow: 224.375, hpFlow: 224.375, coolFlow: 18.151, dilFlow: 206.224,
       tDil: 223.425, tCoolSupply: 223.425, qPreheatMW: 3.183, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 0.000, compExitTempC: 35.79, qCoolerLiquefyMW: 30.563,
+      qPumpIC12MW: 0.000, qPumpIC23MW: 0.000, qPumpICTotalMW: 0.000, qHrsTotalMW: 30.563,
       recup: { pHotIn: 74.622, hHotIn: 674.32, hColdIn: 217.57 },
       turbineStages: [
         { stage: 1, pin: 75.000, pout: 72.916, pr: 1.0286, tin: 223.43, tout: 222.28, hin: 666.86, houtAct: 666.86, houtIs: 665.33, sin: 2.3600, eta: 0.00, mass: 206.224, work: 0.000, coolT: 223.43, phi: 0.002617 },
@@ -61,6 +65,8 @@
       pumpShaftMW: 10.081, pumpMW: 10.287, wFuelCompMW: 0.525,
       exhFlow: 1135.395, hpFlow: 1135.395, coolFlow: 90.316, dilFlow: 1026.125,
       tDil: 57.336, tCoolSupply: 57.336, qPreheatMW: 0.000, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 0.000, compExitTempC: 39.12, qCoolerLiquefyMW: 187.783,
+      qPumpIC12MW: 15.756, qPumpIC23MW: 0.000, qPumpICTotalMW: 15.756, qHrsTotalMW: 203.539,
       recup: { pHotIn: 63.172, hHotIn: 510.79, hColdIn: 212.76 },
       turbineStages: [
         { stage: 1, pin: 147.500, pout: 123.690, pr: 1.1925, tin: 131.90, tout: 121.46, hin: 519.07, houtAct: 511.51, houtIs: 510.86, sin: 1.9177, eta: 0.92, mass: 1045.079, work: 7.899, coolT: 130.84, phi: 0.002617 },
@@ -75,8 +81,8 @@
         { stage: 2, pin: 69.489, pout: 80.000, pr: 1.1513, tin: 29.36, tout: 39.12, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1135.395, work: 9.286, qRej: 8.071 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1135.395, work: 8.413 },
-        { stage: 2, pin: 140.000, pout: 152.500, pr: 1.0893, tin: 15.00, tout: 16.03, hin: 226.41, hout: 227.88, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1135.395, work: 1.668 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1135.395, work: 8.413, qRej: 15.756 },
+        { stage: 2, pin: 140.000, pout: 152.500, pr: 1.0893, tin: 15.00, tout: 16.03, hin: 226.41, hout: 227.88, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1135.395, work: 1.668, qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 152.500, pr: 2.1786, tin: 15.0, tout: 76.47, nStages: 0.529, mass: 3.791, work: 0.525, qRej: 0.427 }
     },
@@ -89,6 +95,8 @@
       pumpShaftMW: 14.330, pumpMW: 14.623, wFuelCompMW: 0.897,
       exhFlow: 1195.100, hpFlow: 1195.100, coolFlow: 94.506, dilFlow: 1073.727,
       tDil: 107.044, tCoolSupply: 107.044, qPreheatMW: 0.000, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 0.000, compExitTempC: 39.94, qCoolerLiquefyMW: 202.829,
+      qPumpIC12MW: 16.584, qPumpIC23MW: 0.000, qPumpICTotalMW: 16.584, qHrsTotalMW: 219.413,
       recup: { pHotIn: 61.150, hHotIn: 633.17, hColdIn: 211.90 },
       turbineStages: [
         { stage: 1, pin: 174.134, pout: 143.771, pr: 1.2112, tin: 272.80, tout: 256.35, hin: 698.42, houtAct: 682.27, houtIs: 680.87, sin: 2.2699, eta: 0.92, mass: 1100.594, work: 17.776, coolT: 270.46, phi: 0.002617 },
@@ -103,8 +111,8 @@
         { stage: 2, pin: 67.265, pout: 80.000, pr: 1.1893, tin: 27.94, tout: 39.94, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1195.100, work: 12.019, qRej: 8.100 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1195.100, work: 8.855 },
-        { stage: 2, pin: 140.000, pout: 179.134, pr: 1.2795, tin: 15.00, tout: 18.17, hin: 226.41, hout: 230.99, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1195.100, work: 5.475 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1195.100, work: 8.855, qRej: 16.584 },
+        { stage: 2, pin: 140.000, pout: 179.134, pr: 1.2795, tin: 15.00, tout: 18.17, hin: 226.41, hout: 230.99, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1195.100, work: 5.475, qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 179.134, pr: 2.5591, tin: 15.0, tout: 89.18, nStages: 0.638, mass: 5.373, work: 0.897, qRej: 0.739 }
     },
@@ -117,6 +125,8 @@
       pumpShaftMW: 18.495, pumpMW: 18.873, wFuelCompMW: 1.339,
       exhFlow: 1202.778, hpFlow: 1202.778, coolFlow: 94.506, dilFlow: 1073.729,
       tDil: 242.439, tCoolSupply: 242.439, qPreheatMW: 0.000, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 0.000, compExitTempC: 39.94, qCoolerLiquefyMW: 204.132,
+      qPumpIC12MW: 16.691, qPumpIC23MW: 0.000, qPumpICTotalMW: 16.691, qHrsTotalMW: 220.823,
       recup: { pHotIn: 61.150, hHotIn: 823.39, hColdIn: 211.28 },
       turbineStages: [
         { stage: 1, pin: 203.344, pout: 166.539, pr: 1.2210, tin: 486.20, tout: 463.49, hin: 955.72, houtAct: 929.56, houtIs: 927.28, sin: 2.6378, eta: 0.92, mass: 1108.273, work: 28.998, coolT: 482.79, phi: 0.002617 },
@@ -131,8 +141,8 @@
         { stage: 2, pin: 67.265, pout: 80.000, pr: 1.1893, tin: 27.94, tout: 39.94, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1202.778, work: 12.096, qRej: 8.152 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1202.778, work: 8.912 },
-        { stage: 2, pin: 140.000, pout: 208.344, pr: 1.4882, tin: 15.00, tout: 20.41, hin: 226.41, hout: 234.37, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1202.778, work: 9.583 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1202.778, work: 8.912, qRej: 16.691 },
+        { stage: 2, pin: 140.000, pout: 208.344, pr: 1.4882, tin: 15.00, tout: 20.41, hin: 226.41, hout: 234.37, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1202.778, work: 9.583, qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 208.344, pr: 2.9763, tin: 15.0, tout: 101.10, nStages: 0.741, mass: 6.909, work: 1.339, qRej: 1.117 }
     },
@@ -145,6 +155,8 @@
       pumpShaftMW: 23.148, pumpMW: 23.620, wFuelCompMW: 1.822,
       exhFlow: 1249.220, hpFlow: 1249.220, coolFlow: 97.642, dilFlow: 1109.358,
       tDil: 369.050, tCoolSupply: 369.050, qPreheatMW: 0.000, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 0.000, compExitTempC: 39.94, qCoolerLiquefyMW: 212.014,
+      qPumpIC12MW: 17.335, qPumpIC23MW: 0.000, qPumpICTotalMW: 17.335, qHrsTotalMW: 229.349,
       recup: { pHotIn: 61.150, hHotIn: 971.54, hColdIn: 210.94 },
       turbineStages: [
         { stage: 1, pin: 230.746, pout: 188.089, pr: 1.2268, tin: 649.89, tout: 622.72, hin: 1158.47, houtAct: 1124.95, houtIs: 1122.03, sin: 2.8544, eta: 0.92, mass: 1151.578, work: 38.602, coolT: 645.97, phi: 0.002617 },
@@ -159,8 +171,8 @@
         { stage: 2, pin: 67.265, pout: 80.000, pr: 1.1893, tin: 27.94, tout: 39.94, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1249.220, work: 12.563, qRej: 8.467 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1249.220, work: 9.256 },
-        { stage: 2, pin: 140.000, pout: 235.746, pr: 1.6839, tin: 15.00, tout: 22.43, hin: 226.41, hout: 237.53, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1249.220, work: 13.892 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1249.220, work: 9.256, qRej: 17.335 },
+        { stage: 2, pin: 140.000, pout: 235.746, pr: 1.6839, tin: 15.00, tout: 22.43, hin: 226.41, hout: 237.53, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1249.220, work: 13.892, qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 235.746, pr: 3.3678, tin: 15.0, tout: 110.86, nStages: 0.825, mass: 8.444, work: 1.822, qRej: 1.541 }
     },
@@ -173,6 +185,8 @@
       pumpShaftMW: 27.477, pumpMW: 28.037, wFuelCompMW: 2.365,
       exhFlow: 1256.899, hpFlow: 1256.899, coolFlow: 97.642, dilFlow: 1109.360,
       tDil: 592.879, tCoolSupply: 400.000, qPreheatMW: 0.000, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 0.000, compExitTempC: 39.94, qCoolerLiquefyMW: 213.317,
+      qPumpIC12MW: 17.442, qPumpIC23MW: 20.128, qPumpICTotalMW: 37.569, qHrsTotalMW: 250.886,
       recup: { pHotIn: 61.150, hHotIn: 1215.80, hColdIn: 210.79 },
       turbineStages: [
         { stage: 1, pin: 260.526, pout: 211.642, pr: 1.2310, tin: 903.57, tout: 869.94, hin: 1484.63, houtAct: 1440.41, houtIs: 1436.57, sin: 3.1420, eta: 0.92, mass: 1159.257, work: 51.265, coolT: 896.60, phi: 0.002617 },
@@ -187,9 +201,9 @@
         { stage: 2, pin: 67.265, pout: 80.000, pr: 1.1893, tin: 27.94, tout: 39.94, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1256.899, work: 12.640, qRej: 8.519 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1256.899, work: 9.313 },
-        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1256.899, work: 15.310 },
-        { stage: 3, pin: 245.000, pout: 265.526, pr: 1.0838, tin: 15.00, tout: 16.30, hin: 222.57, hout: 224.84, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1256.899, work: 2.854 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1256.899, work: 9.313,  qRej: 17.442 },
+        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1256.899, work: 15.310, qRej: 20.128 },
+        { stage: 3, pin: 245.000, pout: 265.526, pr: 1.0838, tin: 15.00, tout: 16.30, hin: 222.57, hout: 224.84, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1256.899, work: 2.854,  qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 265.526, pr: 3.7932, tin: 15.0, tout: 120.25, nStages: 0.906, mass: 9.979, work: 2.365, qRej: 2.030 }
     },
@@ -202,6 +216,8 @@
       pumpShaftMW: 30.352, pumpMW: 30.971, wFuelCompMW: 2.852,
       exhFlow: 1281.599, hpFlow: 1281.599, coolFlow: 99.019, dilFlow: 1125.006,
       tDil: 679.534, tCoolSupply: 400.000, qPreheatMW: 0.000, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 0.000, compExitTempC: 39.74, qCoolerLiquefyMW: 216.253,
+      qPumpIC12MW: 17.784, qPumpIC23MW: 20.523, qPumpICTotalMW: 38.307, qHrsTotalMW: 254.560,
       recup: { pHotIn: 56.021, hHotIn: 1314.89, hColdIn: 210.79 },
       turbineStages: [
         { stage: 1, pin: 277.056, pout: 224.312, pr: 1.2351, tin: 1022.36, tout: 985.33, hin: 1641.19, houtAct: 1591.50, houtIs: 1587.17, sin: 3.2563, eta: 0.92, mass: 1182.580, work: 58.765, coolT: 1013.79, phi: 0.002617 },
@@ -217,9 +233,9 @@
         { stage: 3, pin: 67.786, pout: 80.000, pr: 1.1802, tin: 28.28, tout: 39.74, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1281.599, work: 12.318, qRej: 8.777 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1281.599, work: 9.496 },
-        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1281.599, work: 15.610 },
-        { stage: 3, pin: 245.000, pout: 282.056, pr: 1.1513, tin: 15.00, tout: 17.33, hin: 222.57, hout: 226.67, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1281.599, work: 5.245 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1281.599, work: 9.496,  qRej: 17.784 },
+        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1281.599, work: 15.610, qRej: 20.523 },
+        { stage: 3, pin: 245.000, pout: 282.056, pr: 1.1513, tin: 15.00, tout: 17.33, hin: 222.57, hout: 226.67, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1281.599, work: 5.245,  qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 282.056, pr: 4.0294, tin: 15.0, tout: 125.02, nStages: 0.947, mass: 11.515, work: 2.852, qRej: 2.469 }
     },
@@ -232,6 +248,8 @@
       pumpShaftMW: 31.187, pumpMW: 31.823, wFuelCompMW: 3.270,
       exhFlow: 1289.273, hpFlow: 1289.273, coolFlow: 99.019, dilFlow: 1125.005,
       tDil: 679.535, tCoolSupply: 400.000, qPreheatMW: 0.000, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 0.000, compExitTempC: 39.30, qCoolerLiquefyMW: 214.497,
+      qPumpIC12MW: 17.891, qPumpIC23MW: 20.646, qPumpICTotalMW: 38.537, qHrsTotalMW: 253.034,
       recup: { pHotIn: 47.130, hHotIn: 1324.81, hColdIn: 210.79 },
       turbineStages: [
         { stage: 1, pin: 281.665, pout: 227.316, pr: 1.2391, tin: 1064.61, tout: 1026.00, hin: 1697.36, houtAct: 1645.23, houtIs: 1640.70, sin: 3.2957, eta: 0.92, mass: 1190.255, work: 62.041, coolT: 1055.52, phi: 0.002617 },
@@ -249,9 +267,9 @@
         { stage: 5, pin: 69.002, pout: 80.000, pr: 1.1594, tin: 29.05, tout: 39.30, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1289.273, work: 11.068, qRej: 9.065 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1289.273, work: 9.553 },
-        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1289.273, work: 15.704 },
-        { stage: 3, pin: 245.000, pout: 286.665, pr: 1.1701, tin: 15.00, tout: 17.62, hin: 222.57, hout: 227.17, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1289.273, work: 5.930 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1289.273, work: 9.553,  qRej: 17.891 },
+        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1289.273, work: 15.704, qRej: 20.646 },
+        { stage: 3, pin: 245.000, pout: 286.665, pr: 1.1701, tin: 15.00, tout: 17.62, hin: 222.57, hout: 227.17, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1289.273, work: 5.930,  qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 286.665, pr: 4.0952, tin: 15.0, tout: 126.30, nStages: 0.958, mass: 13.050, work: 3.270, qRej: 2.837 }
     },
@@ -264,6 +282,8 @@
       pumpShaftMW: 32.090, pumpMW: 32.745, wFuelCompMW: 3.700,
       exhFlow: 1296.950, hpFlow: 1296.950, coolFlow: 99.019, dilFlow: 1125.005,
       tDil: 679.535, tCoolSupply: 400.000, qPreheatMW: 0.000, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 0.000, compExitTempC: 41.02, qCoolerLiquefyMW: 226.671,
+      qPumpIC12MW: 17.997, qPumpIC23MW: 20.769, qPumpICTotalMW: 38.766, qHrsTotalMW: 265.437,
       recup: { pHotIn: 40.004, hHotIn: 1334.29, hColdIn: 210.81 },
       turbineStages: [
         { stage: 1, pin: 286.701, pout: 230.884, pr: 1.2417, tin: 1106.15, tout: 1066.13, hin: 1752.80, houtAct: 1698.48, houtIs: 1693.75, sin: 3.3329, eta: 0.92, mass: 1197.931, work: 65.074,  coolT: 1096.55, phi: 0.002617 },
@@ -282,9 +302,9 @@
         { stage: 6, pin: 64.427, pout: 80.000, pr: 1.2417, tin: 26.06, tout: 41.02, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1296.950, work: 16.264, qRej: 8.449 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1296.950, work: 9.610 },
-        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1296.950, work: 15.797 },
-        { stage: 3, pin: 245.000, pout: 291.701, pr: 1.1906, tin: 15.00, tout: 17.93, hin: 222.57, hout: 227.73, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1296.950, work: 6.683 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1296.950, work: 9.610,  qRej: 17.997 },
+        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1296.950, work: 15.797, qRej: 20.769 },
+        { stage: 3, pin: 245.000, pout: 291.701, pr: 1.1906, tin: 15.00, tout: 17.93, hin: 222.57, hout: 227.73, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1296.950, work: 6.683,  qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 291.701, pr: 4.1672, tin: 15.0, tout: 127.67, nStages: 0.970, mass: 14.585, work: 3.700, qRej: 3.219 }
     },
@@ -297,6 +317,8 @@
       pumpShaftMW: 31.236, pumpMW: 31.873, wFuelCompMW: 4.181,
       exhFlow: 1308.908, hpFlow: 1227.730, coolFlow: 102.724, dilFlow: 1125.006,
       tDil: 679.535, tCoolSupply: 400.000, qPreheatMW: 0.000, asuAirFlow: 0.000,
+      qCoolerKnockoutMW: 49.238, compExitTempC: 39.75, qCoolerLiquefyMW: 207.170,
+      qPumpIC12MW: 17.037, qPumpIC23MW: 19.660, qPumpICTotalMW: 36.697, qHrsTotalMW: 293.105,
       recup: { pHotIn: 38.262, hHotIn: 1366.33, hColdIn: 228.43 },
       turbineStages: [
         { stage: 1, pin: 293.071, pout: 235.944, pr: 1.2421, tin: 1150.00, tout: 1108.85, hin: 1811.59, houtAct: 1755.40, houtIs: 1750.52, sin: 3.3704, eta: 0.92, mass: 1206.184, work: 67.771,  coolT: 1139.50, phi: 0.002617 },
@@ -316,9 +338,9 @@
         { stage: 7, pin: 67.783, pout: 80.000, pr: 1.1802, tin: 28.27, tout: 39.75, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1227.730, work: 11.803, qRej: 8.407 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1227.730, work: 9.097 },
-        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1227.730, work: 14.954 },
-        { stage: 3, pin: 245.000, pout: 298.071, pr: 1.2166, tin: 15.00, tout: 18.31, hin: 222.57, hout: 228.43, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1227.730, work: 7.185 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1227.730, work: 9.097,  qRej: 17.037 },
+        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1227.730, work: 14.954, qRej: 19.660 },
+        { stage: 3, pin: 245.000, pout: 298.071, pr: 1.2166, tin: 15.00, tout: 18.31, hin: 222.57, hout: 228.43, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1227.730, work: 7.185,  qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 298.071, pr: 4.2581, tin: 15.0, tout: 129.38, nStages: 0.984, mass: 16.236, work: 4.181, qRej: 3.649 }
     },
@@ -331,6 +353,8 @@
       pumpShaftMW: 33.138, pumpMW: 33.814, wFuelCompMW: 4.016,
       exhFlow: 1341.491, hpFlow: 1264.726, coolFlow: 102.312, dilFlow: 1162.415,
       tDil: 720.000, tCoolSupply: 400.000, qPreheatMW: 0.000, asuAirFlow: 267.006,
+      qCoolerKnockoutMW: 45.040, compExitTempC: 40.07, qCoolerLiquefyMW: 215.484,
+      qPumpIC12MW: 17.550, qPumpIC23MW: 20.253, qPumpICTotalMW: 37.803, qHrsTotalMW: 298.327,
       recup: { pHotIn: 31.213, hHotIn: 1324.23, hColdIn: 229.19 },
       turbineStages: [
         { stage: 1, pin: 300.000, pout: 241.068, pr: 1.2445, tin: 1149.51, tout: 1107.99, hin: 1811.08, houtAct: 1754.35, houtIs: 1749.42, sin: 3.3653, eta: 0.92, mass: 1239.179, work: 70.293,  coolT: 1139.34, phi: 0.002617 },
@@ -352,9 +376,9 @@
         { stage: 9, pin: 66.907, pout: 80.000, pr: 1.1957, tin: 27.70, tout: 40.07, phaseIn: 'gas', phaseOut: 'supercritical', mass: 1264.726, work: 13.108, qRej: 8.516 }
       ],
       pumpStages: [
-        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1264.726, work: 9.371 },
-        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1264.726, work: 15.405 },
-        { stage: 3, pin: 245.000, pout: 305.000, pr: 1.2449, tin: 15.00, tout: 18.74, hin: 222.57, hout: 229.19, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1264.726, work: 8.362 }
+        { stage: 1, pin: 80.000,  pout: 140.000, pr: 1.7500, tin: 15.00, tout: 21.12, hin: 232.87, hout: 240.28, sin: 1.0992, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1264.726, work: 9.371,  qRej: 17.550 },
+        { stage: 2, pin: 140.000, pout: 245.000, pr: 1.7500, tin: 15.00, tout: 23.10, hin: 226.41, hout: 238.59, sin: 1.0536, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1264.726, work: 15.405, qRej: 20.253 },
+        { stage: 3, pin: 245.000, pout: 305.000, pr: 1.2449, tin: 15.00, tout: 18.74, hin: 222.57, hout: 229.19, sin: 1.0021, eta: 0.92, phaseIn: 'supercritical_liquid', phaseOut: 'supercritical_liquid', mass: 1264.726, work: 8.362,  qRej: 0.000 }
       ],
       fuelComp: { pin: 70.0, pout: 305.000, pr: 4.3571, tin: 15.0, tout: 131.19, nStages: 1.000, mass: 15.353, work: 4.016, qRej: 3.518 }
     }
@@ -409,6 +433,33 @@
     ]
   };
 
+  function toFiniteNum(v) {
+    if (v === null || v === undefined || typeof v === 'boolean') return null;
+    if (typeof v === 'string') {
+      const s = v.trim();
+      if (!s || s.startsWith('#')) return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+    return (typeof v === 'number' && Number.isFinite(v)) ? v : null;
+  }
+
+  function normalizePowerMW(rawVal) {
+    const n = toFiniteNum(rawVal);
+    if (n === null) return null;
+    const absN = Math.abs(n);
+    if (absN > 1e5) return n / 1e6; // W -> MW
+    if (absN > 1e3) return n / 1e3; // kW -> MW
+    return n;                       // already MW
+  }
+
+  function normalizeTempC(rawVal) {
+    const n = toFiniteNum(rawVal);
+    if (n === null) return null;
+    if (n > 150) return n - 273.15; // K -> °C
+    return n;                       // already °C
+  }
+
   function enrichPhases(rawList) {
     const p10Ref = rawList.find(r => r.p === 10) || rawList[rawList.length - 1];
     const pInRef = p10Ref ? p10Ref.pin : CONSTANTS.P_IN_REF;
@@ -442,13 +493,47 @@
       const activeCompStages = (r.compStages || []).length;
       const activePumpStages = (r.pumpStages || []).length;
 
+      // External Heat Rejection System (HRS) — 3 active streams only (no comp/fuel double-counting)
+      const rawPumpStages = Array.isArray(r.pumpStages) ? r.pumpStages : [];
+      const derivedIC12 = (rawPumpStages.length >= 2 && rawPumpStages[0].hout > 0 && rawPumpStages[1].hin > 0)
+        ? Math.max(0, (rawPumpStages[0].mass * (rawPumpStages[0].hout - rawPumpStages[1].hin)) / 1000)
+        : 0;
+      const derivedIC23 = (rawPumpStages.length >= 3 && rawPumpStages[1].hout > 0 && rawPumpStages[2].hin > 0)
+        ? Math.max(0, (rawPumpStages[1].mass * (rawPumpStages[1].hout - rawPumpStages[2].hin)) / 1000)
+        : 0;
+
+      const qPumpIC12MW = Number((toFiniteNum(r.qPumpIC12MW) ?? derivedIC12).toFixed(3));
+      const qPumpIC23MW = Number((toFiniteNum(r.qPumpIC23MW) ?? derivedIC23).toFixed(3));
+      const qPumpICTotalMW = Number((toFiniteNum(r.qPumpICTotalMW) ?? (qPumpIC12MW + qPumpIC23MW)).toFixed(3));
+
+      const pumpStages = rawPumpStages.map((s, idx) => {
+        const hasNextActive = idx + 1 < rawPumpStages.length;
+        const stageDefaultQ = idx === 0 && hasNextActive
+          ? qPumpIC12MW
+          : (idx === 1 && hasNextActive ? qPumpIC23MW : 0);
+        const stageQ = toFiniteNum(s.qRej);
+        return {
+          ...s,
+          qRej: Number((stageQ !== null ? stageQ : stageDefaultQ).toFixed(3))
+        };
+      });
+
+      const lastComp = (r.compStages && r.compStages.length) ? r.compStages[r.compStages.length - 1] : null;
+      const compExitTempC = Number((toFiniteNum(r.compExitTempC) ?? (lastComp ? lastComp.tout : 0)).toFixed(2));
+      const qCoolerKnockoutMW = Number(Math.max(0, toFiniteNum(r.qCoolerKnockoutMW) ?? 0).toFixed(3));
+      const qCoolerLiquefyMW = Number(Math.max(0, toFiniteNum(r.qCoolerLiquefyMW) ?? 0).toFixed(3));
+      const qHrsTotalMW = Number((toFiniteNum(r.qHrsTotalMW) ?? (qCoolerKnockoutMW + qCoolerLiquefyMW + qPumpICTotalMW)).toFixed(3));
+
       return {
         ...r,
+        pumpStages,
         totalCompMW, compSharePct, pumpSharePct,
         dP_comp, dP_pump, PR_comp, PR_pump, PR_turb, PR_s6, pinRefRatio,
         pumpPenalty, compPenalty, deltaT, deltaT_s6, deltaP,
         wExpMW, netOfPumpMW, bwrPct, extraction, reactantTotal, o2ToFuel,
-        sfc, loadPct, compQRejTotalMW, activeCompStages, activePumpStages
+        sfc, loadPct, compQRejTotalMW, activeCompStages, activePumpStages,
+        qCoolerKnockoutMW, compExitTempC, qCoolerLiquefyMW,
+        qPumpIC12MW, qPumpIC23MW, qPumpICTotalMW, qHrsTotalMW
       };
     });
   }
@@ -476,10 +561,7 @@
       const re = new RegExp(`\\b${coord}:([^|\\]]+)`);
       for (let i = 0; i < rows.length; i++) {
         const m = re.exec(rows[i]);
-        if (m) {
-          const v = Number(m[1].trim());
-          return Number.isFinite(v) ? v : null;
-        }
+        if (m) return toFiniteNum(m[1]);
       }
       return null;
     };
@@ -490,6 +572,12 @@
       if (!sh || !sh.kpi) return JSON.parse(JSON.stringify(base));
 
       const k = sh.kpi, c = sh.combustor || {}, bRows = sh.bottom_summary_rows || [];
+      const hrs = sh.heat_rejection || sh.hrs || {};
+      const hrsRows = []
+        .concat(Array.isArray(bRows) ? bRows : [])
+        .concat(Array.isArray(sh.heat_rejection_rows) ? sh.heat_rejection_rows : [])
+        .concat(Array.isArray(sh.cooler_rows) ? sh.cooler_rows : []);
+
       const ts = (sh.turbine_stages || []).map((s, si) => ({
         stage: s.stage || (si + 1),
         pin: Number((s.pin_bar ?? base.turbineStages[si].pin).toFixed(3)),
@@ -509,39 +597,78 @@
       }));
 
       const cs = (sh.main_co2_compressor_stages || [])
-        .filter(s => (s.n_stages || 0) > 0 || (s.work_mw || 0) > 0)
+        .filter(s => {
+          const w = toFiniteNum(s.work_mw);
+          const nStg = toFiniteNum(s.n_stages);
+          return (nStg !== null && nStg > 0) || (w !== null && w > 0);
+        })
         .map(s => ({
           stage: s.stage,
-          pin: Number((s.pin_bar || 0).toFixed(3)),
-          pout: Number((s.pout_bar || 0).toFixed(3)),
-          pr: Number((s.pr || 1).toFixed(4)),
-          tin: Number((s.tin_c || 15).toFixed(2)),
-          tout: Number((s.tout_c || 15).toFixed(2)),
+          pin: Number((toFiniteNum(s.pin_bar) || 0).toFixed(3)),
+          pout: Number((toFiniteNum(s.pout_bar) || 0).toFixed(3)),
+          pr: Number((toFiniteNum(s.pr) || 1).toFixed(4)),
+          tin: Number((toFiniteNum(s.tin_c) || 15).toFixed(2)),
+          tout: Number((toFiniteNum(s.tout_c) || 15).toFixed(2)),
           phaseIn: s.phase_in || 'gas',
           phaseOut: s.phase_out || 'gas',
-          mass: Number((s.mass_kgs || 0).toFixed(3)),
-          work: Number((s.work_mw || 0).toFixed(3)),
-          qRej: Number((s.q_rej_mw || 0).toFixed(3))
+          mass: Number((toFiniteNum(s.mass_kgs) || 0).toFixed(3)),
+          work: Number((toFiniteNum(s.work_mw) || 0).toFixed(3)),
+          qRej: Number((toFiniteNum(s.q_rej_mw) || 0).toFixed(3))
         }));
 
-      const ps = (sh.co2_pump_stages || [])
-        .filter(s => (s.work_mw || 0) > 0)
-        .map(s => ({
-          stage: s.stage,
-          pin: Number((s.pin_bar || 0).toFixed(3)),
-          pout: Number((s.pout_bar || 0).toFixed(3)),
-          pr: Number((s.pr || 1).toFixed(4)),
-          tin: Number((s.tin_c || 15).toFixed(2)),
-          tout: Number((s.tout_c || 15).toFixed(2)),
-          hin: Number((s.hin_kjkg || 0).toFixed(2)),
-          hout: Number((s.hout_kjkg || 0).toFixed(2)),
-          sin: Number((s.sin_kjkgk || 0).toFixed(4)),
-          eta: Number((s.eta_is || 0.92).toFixed(2)),
+      // Filter active pump stages only, ignoring inactive or Excel-error cells
+      const rawActivePumpStages = (sh.co2_pump_stages || [])
+        .filter(s => {
+          const w = toFiniteNum(s.work_mw);
+          const m = toFiniteNum(s.mass_kgs);
+          const pin = toFiniteNum(s.pin_bar);
+          const pout = toFiniteNum(s.pout_bar);
+          return w !== null && w > 0 && m !== null && m > 0 && pin !== null && pin > 0 && pout !== null && pout > pin;
+        })
+        .sort((a, b) => (a.stage || 0) - (b.stage || 0));
+
+      // Compute active-stage pump intercooling Q = m * (h_out,k - h_in,k+1) / 1000
+      // Counted only when BOTH stage k and stage k+1 are active (no pump aftercooler)
+      let rawIC12 = 0;
+      let rawIC23 = 0;
+      const ps = rawActivePumpStages.map((s, si) => {
+        const nextS = rawActivePumpStages[si + 1];
+        const mRaw = toFiniteNum(s.mass_kgs) || 0;
+        const hinRaw = toFiniteNum(s.hin_kjkg);
+        const houtRaw = toFiniteNum(s.hout_kjkg);
+        let stageQRaw = 0;
+
+        if (nextS && (nextS.stage === (s.stage || si + 1) + 1)) {
+          const nextHinRaw = toFiniteNum(nextS.hin_kjkg);
+          if (houtRaw !== null && nextHinRaw !== null && houtRaw > nextHinRaw) {
+            stageQRaw = (mRaw * (houtRaw - nextHinRaw)) / 1000.0;
+          } else if (si === 0) {
+            stageQRaw = (mRaw * CONSTANTS.PUMP_IC12_DH_KJKG) / 1000.0;
+          } else if (si === 1) {
+            stageQRaw = (mRaw * CONSTANTS.PUMP_IC23_DH_KJKG) / 1000.0;
+          }
+        }
+        if (si === 0) rawIC12 = stageQRaw;
+        if (si === 1) rawIC23 = stageQRaw;
+
+        return {
+          stage: s.stage || (si + 1),
+          pin: Number((toFiniteNum(s.pin_bar) || 0).toFixed(3)),
+          pout: Number((toFiniteNum(s.pout_bar) || 0).toFixed(3)),
+          pr: Number((toFiniteNum(s.pr) || 1).toFixed(4)),
+          tin: Number((toFiniteNum(s.tin_c) || 15).toFixed(2)),
+          tout: Number((toFiniteNum(s.tout_c) || 15).toFixed(2)),
+          hin: Number((hinRaw || 0).toFixed(2)),
+          hout: Number((houtRaw || 0).toFixed(2)),
+          sin: Number((toFiniteNum(s.sin_kjkgk) || 0).toFixed(4)),
+          eta: Number((toFiniteNum(s.eta_is) || 0.92).toFixed(2)),
           phaseIn: s.phase_in || 'supercritical_liquid',
           phaseOut: s.phase_out || 'supercritical_liquid',
-          mass: Number((s.mass_kgs || 0).toFixed(3)),
-          work: Number((s.work_mw || 0).toFixed(3))
-        }));
+          mass: Number(mRaw.toFixed(3)),
+          work: Number((toFiniteNum(s.work_mw) || 0).toFixed(3)),
+          qRej: Number(stageQRaw.toFixed(3))
+        };
+      });
 
       const fc0 = (sh.fuel_compressor_stages || [])[0] || {};
       const s135 = findBottomVal(bRows, 'S135');
@@ -550,6 +677,25 @@
       const s154 = findBottomVal(bRows, 'S154');
       const s156 = findBottomVal(bRows, 'S156');
       const s157 = findBottomVal(bRows, 'S157');
+
+      // Read N184 (Pass 1 Knockout), N188 (Comp Exit Temp), N191 (Pass 2 80-bar Liquefaction)
+      const n184Raw = hrs.q_cooler_knockout_mw ?? hrs.n184_mw ?? k.q_cooler_knockout_mw ?? findBottomVal(hrsRows, 'N184');
+      const n188Raw = hrs.comp_exit_temp_c ?? hrs.n188_c ?? k.comp_exit_temp_c ?? findBottomVal(hrsRows, 'N188');
+      const n191Raw = hrs.q_cooler_liquefy_mw ?? hrs.n191_mw ?? k.q_cooler_liquefy_mw ?? findBottomVal(hrsRows, 'N191');
+
+      const n184MW = normalizePowerMW(n184Raw);
+      const n188C  = normalizeTempC(n188Raw);
+      const n191MW = normalizePowerMW(n191Raw);
+
+      const qCoolerKnockoutMW = Number((n184MW !== null && n184MW > 0 ? n184MW : base.qCoolerKnockoutMW).toFixed(3));
+      const lastCompTout = cs.length ? cs[cs.length - 1].tout : base.compExitTempC;
+      const compExitTempC = Number((n188C !== null && n188C >= -50 && n188C <= 150 ? n188C : lastCompTout).toFixed(2));
+      const qCoolerLiquefyMW = Number((n191MW !== null && n191MW > 0 ? n191MW : base.qCoolerLiquefyMW).toFixed(3));
+
+      const qPumpIC12MW = Number(rawIC12.toFixed(3));
+      const qPumpIC23MW = Number(rawIC23.toFixed(3));
+      const qPumpICTotalMW = Number((rawIC12 + rawIC23).toFixed(3));
+      const qHrsTotalMW = Number((qCoolerKnockoutMW + qCoolerLiquefyMW + qPumpICTotalMW).toFixed(3));
 
       const turbMechMW = Number((k.sum_turb_mw ?? base.turbMechMW).toFixed(3));
       const compMW = Number((k.sum_co2_comp_mw ?? base.compMW).toFixed(3));
@@ -586,6 +732,8 @@
         tCoolSupply: Number((k.t_cooling_supply_c ?? base.tCoolSupply).toFixed(3)),
         qPreheatMW: spec.p === 0 ? Number(((sh.solver && sh.solver.q_imbalance_mw) || base.qPreheatMW).toFixed(3)) : 0,
         asuAirFlow: spec.p === 10 ? base.asuAirFlow : 0,
+        qCoolerKnockoutMW, compExitTempC, qCoolerLiquefyMW,
+        qPumpIC12MW, qPumpIC23MW, qPumpICTotalMW, qHrsTotalMW,
         recup: {
           pHotIn: pexh,
           hHotIn: s156 !== null ? Number((s156 / 1e3).toFixed(2)) : base.recup.hHotIn,
@@ -659,7 +807,7 @@
     meta: {
       workbook: 'Allam Cycle Model - SS Model _Design_FSNL_ASU Decoupled_Part-Load_corrected conditions_Rev3_initial.xlsm',
       revision: 'Rev3_initial',
-      updatedAt: '2026-12-08'
+      updatedAt: '2026-12-18'
     },
     constants: CONSTANTS,
     refProfile: REF_PROFILE,
