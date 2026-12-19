@@ -1,8 +1,10 @@
 /**
  * Allam Cycle Suite — Studio 08 Moving HMB Startup Movie Engine
- * Mirrors Studio 07 Single-Shaft Brayton (+ P0 Startup Motor), Post-Cooling Water & CO2 Separator,
- * Horizontal 3-Pass HRS Cooling Coils + Cooling Tower, 17 Numbered Boundary Streams, and Legend.
- * Continuous interpolation across t in [0, 10], 60 FPS particle animation, and full Admin box-content editing.
+ * Mirrors Studio 07 Single-Shaft Brayton (+ P0 Startup Motor), Explicit Post-Recuperator Cold-End Bypass (P0-P8),
+ * Post-Cooling Water & CO2 Separator (P9-P10), Horizontal 3-Pass HRS Cooling Coils + Cooling Tower,
+ * 17 Numbered Boundary Streams, and Legend.
+ * Continuous interpolation across t in [0, 10], 60 FPS particle animation with smooth t in [8, 9] bypass cross-fade,
+ * and full Admin box-content editing.
  */
 (function (global) {
   'use strict';
@@ -50,7 +52,7 @@
   const W = 1320;
   const H = 844;
 
-  // Preserves all legacy Studio 08 IDs + adds new Studio 07 HRS, Motor, Legend, and numbered stream IDs
+  // Preserves all existing Studio 08 IDs + adds editable Cold-End Bypass pill (st_bypass / st_bypass_sub)
   const LABEL_CATALOG = [
     { id: 'hud_regime',      group: 'Header & Footer',      label: 'Top Phase Regime Badge',        def: '' },
     { id: 'hud_metrics',     group: 'Header & Footer',      label: 'Top Metrics Summary Strip',     def: '' },
@@ -121,6 +123,8 @@
     { id: 'st_exh_sub',      group: 'Stream Pills',         label: 'Stream 10 Fine Print',          def: '', isSub: true },
     { id: 'st_rec_exh',      group: 'Stream Pills',         label: 'Stream 11: Recup. Cold Exit',   def: '' },
     { id: 'st_rec_exh_sub',  group: 'Stream Pills',         label: 'Stream 11 Fine Print',          def: '', isSub: true },
+    { id: 'st_bypass',       group: 'Stream Pills',         label: 'Cold-End Bypass Line (P0–P8)',  def: '' },
+    { id: 'st_bypass_sub',   group: 'Stream Pills',         label: 'Cold-End Bypass Fine Print',    def: '', isSub: true },
     { id: 'st_hrs_p1',       group: 'Stream Pills',         label: 'Stream 12: Cooled Exhaust',     def: '' },
     { id: 'st_hrs_p1_sub',   group: 'Stream Pills',         label: 'Stream 12 Fine Print',          def: '', isSub: true },
     { id: 'st_bleed',        group: 'Stream Pills',         label: 'Stream 13: Separation Export',  def: '' },
@@ -291,12 +295,12 @@
   function getRegimeStory(t, qAsuMW) {
     const qStr = fmtQ(qAsuMW);
     const stories = [
-      { min: 0,    max: 0.45, badge: 'P0 · Zero-Fuel Motoring',       story: 'Startup Motor drives Main CO₂ Compressor (0.90 MW) while external preheat (3.18 MW) warms 224.4 kg/s sCO₂ to 223.4 °C; Generator OFF, HRS Pass 2 rejects 30.6 MWth.' },
-      { min: 0.45, max: 1.55, badge: 'P1 · FSNL Ignition',            story: 'Combustor ignites CH₄ + stored LOX; Startup Motor disengages as Turbine drives Compressor (0.0 MW net); sCO₂ Pump engages (2 stages, 15.8 MWth IC) & HRS jumps to 203.5 MWth.' },
-      { min: 1.55, max: 5.5,  badge: 'P2–P5 · Pump-Led Lift',         story: 'Fuel ramps 35% → 65% with V-CUS bleed CLOSED; Pump lifts pressure (179 → 266 bar) adding a 2nd intercooler at P5 (37.6 MWth Pump IC; HRS reaches 250.9 MWth).' },
-      { min: 5.5,  max: 8.45, badge: 'P6–P8 · Backpressure Step-Down',story: 'Multi-stage CO₂ Compressor scales 3 → 6 stages, lowering diffuser exit (56.0 → 40.0 bar); 80-bar Liquefaction peaks at 226.7 MWth (P8, total HRS 265.4 MWth).' },
-      { min: 8.45, max: 9.45, badge: 'P9 · Base Load (ASU Decoupled)',story: 'TIT reaches 1,150 °C ceiling (530.4 MW); HRS Pass 1 activates (49.2 MWth, 45.3 → 15.0 °C) ahead of post-cooling Water & CO₂ Separator (V-CUS opens at 81.18 kg/s).' },
-      { min: 9.45, max: 10.1, badge: 'P10 · Design Point (ASU ON)',   story: `Integrated ASU (267.0 kg/s Air) injects Q_ASU = ${qStr} MWth into Recuperator (+40.5 °C T_dil → 720 °C), lifting output to 583.2 MW (76.0% eff.) with 298.3 MWth External HRS.` }
+      { min: 0,    max: 0.45, badge: 'P0 · Zero-Fuel Motoring',       story: 'Startup Motor drives Main CO₂ Compressor (0.90 MW) with Cold-End Bypass OPEN (HRS Pass 1 & Separator bypassed); external preheat (3.18 MW) warms 224.4 kg/s sCO₂ while HRS Pass 2 rejects 30.6 MWth.' },
+      { min: 0.45, max: 1.55, badge: 'P1 · FSNL Ignition',            story: 'Combustor ignites CH₄ + stored LOX; Startup Motor disengages as Turbine drives Compressor (0.0 MW net); Cold-End Bypass remains OPEN while sCO₂ Pump engages (2 stages, 15.8 MWth IC; HRS 203.5 MWth).' },
+      { min: 1.55, max: 5.5,  badge: 'P2–P5 · Pump-Led Lift',         story: 'Fuel ramps 35% → 65% with Cold-End Bypass OPEN (HRS Pass 1 & Separator bypassed, V-CUS CLOSED); Pump lifts pressure (179 → 266 bar) adding a 2nd intercooler at P5 (37.6 MWth Pump IC; HRS 250.9 MWth).' },
+      { min: 5.5,  max: 8.2,  badge: 'P6–P8 · Backpressure Step-Down',story: 'Multi-stage CO₂ Compressor scales 3 → 6 stages, lowering diffuser exit (56.0 → 40.0 bar) with Cold-End Bypass OPEN; 80-bar Liquefaction peaks at 226.7 MWth (P8, total HRS 265.4 MWth).' },
+      { min: 8.2,  max: 9.45, badge: 'P9 · Base Load (ASU Decoupled)',story: 'TIT reaches 1,150 °C ceiling (530.4 MW); Cold-End Bypass CLOSES as 3W-V diverts 45.3 °C exhaust through HRS Pass 1 (49.2 MWth → 15.0 °C) and Water & CO₂ Separator (V-CUS opens at 81.18 kg/s).' },
+      { min: 9.45, max: 10.1, badge: 'P10 · Design Point (ASU ON)',   story: `Integrated ASU (267.0 kg/s Air) injects Q_ASU = ${qStr} MWth into Recuperator (+40.5 °C T_dil → 720 °C), lifting output to 583.2 MW (76.0% eff.) with full cooling/separation (V-CUS 76.76 kg/s, HRS 298.3 MWth).` }
     ];
     return stories.find(r => t >= r.min && t <= r.max) || stories[stories.length - 1];
   }
@@ -358,9 +362,14 @@
     out.wFired   = smoothstep(clamp((tc - 0.08) / 0.82, 0, 1));
     out.wAsu     = smoothstep(clamp((tc - 8.95) / 1.0, 0, 1));
     out.wLox     = out.wFired * (1 - out.wAsu);
-    out.wBleed   = smoothstep(clamp(out.extraction / 76.76, 0, 1));
+    // Smooth cold-end regime cross-fade strictly across t in [8, 9]:
+    // P0-P8 (t <= 8): wBypass = 1, wColdEnd = 0 (zero particles in HRS P1, Separator, V-CUS)
+    // P9-P10 (t >= 9): wBypass = 0, wColdEnd = 1 (zero particles in Bypass)
+    out.wColdEnd = smoothstep(clamp((tc - 8.0) / 1.0, 0, 1));
+    out.wBypass  = 1 - out.wColdEnd;
+    out.wBleed   = out.wColdEnd;
+    out.wPass1   = out.wColdEnd;
     out.wPump    = smoothstep(clamp(out.pumpMW / 10.0, 0, 1));
-    out.wPass1   = smoothstep(clamp(out.qCoolerKnockoutMW / 45.0, 0, 1));
     out.wPass3   = smoothstep(clamp(out.qPumpICTotalMW / 15.0, 0, 1));
 
     out.qAsuLiveMW = (Number(qAsuMW) || 0) * out.wAsu;
@@ -401,10 +410,6 @@
     }
     pts.push([xOut, yMid], [xOut, yTop]);
     return pts;
-  }
-
-  function buildBypassPts(xIn, xOut, yTop, yByp) {
-    return [[xIn, yTop], [xIn, yByp], [xOut, yByp], [xOut, yTop]];
   }
 
   function ptsToPathD(pts) {
@@ -473,33 +478,36 @@
   // =========================================================================
   function createRenderer(hostEl) {
     const STREAMS = [
-      { id: 'air_in',     r: 3.4, count: 3 },
-      { id: 'n2_out',     r: 3.2, count: 3 },
-      { id: 'ng_in',      r: 3.2, count: 2 },
-      { id: 'fuel_line',  r: 3.3, count: 3 },
-      { id: 'lox_line',   r: 3.5, count: 3 },
-      { id: 'pre_line',   r: 3.5, count: 3 },
-      { id: 'asu_o2',     r: 3.6, count: 7 },
-      { id: 'asu_heat',   r: 3.4, count: 3 },
-      { id: 'comb_turb',  r: 4.3, count: 4 },
-      { id: 'turb_diff',  r: 4.2, count: 3 },
-      { id: 'diff_rec',   r: 4.2, count: 4 },
-      { id: 'dil_comb',   r: 4.0, count: 7 },
-      { id: 'blade_cool', r: 3.3, count: 6 },
-      { id: 'comp_heat',  r: 3.3, count: 4 },
-      { id: 'rec_hrs1',   r: 4.0, count: 6 },
-      { id: 'hrs1_pass',  r: 3.4, count: 4 },
-      { id: 'hrs1_sep',   r: 3.8, count: 3 },
-      { id: 'bleed_out',  r: 3.6, count: 3 },
-      { id: 'sep_comp',   r: 4.0, count: 6 },
-      { id: 'comp_hrs2',  r: 4.0, count: 6 },
-      { id: 'hrs2_pass',  r: 3.6, count: 6 },
-      { id: 'hrs2_pump',  r: 4.0, count: 4 },
-      { id: 'pump_hrs3',  r: 3.4, count: 3 },
-      { id: 'hrs3_pass',  r: 3.2, count: 4 },
-      { id: 'hrs3_pump',  r: 3.4, count: 3 },
-      { id: 'pump_rec',   r: 4.0, count: 12 },
-      { id: 'hrs_bus',    r: 3.5, count: 6 }
+      { id: 'air_in',      r: 3.4, count: 3 },
+      { id: 'n2_out',      r: 3.2, count: 3 },
+      { id: 'ng_in',       r: 3.2, count: 2 },
+      { id: 'fuel_line',   r: 3.3, count: 3 },
+      { id: 'lox_line',    r: 3.5, count: 3 },
+      { id: 'pre_line',    r: 3.5, count: 3 },
+      { id: 'asu_o2',      r: 3.6, count: 7 },
+      { id: 'asu_heat',    r: 3.4, count: 3 },
+      { id: 'comb_turb',   r: 4.3, count: 4 },
+      { id: 'turb_diff',   r: 4.2, count: 3 },
+      { id: 'diff_rec',    r: 4.2, count: 4 },
+      { id: 'dil_comb',    r: 4.0, count: 7 },
+      { id: 'blade_cool',  r: 3.3, count: 6 },
+      { id: 'comp_heat',   r: 3.3, count: 4 },
+      { id: 'rec_div',     r: 4.0, count: 3 },
+      { id: 'cold_bypass', r: 4.0, count: 7 },
+      { id: 'rec_hrs1',    r: 4.0, count: 5 },
+      { id: 'hrs1_pass',   r: 3.4, count: 4 },
+      { id: 'hrs1_sep',    r: 3.8, count: 3 },
+      { id: 'bleed_out',   r: 3.6, count: 3 },
+      { id: 'sep_tee',     r: 4.0, count: 3 },
+      { id: 'tee_comp',    r: 4.0, count: 4 },
+      { id: 'comp_hrs2',   r: 4.0, count: 6 },
+      { id: 'hrs2_pass',   r: 3.6, count: 6 },
+      { id: 'hrs2_pump',   r: 4.0, count: 4 },
+      { id: 'pump_hrs3',   r: 3.4, count: 3 },
+      { id: 'hrs3_pass',   r: 3.2, count: 4 },
+      { id: 'hrs3_pump',   r: 3.4, count: 3 },
+      { id: 'pump_rec',    r: 4.0, count: 12 },
+      { id: 'hrs_bus',     r: 3.5, count: 6 }
     ];
 
     let layout = null;
@@ -508,8 +516,6 @@
     let lastLegendMarkup = '';
     let lastTowerMarkup = '';
     let lastHrsWavyMarkup = '';
-    let lastPass1CoilActive = null;
-    let lastPass3CoilActive = null;
 
     // Build initial persistent SVG scaffold
     hostEl.innerHTML = `
@@ -599,35 +605,51 @@
 
         <!-- Process Pipes & Coils Layer -->
         <g id="pipesLayer" fill="none" stroke-linejoin="round" stroke-linecap="round">
-          <path id="pipe_air_in"     stroke-width="2.5" marker-end="url(#arrDyn)"/>
-          <path id="pipe_n2_out"     stroke-width="2.3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_ng_in"      stroke-width="2.3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_fuel_line"  stroke-width="2.3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_lox_line"   stroke-width="2.3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_pre_line"   stroke-width="2.3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_asu_o2"     stroke-width="2.4" marker-end="url(#arrDyn)"/>
-          <path id="pipe_asu_heat"   stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_comb_turb"  stroke-width="2.9" marker-end="url(#arrDyn)"/>
-          <path id="pipe_turb_diff"  stroke-width="2.7" marker-end="url(#arrDyn)"/>
-          <path id="pipe_diff_rec"   stroke-width="2.7" marker-end="url(#arrDyn)"/>
-          <path id="pipe_dil_comb"   stroke-width="2.6" marker-end="url(#arrDyn)"/>
-          <path id="pipe_blade_cool" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_comp_heat"  stroke-width="2.4" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_rec_hrs1"   stroke-width="2.6" marker-end="url(#arrDyn)"/>
-          <path id="pipe_hrs1_pass"  stroke-width="2.4"/>
-          <path id="pipe_hrs1_sep"   stroke-width="2.6" marker-end="url(#arrDyn)"/>
-          <path id="pipe_bleed_halo" stroke="#ffffff" stroke-width="5.2"/>
-          <path id="pipe_bleed_out"  stroke-width="2.5" marker-end="url(#arrDyn)"/>
-          <path id="pipe_sep_comp"   stroke-width="2.6" marker-end="url(#arrDyn)"/>
-          <path id="pipe_comp_hrs2"  stroke-width="2.6" marker-end="url(#arrDyn)"/>
-          <path id="pipe_hrs2_pass"  stroke-width="2.5"/>
-          <path id="pipe_hrs2_pump"  stroke-width="2.7" marker-end="url(#arrDyn)"/>
-          <path id="pipe_pump_hrs3"  stroke-width="2.3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_hrs3_pass"  stroke-width="2.3"/>
-          <path id="pipe_hrs3_pump"  stroke-width="2.3" marker-end="url(#arrDyn)"/>
-          <path id="pipe_pump_halo"  stroke="#ffffff" stroke-width="5.4"/>
-          <path id="pipe_pump_rec"   stroke-width="2.7" marker-end="url(#arrDyn)"/>
-          <path id="pipe_hrs_bus"    stroke-width="2.7" marker-end="url(#arrDyn)"/>
+          <path id="pipe_air_in"      stroke-width="2.5" marker-end="url(#arrDyn)"/>
+          <path id="pipe_n2_out"      stroke-width="2.3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_ng_in"       stroke-width="2.3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_fuel_line"   stroke-width="2.3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_lox_line"    stroke-width="2.3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_pre_line"    stroke-width="2.3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_asu_o2"      stroke-width="2.4" marker-end="url(#arrDyn)"/>
+          <path id="pipe_asu_heat"    stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_comb_turb"   stroke-width="2.9" marker-end="url(#arrDyn)"/>
+          <path id="pipe_turb_diff"   stroke-width="2.7" marker-end="url(#arrDyn)"/>
+          <path id="pipe_diff_rec"    stroke-width="2.7" marker-end="url(#arrDyn)"/>
+          <path id="pipe_dil_comb"    stroke-width="2.6" marker-end="url(#arrDyn)"/>
+          <path id="pipe_blade_cool"  stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_comp_heat"   stroke-width="2.4" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_rec_div"     stroke-width="2.6"/>
+          <path id="pipe_cold_bypass" stroke-width="2.6" marker-end="url(#arrDyn)"/>
+          <path id="pipe_rec_hrs1"    stroke-width="2.5" marker-end="url(#arrDyn)"/>
+          <path id="pipe_hrs1_pass"   stroke-width="2.3"/>
+          <path id="pipe_hrs1_sep"    stroke-width="2.5" marker-end="url(#arrDyn)"/>
+          <path id="pipe_bleed_halo"  stroke="#ffffff" stroke-width="5.2"/>
+          <path id="pipe_bleed_out"   stroke-width="2.5" marker-end="url(#arrDyn)"/>
+          <path id="pipe_sep_tee"     stroke-width="2.5"/>
+          <path id="pipe_tee_comp"    stroke-width="2.6" marker-end="url(#arrDyn)"/>
+          <path id="pipe_comp_hrs2"   stroke-width="2.6" marker-end="url(#arrDyn)"/>
+          <path id="pipe_hrs2_pass"   stroke-width="2.5"/>
+          <path id="pipe_hrs2_pump"   stroke-width="2.7" marker-end="url(#arrDyn)"/>
+          <path id="pipe_pump_hrs3"   stroke-width="2.3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_hrs3_pass"   stroke-width="2.3"/>
+          <path id="pipe_hrs3_pump"   stroke-width="2.3" marker-end="url(#arrDyn)"/>
+          <path id="pipe_pump_halo"   stroke="#ffffff" stroke-width="5.4"/>
+          <path id="pipe_pump_rec"    stroke-width="2.7" marker-end="url(#arrDyn)"/>
+          <path id="pipe_hrs_bus"     stroke-width="2.7" marker-end="url(#arrDyn)"/>
+        </g>
+
+        <!-- 3-Way Cold-End Diverter Valve & T-Junction Node -->
+        <g id="valveLayer" pointer-events="none">
+          <circle id="valveHalo" r="10.5" fill="#ffffff" fill-opacity="0.92"/>
+          <polygon id="valveTop" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon id="valveLeftIdle" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon id="valveLeftAct" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon id="valveBotIdle" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon id="valveBotAct" stroke-width="1.2" stroke-linejoin="round"/>
+          <circle id="valveHub" r="2.7" fill="#ffffff" stroke-width="1.5"/>
+          <text id="valveLabel" dominant-baseline="central" font-family="'JetBrains Mono', monospace" font-size="7.4" font-weight="700" fill="#475569">3W-V</text>
+          <circle id="teeMergeNode" r="4.0" stroke="#ffffff" stroke-width="1.4"/>
         </g>
 
         <!-- 60 FPS Animated Fluid & Heat Particles -->
@@ -712,9 +734,9 @@
           </g>
 
           <g class="pfd-editable" data-edit-id="eq_cooler">
-            <rect id="box_cooler" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2"/>
-            <text id="txt_cooler" text-anchor="middle" dominant-baseline="central" font-family="'Inter', sans-serif" font-weight="800" fill="#0f172a"></text>
-            <text id="sub_cooler" text-anchor="middle" dominant-baseline="central" font-family="'JetBrains Mono', monospace" fill="#475569"></text>
+            <rect id="box_cooler" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+            <text id="txt_cooler" text-anchor="middle" dominant-baseline="central" font-family="'Inter', sans-serif" font-weight="800" fill="#94a3b8"></text>
+            <text id="sub_cooler" text-anchor="middle" dominant-baseline="central" font-family="'JetBrains Mono', monospace" fill="#94a3b8"></text>
             <rect id="hov_eq_cooler" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
             <rect id="sel_eq_cooler" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
           </g>
@@ -950,7 +972,7 @@
       qEl('cplMotor').setAttribute('x', f1(comp.cx - 7));
       qEl('cplMotor').setAttribute('y', f1((motorShaftTopY + motor.top) / 2 - 3.5));
 
-      // Compute Dynamic Zone-Anchored Pipe & Particle Polylines
+      // Compute Dynamic Zone-Anchored Pipe & Particle Polylines (mirroring Studio 07)
       const comb = B.eq_comb, sep = B.eq_cooler, pump = B.eq_pump;
       const fuel = B.eq_fuel, lox = B.eq_lox, preheat = B.eq_preheat, asu = B.eq_asu, bleed = B.eq_bleed;
 
@@ -974,9 +996,17 @@
       const compHeatPortY = Math.round(rzCool.top + rzCool.h * 0.72);
       const compHeatMidX = Math.round((comp.right + rec.left) / 2);
 
-      // Cold-end coordinates (Recuperator -> HRS Pass 1 -> Separator -> V-CUS & Comp -> HRS Pass 2 -> Pump -> Recup)
+      // Cold-end coordinates with clean post-Recuperator bypass corridor (y ~ 472)
+      const upperFloorY = Math.max(turb.bot, motor.bot);
+      const hpLaneY = Math.round(upperFloorY + (pump.top - upperFloorY) * 0.44);
+      const hpTurnX = Math.min(256, Math.round(pump.left - 44));
+      const hpEnterX = Math.round(rec.left - 22);
+      const recColdInY = rzCold.cy;
+
       const recDropX = clamp(Math.round((sep.right + bleed.left) / 2), Math.max(rec.left + 40, hrsP1.left + 72), Math.min(rec.right - 18, hrsP1.right - 16));
       const p1OutX = clamp(sep.cx, hrsP1.left + 18, recDropX - 54);
+      const bypassY = Math.round((Math.max(hpLaneY, rec.bot + 16) + sep.top) / 2);
+
       const compSucX = clamp(Math.max(comp.right - 14, motor.right + 14), motor.right + 12, Math.min(comp.right - 6, 766));
       const compSucRiseX = Math.min(Math.round(sep.left - 62), 786);
       const compSucTurnY = Math.round(Math.min(motor.top - 14, comp.bot + 20));
@@ -987,59 +1017,71 @@
       const p2UpX = clamp(548, hrsP2.left + 18, Math.min(compDropX - 56, hrsP2.right - 68));
       const p3DropX = clamp(pump.cx - 34, hrsP3.left + 16, hrsP3.right - 54);
       const p3RetX = clamp(pump.cx + 34, p3DropX + 42, hrsP3.right - 16);
-
-      const hpTurnX = Math.min(256, Math.round(pump.left - 44));
-      const hpLaneY = Math.round((Math.max(turb.bot, motor.bot) + pump.top) / 2);
-      const hpEnterX = Math.round(rec.left - 22);
-      const recColdInY = rzCold.cy;
       const busY = hrsBox.bot - 11;
+
+      // Position 3-Way Diverter Valve (3W-V) and T-Junction Merge Node
+      const vx = recDropX, vy = bypassY, vs = 8.5, vhw = 5.0;
+      qEl('valveHalo').setAttribute('cx', f1(vx));
+      qEl('valveHalo').setAttribute('cy', f1(vy));
+      qEl('valveTop').setAttribute('points', `${f1(vx)},${f1(vy)} ${f1(vx - vhw)},${f1(vy - vs)} ${f1(vx + vhw)},${f1(vy - vs)}`);
+      const leftPts = `${f1(vx)},${f1(vy)} ${f1(vx - vs)},${f1(vy - vhw)} ${f1(vx - vs)},${f1(vy + vhw)}`;
+      const botPts  = `${f1(vx)},${f1(vy)} ${f1(vx - vhw)},${f1(vy + vs)} ${f1(vx + vhw)},${f1(vy + vs)}`;
+      qEl('valveLeftIdle').setAttribute('points', leftPts);
+      qEl('valveLeftAct').setAttribute('points', leftPts);
+      qEl('valveBotIdle').setAttribute('points', botPts);
+      qEl('valveBotAct').setAttribute('points', botPts);
+      qEl('valveHub').setAttribute('cx', f1(vx));
+      qEl('valveHub').setAttribute('cy', f1(vy));
+      qEl('valveLabel').setAttribute('x', f1(vx + 11));
+      qEl('valveLabel').setAttribute('y', f1(vy + 0.5));
+      qEl('teeMergeNode').setAttribute('cx', f1(compSucRiseX));
+      qEl('teeMergeNode').setAttribute('cy', f1(bypassY));
 
       const coilGeom = (pObj, xIn, xOut, turns) => {
         const cH = Math.min(34, Math.round(pObj.h * 0.44));
         const yMid = pObj.top + Math.round(cH * 0.56);
         const amp = Math.max(6, Math.round(cH * 0.27));
-        const yByp = pObj.top + Math.round(cH * 0.52);
-        return {
-          coilPts: buildCoilPts(clamp(xIn, pObj.left + 10, pObj.right - 10), clamp(xOut, pObj.left + 10, pObj.right - 10), pObj.top, yMid, amp, turns),
-          bypPts: buildBypassPts(clamp(xIn, pObj.left + 10, pObj.right - 10), clamp(xOut, pObj.left + 10, pObj.right - 10), pObj.top, yByp)
-        };
+        return buildCoilPts(clamp(xIn, pObj.left + 10, pObj.right - 10), clamp(xOut, pObj.left + 10, pObj.right - 10), pObj.top, yMid, amp, turns);
       };
-      const p1Coil = coilGeom(hrsP1, recDropX, p1OutX, 5);
-      const p2Coil = coilGeom(hrsP2, compDropX, p2UpX, 6);
-      const p3Coil = coilGeom(hrsP3, p3DropX, p3RetX, 4);
+      const p1CoilPts = coilGeom(hrsP1, recDropX, p1OutX, 5);
+      const p2CoilPts = coilGeom(hrsP2, compDropX, p2UpX, 6);
+      const p3CoilPts = coilGeom(hrsP3, p3DropX, p3RetX, 4);
 
       const coolPts = Math.abs(coolPortY - coolLaneY) <= 3
         ? [[rec.left, coolLaneY], [tCoolX, coolLaneY], [tCoolX, tCoolY - 2]]
         : [[rec.left, coolPortY], [coolStepX, coolPortY], [coolStepX, coolLaneY], [tCoolX, coolLaneY], [tCoolX, tCoolY - 2]];
 
       const streamPaths = {
-        air_in:     [[1304, airInY], [asu.right + 2, airInY]],
-        n2_out:     [[asu.right, n2OutY], [1302, n2OutY]],
-        ng_in:      [[14, fuel.cy], [fuel.left - 2, fuel.cy]],
-        fuel_line:  [[fuel.right, fuel.cy], [feedMidX, fuel.cy], [feedMidX, comb.top + comb.h * 0.24], [comb.left - 2, comb.top + comb.h * 0.24]],
-        lox_line:   [[lox.right, lox.cy], [comb.left - 2, lox.cy]],
-        pre_line:   [[preheat.right, preheat.cy], [feedMidX, preheat.cy], [feedMidX, comb.bot - comb.h * 0.22], [comb.left - 2, comb.bot - comb.h * 0.22]],
-        asu_o2:     [[asu.left, o2LaneY], [comb.cx, o2LaneY], [comb.cx, comb.top - 2]],
-        asu_heat:   [[asu.cx, asu.bot], [asu.cx, rec.top - 2]],
-        comb_turb:  [[comb.right, comb.cy + 14], [tInX, comb.cy + 14], [tInX, tInY - 2]],
-        turb_diff:  [[tExX, tExY], [tExX, diff.cy], [diff.left - 2, diff.cy]],
-        diff_rec:   buildHorizDoglegPts(diff.right, diff.cy, rec.left - 2, hotPortY, diffDogX),
-        dil_comb:   [[recDilX, rec.top], [recDilX, dilLaneY], [comb.right + 2, dilLaneY]],
-        blade_cool: coolPts,
-        comp_heat:  buildHorizDoglegPts(comp.right, comp.cy, rec.left - 2, compHeatPortY, compHeatMidX),
-        rec_hrs1:   [[recDropX, rec.bot], [recDropX, hrsP1.top]],
-        hrs1_pass:  p1Coil.coilPts,
-        hrs1_sep:   [[p1OutX, hrsP1.top], [p1OutX, sep.bot + 2]],
-        bleed_out:  [[sep.right, sep.cy], [bleed.left - 2, bleed.cy]],
-        sep_comp:   [[sep.left, sep.cy], [compSucRiseX, sep.cy], [compSucRiseX, compSucTurnY], [compSucX, compSucTurnY], [compSucX, compSucEndY + 2]],
-        comp_hrs2:  [[compDropX, compDropStartY], [compDropX, hrsP2.top]],
-        hrs2_pass:  p2Coil.coilPts,
-        hrs2_pump:  [[p2UpX, hrsP2.top], [p2UpX, pump.cy], [pump.right + 2, pump.cy]],
-        pump_hrs3:  [[p3DropX, pump.bot], [p3DropX, hrsP3.top]],
-        hrs3_pass:  p3Coil.coilPts,
-        hrs3_pump:  [[p3RetX, hrsP3.top], [p3RetX, pump.bot + 2]],
-        pump_rec:   [[pump.left, pump.cy], [hpTurnX, pump.cy], [hpTurnX, hpLaneY], [hpEnterX, hpLaneY], [hpEnterX, recColdInY], [rec.left - 2, recColdInY]],
-        hrs_bus:    [[hrsP3.cx, busY], [hrsSink.left - 3, busY]]
+        air_in:      [[1304, airInY], [asu.right + 2, airInY]],
+        n2_out:      [[asu.right, n2OutY], [1302, n2OutY]],
+        ng_in:       [[14, fuel.cy], [fuel.left - 2, fuel.cy]],
+        fuel_line:   [[fuel.right, fuel.cy], [feedMidX, fuel.cy], [feedMidX, comb.top + comb.h * 0.24], [comb.left - 2, comb.top + comb.h * 0.24]],
+        lox_line:    [[lox.right, lox.cy], [comb.left - 2, lox.cy]],
+        pre_line:    [[preheat.right, preheat.cy], [feedMidX, preheat.cy], [feedMidX, comb.bot - comb.h * 0.22], [comb.left - 2, comb.bot - comb.h * 0.22]],
+        asu_o2:      [[asu.left, o2LaneY], [comb.cx, o2LaneY], [comb.cx, comb.top - 2]],
+        asu_heat:    [[asu.cx, asu.bot], [asu.cx, rec.top - 2]],
+        comb_turb:   [[comb.right, comb.cy + 14], [tInX, comb.cy + 14], [tInX, tInY - 2]],
+        turb_diff:   [[tExX, tExY], [tExX, diff.cy], [diff.left - 2, diff.cy]],
+        diff_rec:    buildHorizDoglegPts(diff.right, diff.cy, rec.left - 2, hotPortY, diffDogX),
+        dil_comb:    [[recDilX, rec.top], [recDilX, dilLaneY], [comb.right + 2, dilLaneY]],
+        blade_cool:  coolPts,
+        comp_heat:   buildHorizDoglegPts(comp.right, comp.cy, rec.left - 2, compHeatPortY, compHeatMidX),
+        rec_div:     [[recDropX, rec.bot], [recDropX, bypassY - 8.5]],
+        cold_bypass: [[recDropX - 8.5, bypassY], [compSucRiseX + 5, bypassY]],
+        rec_hrs1:    [[recDropX, bypassY + 8.5], [recDropX, hrsP1.top]],
+        hrs1_pass:   p1CoilPts,
+        hrs1_sep:    [[p1OutX, hrsP1.top], [p1OutX, sep.bot + 2]],
+        bleed_out:   [[sep.right, sep.cy], [bleed.left - 2, bleed.cy]],
+        sep_tee:     [[sep.left, sep.cy], [compSucRiseX, sep.cy], [compSucRiseX, bypassY + 4]],
+        tee_comp:    [[compSucRiseX, bypassY], [compSucRiseX, compSucTurnY], [compSucX, compSucTurnY], [compSucX, compSucEndY + 2]],
+        comp_hrs2:   [[compDropX, compDropStartY], [compDropX, hrsP2.top]],
+        hrs2_pass:   p2CoilPts,
+        hrs2_pump:   [[p2UpX, hrsP2.top], [p2UpX, pump.cy], [pump.right + 2, pump.cy]],
+        pump_hrs3:   [[p3DropX, pump.bot], [p3DropX, hrsP3.top]],
+        hrs3_pass:   p3CoilPts,
+        hrs3_pump:   [[p3RetX, hrsP3.top], [p3RetX, pump.bot + 2]],
+        pump_rec:    [[pump.left, pump.cy], [hpTurnX, pump.cy], [hpTurnX, hpLaneY], [hpEnterX, hpLaneY], [hpEnterX, recColdInY], [rec.left - 2, recColdInY]],
+        hrs_bus:     [[hrsP3.cx, busY], [hrsSink.left - 3, busY]]
       };
 
       STREAMS.forEach(st => {
@@ -1062,19 +1104,16 @@
       qEl('pipe_pump_rec').setAttribute('d', pumpHopD);
 
       layout = {
-        B, rzHot, rzCool, rzCold, hrsP1, hrsP2, hrsP3, p1Coil, p2Coil, p3Coil,
+        B, rzHot, rzCool, rzCold, hrsP1, hrsP2, hrsP3,
         tInset, cInset, dInset, shaftY, feedMidX, o2LaneY, tInX, tInY, tExX, diffDogX, hotPortY,
-        dilLaneY, coolLaneY, compHeatPortY, compHeatMidX, recDropX, p1OutX, compSucRiseX,
-        compDropX, p2UpX, p3DropX, p3RetX, hpLaneY, busY
+        dilLaneY, coolLaneY, compHeatPortY, compHeatMidX, recDropX, p1OutX, bypassY,
+        compSucRiseX, compSucTurnY, compDropX, p2UpX, p3DropX, p3RetX, hpLaneY, hpEnterX, busY
       };
       lastBoxMap = { ...lastBoxMap, ...bMap };
-      // Force refresh of memoized SVG subtrees on geometry change
       lastPillsMarkup = '';
       lastLegendMarkup = '';
       lastTowerMarkup = '';
       lastHrsWavyMarkup = '';
-      lastPass1CoilActive = null;
-      lastPass3CoilActive = null;
     }
 
     function applyBoxText(id, box, titleTxt, subTxt, state, th, availHOverride = null, maxWOverride = null, yOffset = 0, isMonoSub = true) {
@@ -1140,11 +1179,12 @@
       const maxW = Math.max(24, w - (streamNum ? 18 : 10));
       const lay = layoutTwoLines(cy, h, fitFontSize(line1, f1Base, maxW, true), line2 ? fitFontSize(line2, f2Base, maxW, true) : 0, Boolean(line2));
       const isSel = state.adminMode && state.selectedId === id;
+      const dashAttr = active ? '' : ' stroke-dasharray="4 2"';
 
       return `<g class="pfd-editable" data-edit-id="${id}">` +
-        `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="5" fill="${th.pillBg}" fill-opacity="0.97" stroke="${col}" stroke-width="1.2"/>` +
-        `<text x="${f1(cx + shiftX)}" y="${f1(lay.yT)}" text-anchor="middle" dominant-baseline="central" font-family="'JetBrains Mono', monospace" font-size="${f1(lay.fT)}" font-weight="700" fill="${col}">${esc(line1)}</text>` +
-        (line2 ? `<text x="${f1(cx + shiftX)}" y="${f1(lay.yS)}" text-anchor="middle" dominant-baseline="central" font-family="'JetBrains Mono', monospace" font-size="${f1(lay.fS)}" font-weight="500" fill="${th.sub}">${esc(line2)}</text>` : '') +
+        `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="5" fill="${active ? th.pillBg : th.idleFill}" fill-opacity="0.97" stroke="${col}" stroke-width="1.2"${dashAttr}/>` +
+        `<text x="${f1(cx + shiftX)}" y="${f1(lay.yT)}" text-anchor="middle" dominant-baseline="central" font-family="'JetBrains Mono', monospace" font-size="${f1(lay.fT)}" font-weight="700" fill="${active ? col : th.idleText}">${esc(line1)}</text>` +
+        (line2 ? `<text x="${f1(cx + shiftX)}" y="${f1(lay.yS)}" text-anchor="middle" dominant-baseline="central" font-family="'JetBrains Mono', monospace" font-size="${f1(lay.fS)}" font-weight="500" fill="${active ? th.sub : th.idleText}">${esc(line2)}</text>` : '') +
         (streamNum ? drawStreamBadgeMarkup(streamNum, x + 2, y + 2, col, active) : '') +
         `<rect class="pfd-hover" x="${f1(x - 3)}" y="${f1(y - 3)}" width="${f1(w + 6)}" height="${f1(h + 6)}" rx="7" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>` +
         (isSel ? `<rect class="pfd-sel-ring" x="${f1(x - 3)}" y="${f1(y - 3)}" width="${f1(w + 6)}" height="${f1(h + 6)}" rx="7" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>` : '') +
@@ -1199,7 +1239,7 @@
         { kind: 'line',  col: th.hot,        dash: '',    label: '⑦ Hot Combustor / TIT' },
         { kind: 'line',  col: th.diffuser,   dash: '',    label: '⑨ Turbine S6 → Diffuser' },
         { kind: 'line',  col: th.warm,       dash: '',    label: '⑥⑩⑮ Warm CO₂ / Diluent' },
-        { kind: 'line',  col: th.cold,       dash: '',    label: '⑪⑫⑭ Cold LP CO₂ Gas' },
+        { kind: 'line',  col: th.cold,       dash: '',    label: '⑪⑫⑭ Cold LP CO₂ / Bypass' },
         { kind: 'line',  col: th.dense,      dash: '',    label: '⑯⑰ Dense Liquid / HP CO₂' },
         { kind: 'line',  col: th.cold,       dash: '4 3', label: '⑧ Blade Coolant (400 °C)' },
         { kind: 'dual',  col1: th.air, col2: th.o2,       label: '①② Air/N₂  ·  ⑤ O₂ Supply' },
@@ -1207,13 +1247,14 @@
         { kind: 'sec',   label: 'ENERGY, SHAFT & HRS SYMBOLS' },
         { kind: 'line',  col: th.heat,       dash: '4 3', label: 'Internal Heat Int. (→ Recup.)' },
         { kind: 'shaft', col: th.shaft,                   label: 'Single-Shaft Brayton Coupling' },
+        { kind: 'valve', col: th.cold,                    label: '3-Way Cold-End Bypass Valve' },
         { kind: 'hrs',   col: th.heat, col2: th.hrs,      label: 'HRS Cooling Coil & Q_rej' },
         { kind: 'idle',  col: th.idleStroke,              label: 'Standby / Bypassed Mode' }
       ];
 
       const hdrH = 24, padX = 10, availH = Math.max(150, box.h - hdrH - 8), rowH = availH / items.length;
       const fTitle = fitFontSize(titleTxt, 9.5 * th.fontBump * gFs * box.fsMul, box.w - 16, false);
-      const fItem = Math.min(8.5 * th.fontBump * gFs * gSubFs * box.fsMul * box.subFsMul, Math.max(6.8, rowH * 0.56));
+      const fItem = Math.min(8.4 * th.fontBump * gFs * gSubFs * box.fsMul * box.subFsMul, Math.max(6.8, rowH * 0.56));
       const symX1 = box.left + padX, symX2 = symX1 + 28, txtX = symX2 + 8, maxLblW = Math.max(40, box.right - txtX - 6);
       const isSel = state.adminMode && state.selectedId === 'eq_legend';
 
@@ -1246,6 +1287,12 @@
         } else if (it.kind === 'shaft') {
           parts.push(`<line x1="${f1(symX1)}" y1="${f1(cy)}" x2="${f1(symX2)}" y2="${f1(cy)}" stroke="${it.col}" stroke-width="4.4"/>`);
           parts.push(`<line x1="${f1(symX1)}" y1="${f1(cy)}" x2="${f1(symX2)}" y2="${f1(cy)}" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="4 3"/>`);
+        } else if (it.kind === 'valve') {
+          const vx = (symX1 + symX2) / 2;
+          parts.push(`<polygon points="${f1(vx)},${f1(cy)} ${f1(vx - 3.5)},${f1(cy - 5.5)} ${f1(vx + 3.5)},${f1(cy - 5.5)}" fill="${it.col}" stroke="${it.col}" stroke-width="0.9"/>`);
+          parts.push(`<polygon points="${f1(vx)},${f1(cy)} ${f1(vx - 6)},${f1(cy - 3.2)} ${f1(vx - 6)},${f1(cy + 3.2)}" fill="${it.col}" stroke="${it.col}" stroke-width="0.9"/>`);
+          parts.push(`<polygon points="${f1(vx)},${f1(cy)} ${f1(vx - 3.5)},${f1(cy + 5.5)} ${f1(vx + 3.5)},${f1(cy + 5.5)}" fill="${th.idleFill}" stroke="${th.idleStroke}" stroke-width="0.9"/>`);
+          parts.push(`<circle cx="${f1(vx)}" cy="${f1(cy)}" r="1.9" fill="#ffffff" stroke="${it.col}" stroke-width="1.1"/>`);
         } else if (it.kind === 'hrs') {
           parts.push(`<path d="M ${f1(symX1)} ${f1(cy)} L ${f1(symX1 + 4)} ${f1(cy - 4)} L ${f1(symX1 + 9)} ${f1(cy + 4)} L ${f1(symX1 + 14)} ${f1(cy - 4)} L ${f1(symX1 + 19)} ${f1(cy)}" fill="none" stroke="${it.col2}" stroke-width="1.8"/>`);
           parts.push(`<path d="M ${f1(symX2 - 4)} ${f1(cy + 4)} Q ${f1(symX2 - 7)} ${f1(cy)} ${f1(symX2 - 4)} ${f1(cy - 4)}" fill="none" stroke="${it.col}" stroke-width="1.6"/>`);
@@ -1271,9 +1318,11 @@
       const isFired = s.wFired > 0.05;
       const isAsu = s.wAsu > 0.03;
       const isLox = s.wLox > 0.05;
-      const isBleed = s.wBleed > 0.03;
+      const isColdEndActive = s.wColdEnd > 0.02;  // >0 across t in (8, 10], strictly 0 for P0-P8 (t <= 8)
+      const isColdBypassOpen = s.wBypass > 0.02;  // 1 across P0-P8, cross-fades 1->0 across t in [8, 9], 0 for P9-P10
+      const isBleed = isColdEndActive;
+      const isPass1 = isColdEndActive;
       const isPump = s.wPump > 0.05;
-      const isPass1 = s.qCoolerKnockoutMW > 0.15;
       const isPass3 = s.qPumpICTotalMW > 0.15;
       const qAsuStr = fmtQ(state.qAsuMW);
       const qLiveStr = fmtQ(s.qAsuLiveMW);
@@ -1322,81 +1371,86 @@
       qEl('cplMotor').setAttribute('fill', isP0Mode ? '#ffedd5' : '#f8fafc');
       qEl('cplMotor').setAttribute('stroke', isP0Mode ? th.heat : th.idleStroke);
 
-      // 3. Switch Pass 1 & Pass 3 Internal Coil Geometry dynamically between Active Coil and Idle Bypass
-      if (isPass1 !== lastPass1CoilActive) {
-        lastPass1CoilActive = isPass1;
-        const st1 = STREAMS.find(x => x.id === 'hrs1_pass');
-        const pts1 = isPass1 ? L.p1Coil.coilPts : L.p1Coil.bypPts;
-        rebuildStreamSegments(st1, pts1);
-        const p1El = qEl('pipe_hrs1_pass');
-        p1El.setAttribute('d', ptsToPathD(pts1));
-        if (isPass1) p1El.removeAttribute('stroke-dasharray');
-        else p1El.setAttribute('stroke-dasharray', '4 3');
-      }
-      if (isPass3 !== lastPass3CoilActive) {
-        lastPass3CoilActive = isPass3;
-        const st3 = STREAMS.find(x => x.id === 'hrs3_pass');
-        const pts3 = isPass3 ? L.p3Coil.coilPts : L.p3Coil.bypPts;
-        rebuildStreamSegments(st3, pts3);
-        const p3El = qEl('pipe_hrs3_pass');
-        p3El.setAttribute('d', ptsToPathD(pts3));
-        if (isPass3) p3El.removeAttribute('stroke-dasharray');
-        else p3El.setAttribute('stroke-dasharray', '4 3');
-      }
-
-      // 4. Pipe Colors & 60 FPS Moving Fluid / Heat Particles
+      // 3. Pipe Colors, Smooth t in [8, 9] Cross-Fade & 60 FPS Moving Fluid / Heat Particles
       const tc = (temp, fb) => tempToColor(temp, fb, state.thermalColor, state.theme);
-      const cTit   = tc(s.tin, th.hot);
-      const cS6    = tc(s.s6OutT, th.diffuser);
-      const cExh   = tc(s.texh, th.warm);
-      const cDil   = tc(s.tDil, th.warm);
-      const cCool  = tc(s.tCoolSupply, th.cold);
+      const cTit    = tc(s.tin, th.hot);
+      const cS6     = tc(s.s6OutT, th.diffuser);
+      const cExh    = tc(s.texh, th.warm);
+      const cDil    = tc(s.tDil, th.warm);
+      const cCool   = tc(s.tCoolSupply, th.cold);
       const cRecOut = tc(s.tRecupExhC, th.cold);
-      const cCold  = tc(s.tCompSucC, th.cold);
-      const cCompD = tc(s.compExitTempC, th.warm);
-      const cDense = tc(s.tPumpOutC, th.dense);
+      const cCold   = tc(s.tCompSucC, th.cold);
+      const cCompD  = tc(s.compExitTempC, th.warm);
+      const cDense  = tc(s.tPumpOutC, th.dense);
+
+      // Update 3-Way Diverter Valve (3W-V) and T-Junction Node with smooth cross-fade across t in [8, 9]
+      qEl('valveHalo').setAttribute('fill', th.bg);
+      qEl('valveTop').setAttribute('fill', cRecOut);
+      qEl('valveTop').setAttribute('stroke', cRecOut);
+      qEl('valveLeftIdle').setAttribute('fill', th.idleFill);
+      qEl('valveLeftIdle').setAttribute('stroke', th.idleStroke);
+      qEl('valveLeftAct').setAttribute('fill', cRecOut);
+      qEl('valveLeftAct').setAttribute('stroke', cRecOut);
+      qEl('valveLeftAct').setAttribute('opacity', s.wBypass.toFixed(3));
+      qEl('valveBotIdle').setAttribute('fill', th.idleFill);
+      qEl('valveBotIdle').setAttribute('stroke', th.idleStroke);
+      qEl('valveBotAct').setAttribute('fill', cRecOut);
+      qEl('valveBotAct').setAttribute('stroke', cRecOut);
+      qEl('valveBotAct').setAttribute('opacity', s.wColdEnd.toFixed(3));
+      qEl('valveHub').setAttribute('stroke', cRecOut);
+      qEl('valveLabel').setAttribute('fill', th.sub);
+      qEl('teeMergeNode').setAttribute('fill', cCold);
 
       const pipeSpecs = {
-        air_in:     { col: isAsu ? th.air : th.idleStroke, active: isAsu, flow: s.airFlow * 3.5 },
-        n2_out:     { col: isAsu ? th.n2 : th.idleStroke, active: isAsu, flow: s.n2Flow * 3.5 },
-        ng_in:      { col: isFired ? th.fuel : th.idleStroke, active: isFired, flow: s.fuel * 40 },
-        fuel_line:  { col: isFired ? th.fuel : th.idleStroke, active: isFired, flow: s.fuel * 40 },
-        lox_line:   { col: isLox ? th.o2 : th.idleStroke, active: isLox, flow: s.o2 * 10 * s.wLox },
-        pre_line:   { col: s.wPreheat > 0.05 ? th.heat : th.idleStroke, active: s.wPreheat > 0.05, flow: s.qPreheatMW * 140 * s.wPreheat },
-        asu_o2:     { col: isAsu ? th.o2 : th.idleStroke, active: isAsu, flow: s.o2 * 10 * s.wAsu },
-        asu_heat:   { col: isAsu ? th.heat : th.idleStroke, active: isAsu, flow: Math.max(120, s.qAsuLiveMW * 6) },
-        comb_turb:  { col: cTit, active: true, flow: s.mTurbIn },
-        turb_diff:  { col: cS6, active: true, flow: s.exhFlow },
-        diff_rec:   { col: cExh, active: true, flow: s.exhFlow },
-        dil_comb:   { col: cDil, active: true, flow: s.dilFlow },
-        blade_cool: { col: cCool, active: true, flow: s.coolFlow * 3.5 },
-        comp_heat:  { col: th.heat, active: s.compQRejTotalMW > 0.1, flow: s.compQRejTotalMW * 20 },
-        rec_hrs1:   { col: cRecOut, active: true, flow: s.exhFlow },
-        hrs1_pass:  { col: isPass1 ? th.cold : th.idleStroke, dotCol: isPass1 ? th.cold : cCold, active: true, flow: s.exhFlow * (isPass1 ? 1.0 : 0.7) },
-        hrs1_sep:   { col: cCold, active: true, flow: s.exhFlow },
-        bleed_out:  { col: isBleed ? th.bleed : th.idleStroke, active: isBleed, flow: s.extraction * 9 },
-        sep_comp:   { col: cCold, active: true, flow: s.hpFlow },
-        comp_hrs2:  { col: cCompD, active: true, flow: s.hpFlow },
-        hrs2_pass:  { col: 'url(#hmbGradLiq)', dotCol: th.hrs, active: true, flow: Math.max(220, s.hpFlow) },
-        hrs2_pump:  { col: cDense, active: true, flow: s.hpFlow },
-        pump_hrs3:  { col: isPass3 ? th.dense : th.idleStroke, active: isPass3, flow: s.hpFlow * (s.activePumpICCount >= 2 ? 1.0 : 0.65) },
-        hrs3_pass:  { col: isPass3 ? th.dense : th.idleStroke, active: isPass3, flow: s.hpFlow * (s.activePumpICCount >= 2 ? 1.0 : 0.65) },
-        hrs3_pump:  { col: isPass3 ? th.cold : th.idleStroke, active: isPass3, flow: s.hpFlow * (s.activePumpICCount >= 2 ? 1.0 : 0.65) },
-        pump_rec:   { col: isPump ? cDense : cCold, active: true, flow: s.hpFlow },
-        hrs_bus:    { col: th.heat, active: s.qHrsTotalMW > 1, flow: s.qHrsTotalMW * 4 }
+        air_in:      { col: isAsu ? th.air : th.idleStroke, active: isAsu, weight: s.wAsu, flow: s.airFlow * 3.5, dash: isAsu ? '' : '5 3' },
+        n2_out:      { col: isAsu ? th.n2 : th.idleStroke, active: isAsu, weight: s.wAsu, flow: s.n2Flow * 3.5, dash: isAsu ? '' : '5 3' },
+        ng_in:       { col: isFired ? th.fuel : th.idleStroke, active: isFired, weight: s.wFired, flow: s.fuel * 40, dash: isFired ? '' : '5 3' },
+        fuel_line:   { col: isFired ? th.fuel : th.idleStroke, active: isFired, weight: s.wFired, flow: s.fuel * 40, dash: isFired ? '' : '5 3' },
+        lox_line:    { col: isLox ? th.o2 : th.idleStroke, active: isLox, weight: s.wLox, flow: s.o2 * 10 * s.wLox, dash: isLox ? '' : '5 3' },
+        pre_line:    { col: s.wPreheat > 0.05 ? th.heat : th.idleStroke, active: s.wPreheat > 0.05, weight: s.wPreheat, flow: s.qPreheatMW * 140 * s.wPreheat, dash: s.wPreheat > 0.05 ? '' : '5 3' },
+        asu_o2:      { col: isAsu ? th.o2 : th.idleStroke, active: isAsu, weight: s.wAsu, flow: s.o2 * 10 * s.wAsu, dash: isAsu ? '' : '6 4' },
+        asu_heat:    { col: isAsu ? th.heat : th.idleStroke, active: isAsu, weight: s.wAsu, flow: Math.max(120, s.qAsuLiveMW * 6), dash: '5 3' },
+        comb_turb:   { col: cTit, active: true, weight: 1, flow: s.mTurbIn, dash: '' },
+        turb_diff:   { col: cS6, active: true, weight: 1, flow: s.exhFlow, dash: '' },
+        diff_rec:    { col: cExh, active: true, weight: 1, flow: s.exhFlow, dash: '' },
+        dil_comb:    { col: cDil, active: true, weight: 1, flow: s.dilFlow, dash: '' },
+        blade_cool:  { col: cCool, active: true, weight: 1, flow: s.coolFlow * 3.5, dash: '5 3' },
+        comp_heat:   { col: th.heat, active: s.compQRejTotalMW > 0.1, weight: 1, flow: s.compQRejTotalMW * 20, dash: '5 3' },
+        // Cold-end post-Recuperator diverter & explicit P0-P8 bypass cross-fade
+        rec_div:     { col: cRecOut, active: true, weight: 1, flow: s.exhFlow, dash: '' },
+        cold_bypass: { col: isColdBypassOpen ? cRecOut : th.idleStroke, active: isColdBypassOpen, weight: s.wBypass, flow: s.exhFlow, dash: s.wBypass > 0.15 ? '' : '5 3' },
+        rec_hrs1:    { col: isColdEndActive ? cRecOut : th.idleStroke, active: isColdEndActive, weight: s.wColdEnd, flow: s.exhFlow, dash: s.wColdEnd > 0.15 ? '' : '5 3' },
+        hrs1_pass:   { col: isColdEndActive ? th.cold : th.idleStroke, dotCol: cCold, active: isColdEndActive, weight: s.wColdEnd, flow: s.exhFlow, dash: s.wColdEnd > 0.15 ? '' : '4 3' },
+        hrs1_sep:    { col: isColdEndActive ? cCold : th.idleStroke, active: isColdEndActive, weight: s.wColdEnd, flow: s.exhFlow, dash: s.wColdEnd > 0.15 ? '' : '5 3' },
+        bleed_out:   { col: isBleed ? th.bleed : th.idleStroke, active: isBleed, weight: s.wColdEnd, flow: Math.max(40, s.extraction * 9), dash: s.wColdEnd > 0.15 ? '' : '5 3' },
+        sep_tee:     { col: isColdEndActive ? cCold : th.idleStroke, active: isColdEndActive, weight: s.wColdEnd, flow: s.hpFlow, dash: s.wColdEnd > 0.15 ? '' : '5 3' },
+        tee_comp:    { col: cCold, active: true, weight: 1, flow: s.hpFlow, dash: '' },
+        comp_hrs2:   { col: cCompD, active: true, weight: 1, flow: s.hpFlow, dash: '' },
+        hrs2_pass:   { col: 'url(#hmbGradLiq)', dotCol: th.hrs, active: true, weight: 1, flow: Math.max(220, s.hpFlow), dash: '' },
+        hrs2_pump:   { col: cDense, active: true, weight: 1, flow: s.hpFlow, dash: '' },
+        pump_hrs3:   { col: isPass3 ? th.dense : th.idleStroke, active: isPass3, weight: s.wPass3, flow: s.hpFlow * (s.activePumpICCount >= 2 ? 1.0 : 0.65), dash: isPass3 ? '' : '4 3' },
+        hrs3_pass:   { col: isPass3 ? th.dense : th.idleStroke, active: isPass3, weight: s.wPass3, flow: s.hpFlow * (s.activePumpICCount >= 2 ? 1.0 : 0.65), dash: isPass3 ? '' : '4 3' },
+        hrs3_pump:   { col: isPass3 ? th.cold : th.idleStroke, active: isPass3, weight: s.wPass3, flow: s.hpFlow * (s.activePumpICCount >= 2 ? 1.0 : 0.65), dash: isPass3 ? '' : '4 3' },
+        pump_rec:    { col: isPump ? cDense : cCold, active: true, weight: 1, flow: s.hpFlow, dash: '' },
+        hrs_bus:     { col: th.heat, active: s.qHrsTotalMW > 1, weight: 1, flow: s.qHrsTotalMW * 4, dash: '' }
       };
 
       STREAMS.forEach(st => {
         const sp = pipeSpecs[st.id];
+        if (!sp) return;
         const pathEl = qEl(`pipe_${st.id}`);
+        const w = sp.weight !== undefined ? clamp(sp.weight, 0, 1) : (sp.active ? 1 : 0);
         if (pathEl) {
           pathEl.setAttribute('stroke', sp.col);
-          pathEl.setAttribute('stroke-opacity', sp.active ? '1' : '0.45');
+          pathEl.setAttribute('stroke-opacity', sp.active ? (0.45 + 0.55 * w).toFixed(3) : '0.45');
+          if (sp.dash) pathEl.setAttribute('stroke-dasharray', sp.dash);
+          else pathEl.removeAttribute('stroke-dasharray');
         }
-        const speedPxPerSec = sp.active ? clamp(22 + (sp.flow / 1350) * 135, 22, 165) : 0;
+        const speedPxPerSec = (sp.active && w > 0.02) ? clamp(22 + (sp.flow / 1350) * 135, 22, 165) : 0;
         const dotFill = sp.dotCol || sp.col;
+        const dotOp = (0.95 * w).toFixed(3);
         st.domDots.forEach((dot, idx) => {
-          if (!sp.active || speedPxPerSec <= 0) {
+          if (!sp.active || speedPxPerSec <= 0 || w <= 0.02) {
             dot.setAttribute('opacity', '0');
           } else {
             const offset = (st.totalLen / st.count) * idx + flowPhase * speedPxPerSec;
@@ -1404,12 +1458,12 @@
             dot.setAttribute('cx', f1(px));
             dot.setAttribute('cy', f1(py));
             dot.setAttribute('fill', dotFill);
-            dot.setAttribute('opacity', '0.95');
+            dot.setAttribute('opacity', dotOp);
           }
         });
       });
 
-      // 5. Update Equipment Boxes, Recuperator Zones, and HRS Pass Labels
+      // 4. Update Equipment Boxes, Recuperator Zones, and HRS Pass Labels
       const combAutoSub = isFired ? `Q_in: ${s.qInMW.toFixed(1)} MW (${s.condLabel})` : `Preheat: ${s.qPreheatMW.toFixed(2)} MW`;
       setBoxStyle('eq_comb', true, isFired ? '#fef2f2' : '#f8fafc', isFired ? cTit : th.boxStroke, th.text, isFired ? cTit : th.sub, th);
       applyBoxText('eq_comb', B.eq_comb, getLbl(state, 'eq_comb', undefined, pIdx), getSubText(state, 'eq_comb', combAutoSub, pIdx), state, th);
@@ -1441,9 +1495,10 @@
       applyBoxText('rz_cool', L.rzCool, getLbl(state, 'rz_cool', undefined, pIdx), getSubText(state, 'rz_cool', isAsu ? `Cool ${s.tCoolSupply.toFixed(0)} °C · Q_ASU ${qLiveStr} MWth` : `Cool ${s.tCoolSupply.toFixed(0)} °C · Comp Q_rej`, pIdx), state, th);
       applyBoxText('rz_cold', L.rzCold, getLbl(state, 'rz_cold', undefined, pIdx), getSubText(state, 'rz_cold', `In: ${s.tPumpOutC.toFixed(1)} °C → T_dil: ${s.tDil.toFixed(1)} °C`, pIdx), state, th);
 
-      // Separator, Pump, Utilities
-      setBoxStyle('eq_cooler', true, '#f0f9ff', th.cold, th.text, th.sub, th);
-      applyBoxText('eq_cooler', B.eq_cooler, getLbl(state, 'eq_cooler', undefined, pIdx), getSubText(state, 'eq_cooler', isBleed ? `Split: ${s.extraction.toFixed(1)} / ${s.hpFlow.toFixed(0)} kg/s` : 'H₂O + CO₂ Knockout', pIdx), state, th);
+      // Water & CO2 Separator (BYPASSED / GREYED OUT P0-P8, ACTIVE P9-P10), Pump & Utilities
+      const sepSub = isColdEndActive ? `Split: ${s.extraction.toFixed(1)} / ${s.hpFlow.toFixed(0)} kg/s` : 'BYPASSED (P0–P8 · No Sep.)';
+      setBoxStyle('eq_cooler', isColdEndActive, '#f0f9ff', th.cold, th.text, th.sub, th);
+      applyBoxText('eq_cooler', B.eq_cooler, getLbl(state, 'eq_cooler', undefined, pIdx), getSubText(state, 'eq_cooler', sepSub, pIdx), state, th);
 
       setBoxStyle('eq_pump', isPump, '#f0fdfa', th.dense, th.text, th.dense, th);
       applyBoxText('eq_pump', B.eq_pump, getLbl(state, 'eq_pump', undefined, pIdx), getSubText(state, 'eq_pump', isPump ? `${s.activePumpStages} Stg · ${s.pumpMW.toFixed(1)} MW` : 'IDLE (P_in < 80 bar)', pIdx), state, th);
@@ -1481,7 +1536,7 @@
       };
       updHrsPass('hrs_p3', L.hrsP3, isPass3, th.dense, isPass3 ? `${s.qPumpICTotalMW.toFixed(1)} MWth · ${s.activePumpICCount} IC${s.activePumpICCount > 1 ? 's' : ''} (→15°C)` : '0.0 MWth · Idle (0P)');
       updHrsPass('hrs_p2', L.hrsP2, true, th.hrs, `${s.qCoolerLiquefyMW.toFixed(1)} MWth · ${s.compExitTempC.toFixed(1)}→15.0 °C`);
-      updHrsPass('hrs_p1', L.hrsP1, isPass1, th.cold, isPass1 ? `${s.qCoolerKnockoutMW.toFixed(1)} MWth · ${s.tRecupExhC.toFixed(1)}→${s.tCompSucC.toFixed(1)} °C` : `0.0 MWth · Bypass (${s.tRecupExhC.toFixed(1)} °C)`);
+      updHrsPass('hrs_p1', L.hrsP1, isPass1, th.cold, isPass1 ? `${s.qCoolerKnockoutMW.toFixed(1)} MWth · ${s.tRecupExhC.toFixed(1)}→${s.tCompSucC.toFixed(1)} °C` : '0.00 MWth · BYPASSED (P0–P8)');
 
       // Wavy heat-rejection arrows into collector bus (memoized)
       const wavyParts = [];
@@ -1513,15 +1568,27 @@
       }
 
       // Bottom Basis Bar
-      const autoBasis = `Model Basis: Single-Shaft Brayton (Gen ══ Turb ══ Comp) · Post-Cool Separation (V-CUS = CH₄+O₂) · Recup. Int.: Comp Q_rej + Q_ASU (${qAsuStr} MWth @ P10) · External HRS: ${s.qHrsTotalMW.toFixed(1)} MWth`;
+      const coldEndBasis = isColdEndActive
+        ? 'Post-Cool Separation (HRS P1 + V-CUS = CH₄+O₂)'
+        : 'Cold-End Bypass OPEN (HRS P1 & Separator Bypassed)';
+      const autoBasis = `Model Basis: Single-Shaft Brayton (Gen ══ Turb ══ Comp) · ${coldEndBasis} · Recup. Int.: Comp Q_rej + Q_ASU (${qAsuStr} MWth @ P10) · External HRS: ${s.qHrsTotalMW.toFixed(1)} MWth`;
       const basisTxt = getLbl(state, 'basis_bar', autoBasis, pIdx);
       const bEl = qEl('txt_basis_bar');
       bEl.setAttribute('x', f1(B.basis_bar.cx)); bEl.setAttribute('y', f1(B.basis_bar.cy));
       bEl.setAttribute('font-size', f1(fitFontSize(basisTxt, 9.1 * th.fontBump * gFs * gSubFs * B.basis_bar.fsMul, B.basis_bar.w - 24, true)));
       bEl.textContent = basisTxt;
 
-      // 6. Numbered Live Stream Telemetry Pills (Memoized so clicks/dblclicks never drop!)
+      // 5. Numbered Live Stream Telemetry Pills + Cold-End Bypass Pill (Memoized so clicks/dblclicks never drop)
       const hrsGapY = Math.round((Math.max(B.eq_pump.bot, B.eq_cooler.bot) + B.eq_hrs.top) / 2);
+      const recOutPillY = Math.round((B.eq_recup.bot + L.bypassY - 14) / 2);
+      const bypassPillX = Math.round((L.compSucRiseX + L.recDropX) / 2);
+      const sucPillX = Math.round((B.eq_motor.right + L.hpEnterX) / 2);
+      const sucPillY = Math.round((L.compSucTurnY + L.hpLaneY) / 2);
+      const bypassL1 = s.wBypass >= 0.98 ? 'Bypass OPEN · Direct' : (s.wBypass <= 0.02 ? 'Bypass CLOSED' : `Bypass Closing (${Math.round(s.wBypass * 100)}%)`);
+      const bypassL2 = isColdBypassOpen
+        ? `${s.tRecupExhC.toFixed(1)}°C · ${s.pexh.toFixed(1)}b · ${s.exhFlow.toFixed(0)} kg/s`
+        : 'Via HRS P1 & Separator';
+
       const pills = [
         makePillMarkup('st_air', 1216, 26, isAsu ? `Air: ${s.airFlow.toFixed(1)} kg/s` : 'Air: 0.0 kg/s', isAsu ? '1.01 bar · 9.0 °C' : 'Standby (1.01 bar)', isAsu ? th.air : th.idleStroke, state, th, pIdx, 1, isAsu),
         makePillMarkup('st_n2',  1216, 62, isAsu ? `N₂: ${s.n2Flow.toFixed(1)} kg/s` : 'N₂: 0.0 kg/s', isAsu ? '1.0 bar Vent' : 'Standby', isAsu ? th.n2 : th.idleStroke, state, th, pIdx, 2, isAsu),
@@ -1536,10 +1603,11 @@
         makePillMarkup('st_blade', Math.round((B.eq_diff.right + B.eq_recup.left) / 2), L.coolLaneY, `${s.tCoolSupply.toFixed(0)} °C · ${s.pCombBar.toFixed(0)} bar`, `${s.coolFlow.toFixed(1)} kg/s Cool.`, cCool, state, th, pIdx, 8, true),
         makePillMarkup('st_s6',    Math.round((L.tExX + B.eq_diff.left) / 2), B.eq_diff.cy, `${s.s6OutT.toFixed(0)} °C · ${s.s6OutP.toFixed(1)} bar`, `${s.exhFlow.toFixed(0)} kg/s (S6)`, cS6, state, th, pIdx, 9, true),
         makePillMarkup('st_exh',   Math.round((L.diffDogX + B.eq_recup.left) / 2), Math.round(Math.min(B.eq_diff.cy + 4, L.hotPortY - 14)), `${s.texh.toFixed(0)} °C · ${s.pexh.toFixed(1)} bar`, `${s.exhFlow.toFixed(0)} kg/s Exh.`, cExh, state, th, pIdx, 10, true),
-        makePillMarkup('st_rec_exh',  L.recDropX, Math.round((B.eq_recup.bot + B.eq_cooler.top) / 2), `${s.tRecupExhC.toFixed(1)} °C · ${s.pexh.toFixed(1)} bar`, `${s.exhFlow.toFixed(0)} kg/s Rec. Out`, cRecOut, state, th, pIdx, 11, true),
-        makePillMarkup('st_hrs_p1',   L.p1OutX, hrsGapY, `${s.tCompSucC.toFixed(1)} °C · ${s.pexh.toFixed(1)} bar`, `${s.exhFlow.toFixed(0)} kg/s (Q ${s.qCoolerKnockoutMW.toFixed(1)})`, isPass1 ? th.cold : th.idleStroke, state, th, pIdx, 12, true),
-        makePillMarkup('st_bleed',    B.eq_bleed.cx, B.eq_bleed.top - 28, isBleed ? `${s.extraction.toFixed(2)} kg/s (CH₄+O₂)` : '0.00 kg/s (CLOSED)', `${s.pexh.toFixed(1)} bar · ${s.tCompSucC.toFixed(1)} °C`, isBleed ? th.bleed : th.idleStroke, state, th, pIdx, 13, isBleed),
-        makePillMarkup('st_comp_suc', L.compSucRiseX, 534, `${s.tCompSucC.toFixed(1)} °C · ${s.pexh.toFixed(1)} bar`, `${s.hpFlow.toFixed(0)} kg/s Dry CO₂`, cCold, state, th, pIdx, 14, true),
+        makePillMarkup('st_rec_exh',  L.recDropX, recOutPillY, `${s.tRecupExhC.toFixed(1)} °C · ${s.pexh.toFixed(1)} bar`, `${s.exhFlow.toFixed(0)} kg/s Rec. Out`, cRecOut, state, th, pIdx, 11, true),
+        makePillMarkup('st_bypass',   bypassPillX, L.bypassY, bypassL1, bypassL2, isColdBypassOpen ? cRecOut : th.idleStroke, state, th, pIdx, null, isColdBypassOpen),
+        makePillMarkup('st_hrs_p1',   L.p1OutX, hrsGapY, isColdEndActive ? `${s.tCompSucC.toFixed(1)} °C · ${s.pexh.toFixed(1)} bar` : 'BYPASSED (P0–P8)', isColdEndActive ? `${s.exhFlow.toFixed(0)} kg/s (Q ${s.qCoolerKnockoutMW.toFixed(1)})` : '0.0 kg/s · Q 0.0 MWth', isColdEndActive ? cCold : th.idleStroke, state, th, pIdx, 12, isColdEndActive),
+        makePillMarkup('st_bleed',    B.eq_bleed.cx, B.eq_bleed.top - 28, isBleed ? `${s.extraction.toFixed(2)} kg/s (CH₄+O₂)` : 'BYPASSED (0.00 kg/s)', isBleed ? `${s.pexh.toFixed(1)} bar · ${s.tCompSucC.toFixed(1)} °C` : 'V-CUS CLOSED (P0–P8)', isBleed ? th.bleed : th.idleStroke, state, th, pIdx, 13, isBleed),
+        makePillMarkup('st_comp_suc', sucPillX, sucPillY, `${s.tCompSucC.toFixed(1)} °C · ${s.pexh.toFixed(1)} bar`, isColdEndActive ? `${s.hpFlow.toFixed(0)} kg/s Dry CO₂` : `${s.hpFlow.toFixed(0)} kg/s Direct CO₂`, cCold, state, th, pIdx, 14, true),
         makePillMarkup('st_comp_dis', L.compDropX, 540, `${s.compExitTempC.toFixed(1)} °C · 80.0 bar`, `${s.hpFlow.toFixed(0)} kg/s Comp. Out`, cCompD, state, th, pIdx, 15, true),
         makePillMarkup('st_80bar',    Math.round((L.p2UpX + L.compDropX) / 2), hrsGapY, '15.0 °C · 80.0 bar', `${s.hpFlow.toFixed(0)} kg/s Liq. (${s.qCoolerLiquefyMW.toFixed(0)} MW)`, th.dense, state, th, pIdx, 16, true),
         makePillMarkup('st_hp_cold',  464, L.hpLaneY, `${s.tPumpOutC.toFixed(1)} °C · ${s.pMax.toFixed(0)} bar`, `${s.hpFlow.toFixed(0)} kg/s HP CO₂`, cDense, state, th, pIdx, 17, true),
@@ -1561,7 +1629,7 @@
         qEl('pillsLayer').innerHTML = pillsMarkup;
       }
 
-      // 7. Update Selection Rings
+      // 6. Update Selection Rings
       LABEL_CATALOG.forEach(item => {
         const el = qEl(`sel_${item.id}`);
         if (el) el.setAttribute('opacity', (state.adminMode && state.selectedId === item.id) ? '1' : '0');
@@ -1577,7 +1645,7 @@
   }
 
   global.ALLAM_HMB08 = {
-    ENGINE_VERSION: '2026.12.19c',
+    ENGINE_VERSION: '2026.12.19d',
     WIDTH: W,
     HEIGHT: H,
     THEMES,
