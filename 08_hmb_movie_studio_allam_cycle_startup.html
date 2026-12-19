@@ -7,9 +7,10 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./suite_config.js"></script>
-  <script src="./08_hmb_config.js?v=20261212"></script>
-  <script src="./allam_data.js"></script>
-  <script src="./allam_studio_ui.js?v=20261212"></script>
+  <script src="./08_hmb_config.js?v=20261219c"></script>
+  <script src="./allam_data.js?v=20261219c"></script>
+  <script src="./allam_studio_ui.js?v=20261219c"></script>
+  <script src="./08_hmb_engine.js?v=20261219c"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -61,9 +62,8 @@
           08 &middot; Moving HMB Startup Movie
         </span>
         <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-mono font-semibold">
-          Continuous State-Change Animation (P0 &rarr; P10)
+          Continuous State-Change Animation (P0 &rarr; P10) &middot; 3-Pass HRS
         </span>
-        <!-- Admin-Only Badge (hidden from visitors) -->
         <span id="adminModeBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-900 border border-amber-300 shrink-0">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
           Admin Edit Mode
@@ -71,8 +71,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5">
-        <!-- Admin-Only Save View Button (hidden from visitors) -->
-        <button id="btnTopSaveConfig" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer" title="Download 08_hmb_config.js to publish edited labels, box sizes, Q_ASU &amp; playback defaults globally">
+        <button id="btnTopSaveConfig" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer" title="Download 08_hmb_config.js to publish edited labels, fine print, box sizes, Q_ASU &amp; playback defaults globally">
           Save View (.js)
         </button>
 
@@ -98,7 +97,6 @@
     <!-- CINEMA TRANSPORT & TIMELINE SCRUBBER -->
     <section class="bg-slate-900 text-white rounded-2xl border border-slate-800 p-3 sm:p-4 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <!-- Transport Buttons (Read-Only Visitor Playback) -->
         <div class="flex flex-wrap items-center gap-1.5">
           <button id="btnPlayPause" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-xs transition cursor-pointer">
             <span id="playIcon">&#9654;</span>
@@ -106,14 +104,11 @@
           </button>
 
           <button id="btnRestart" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer" title="Restart at P0">&#8634; P0</button>
-
           <button id="btnStepPrev" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono font-semibold transition cursor-pointer">&larr; Prev</button>
           <button id="btnStepNext" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono font-semibold transition cursor-pointer">Next &rarr;</button>
-
           <button id="btnLoop" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/40 text-xs font-semibold transition cursor-pointer">Loop: ON</button>
         </div>
 
-        <!-- Speed Control (Visitors) + Admin-Only Display Toggles -->
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <div class="inline-flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-lg p-0.5 font-mono text-[11px]">
             <span class="px-1.5 text-slate-400">Speed:</span>
@@ -136,18 +131,15 @@
         </div>
       </div>
 
-      <!-- Continuous Timeline Slider + Phase Chapter Buttons -->
       <div class="space-y-1.5">
         <div class="flex items-center gap-3">
           <span id="timeReadout" class="font-mono text-xs font-bold text-sky-300 w-36 shrink-0 tabular-nums">P0.00 &middot; 0% Fuel</span>
           <input id="timelineSlider" type="range" min="0" max="10" step="0.01" value="0" class="w-full h-2 bg-slate-700 rounded-lg cursor-pointer" />
           <span id="regimeBadge" class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 font-mono text-[11px] font-bold text-amber-300 shrink-0">Zero-Fuel Motoring</span>
         </div>
-
         <div id="chapterBar" class="grid grid-cols-11 gap-1 pt-0.5"></div>
       </div>
 
-      <!-- Live State-Change Narration Banner -->
       <div class="rounded-xl bg-slate-800/80 border border-slate-700/80 px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
         <div class="flex items-start sm:items-center gap-2">
           <span class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/30 text-sky-300 font-mono text-[10.5px] font-bold shrink-0">STATE STORY</span>
@@ -169,17 +161,16 @@
       </div>
     </section>
 
-    <!-- MAIN STAGE + RIGHT SIDEBAR (ADMIN EDITOR + SUBSECTION 2: LIVE HMB LEDGER) -->
+    <!-- MAIN STAGE + RIGHT SIDEBAR -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
-      <!-- LEFT: ANIMATED MOVING HMB DIAGRAM (xl:col-span-9 normally, expands to xl:col-span-12 if right sidebar has no visible panels) -->
+      <!-- LEFT: ANIMATED MOVING HMB DIAGRAM -->
       <section id="movieMainCard" class="xl:col-span-9 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
         <div class="px-3.5 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 viva-hide">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-bold text-slate-800">Moving Heat &amp; Mass Balance (HMB) Process Diagram</span>
+            <span class="text-xs font-bold text-slate-800">Moving Heat &amp; Mass Balance (HMB) Process Diagram (+ 3-Pass HRS)</span>
             <span id="stageHintText" class="text-[10.5px] font-mono text-slate-500">Particle speed &prop; mass flow (&dot;m)</span>
           </div>
-          <!-- Thermal Gradient Legend -->
           <div class="flex items-center gap-1.5 text-[10px] font-mono text-slate-600">
             <span>15 &deg;C</span>
             <span class="w-24 h-2.5 rounded-full inline-block border border-slate-300" style="background: linear-gradient(90deg, #0284c7 0%, #0d9488 28%, #d97706 62%, #dc2626 100%);"></span>
@@ -191,7 +182,6 @@
           <div id="movieStageHost" class="w-full relative"></div>
         </div>
 
-        <!-- Caption (Read-only for Visitors; Editable for Admins) -->
         <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 viva-hide">
           <div id="takeawayAdminHdr" class="hidden flex items-center justify-between gap-2 mb-1">
             <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Dynamic State-Transition Caption <span class="font-normal normal-case text-slate-400">(saved in 08_hmb_config.js)</span></span>
@@ -205,7 +195,7 @@
       <!-- RIGHT 3 COLS: ADMIN-ONLY EDITOR + SUBSECTION 2 (hmb_ledger) -->
       <aside id="rightSidebarAside" class="xl:col-span-3 space-y-3 viva-hide">
 
-        <!-- ADMIN-ONLY: Editable Box Labels, Per-Box Sizes & Q_ASU Card (Completely hidden from Visitors) -->
+        <!-- ADMIN-ONLY: Full Box-Content, Fine Print, Per-Box Size & Q_ASU Editor -->
         <div id="adminEditorCard" class="hidden bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div class="px-3.5 py-2.5 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between gap-2">
             <div>
@@ -221,46 +211,67 @@
               <select id="selectEditLabel" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 cursor-pointer"></select>
             </div>
 
+            <!-- Text Edit Scope: All Phases vs Current Phase Only -->
+            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Text Scope</span>
+              <div class="inline-flex rounded-md bg-slate-200/80 p-0.5 text-[10.5px]">
+                <button type="button" data-scope="global" class="scope-btn px-2 py-0.5 rounded font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition">All Phases</button>
+                <button type="button" data-scope="phase" id="btnScopePhase" class="scope-btn px-2 py-0.5 rounded font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition">P0 Only</button>
+              </div>
+            </div>
+
             <div id="labelEditorFields" class="space-y-2 pt-2 border-t border-slate-100"></div>
 
-            <!-- Individual Box Size Controls (Full Per-Box Width, Height & Font Scale) -->
+            <!-- Individual Box Size & Fine-Print Controls -->
             <div id="boxSizeControls" class="space-y-2 pt-2 border-t border-slate-100">
               <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Individual Box Size</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Box Size &amp; Typography</span>
                 <button id="btnResetBoxSize" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Auto Size</button>
               </div>
 
-              <!-- Box Width -->
               <div>
                 <div class="flex items-center justify-between text-[11px] mb-0.5">
                   <span class="font-medium text-slate-700">Width (px)</span>
                   <div class="flex items-center gap-1">
-                    <input id="numBoxW" type="number" min="60" max="420" step="2" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[11px] text-right font-semibold" />
+                    <input id="numBoxW" type="number" min="60" max="1300" step="2" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[11px] text-right font-semibold" />
                     <span id="tagBoxWAuto" class="text-[9.5px] font-mono text-slate-400">Auto</span>
                   </div>
                 </div>
-                <input id="rangeBoxW" type="range" min="60" max="380" step="2" class="w-full accent-indigo-600 cursor-pointer" />
+                <input id="rangeBoxW" type="range" min="60" max="440" step="2" class="w-full accent-indigo-600 cursor-pointer" />
               </div>
 
-              <!-- Box Height -->
               <div>
                 <div class="flex items-center justify-between text-[11px] mb-0.5">
                   <span class="font-medium text-slate-700">Height (px)</span>
                   <div class="flex items-center gap-1">
-                    <input id="numBoxH" type="number" min="18" max="340" step="2" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[11px] text-right font-semibold" />
+                    <input id="numBoxH" type="number" min="18" max="460" step="2" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-[11px] text-right font-semibold" />
                     <span id="tagBoxHAuto" class="text-[9.5px] font-mono text-slate-400">Auto</span>
                   </div>
                 </div>
-                <input id="rangeBoxH" type="range" min="18" max="320" step="2" class="w-full accent-indigo-600 cursor-pointer" />
+                <input id="rangeBoxH" type="range" min="18" max="360" step="2" class="w-full accent-indigo-600 cursor-pointer" />
               </div>
 
-              <!-- Box Font Scale -->
               <div>
                 <div class="flex items-center justify-between text-[11px] mb-0.5">
                   <span class="font-medium text-slate-700">Box Font Scale</span>
                   <span id="lblBoxFont" class="font-mono font-bold text-slate-900">100%</span>
                 </div>
                 <input id="rangeBoxFont" type="range" min="65" max="155" step="1" value="100" class="w-full accent-indigo-600 cursor-pointer" />
+              </div>
+
+              <!-- Independent Fine-Print Controls -->
+              <div id="finePrintStyleWrap" class="space-y-1.5 pt-1.5 border-t border-slate-100">
+                <div>
+                  <div class="flex items-center justify-between text-[11px] mb-0.5">
+                    <span class="font-medium text-slate-700">Fine-Print Size</span>
+                    <span id="lblBoxSubFont" class="font-mono font-bold text-cyan-800">100%</span>
+                  </div>
+                  <input id="rangeBoxSubFont" type="range" min="55" max="155" step="1" value="100" class="w-full accent-cyan-600 cursor-pointer" />
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer select-none text-[11px] font-medium text-slate-700">
+                  <input id="chkHideSub" type="checkbox" class="w-3.5 h-3.5 rounded text-cyan-600 cursor-pointer" />
+                  <span>Hide fine print on this box</span>
+                </label>
               </div>
 
               <div class="flex items-center justify-between gap-2 pt-0.5">
@@ -281,6 +292,10 @@
                   <input id="rangeFontScale" type="range" min="80" max="125" value="100" class="w-full accent-blue-600 cursor-pointer" />
                 </div>
                 <div>
+                  <div class="flex justify-between text-[11px] mb-0.5"><span class="text-slate-700">Global Fine-Print Scale</span><span id="lblSubFontScale" class="font-mono font-bold">100%</span></div>
+                  <input id="rangeSubFontScale" type="range" min="65" max="135" value="100" class="w-full accent-cyan-600 cursor-pointer" />
+                </div>
+                <div>
                   <div class="flex justify-between text-[11px] mb-0.5"><span class="text-slate-700">Box Corner Radius</span><span id="lblCornerRadius" class="font-mono font-bold">8 px</span></div>
                   <input id="rangeCornerRadius" type="range" min="0" max="14" value="8" class="w-full accent-blue-600 cursor-pointer" />
                 </div>
@@ -288,7 +303,7 @@
               </div>
             </details>
 
-            <!-- ASU Thermal Energy Input (Q_ASU) Setting -->
+            <!-- ASU Thermal Energy Input (Q_ASU) -->
             <div class="space-y-1.5 pt-2 border-t border-slate-100">
               <div class="flex items-center justify-between">
                 <label for="inputQAsuMW" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">ASU Thermal Input (P10)</label>
@@ -309,7 +324,7 @@
           </div>
         </div>
 
-        <!-- SUBSECTION 2 (hmb_ledger): Live Mass, Energy & Equipment Ledger -->
+        <!-- SUBSECTION 2 (hmb_ledger): Live Mass, Energy, HRS & Equipment Ledger -->
         <div id="hmbLedgerGroup" class="space-y-3">
           <!-- Mass Balance Card -->
           <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
@@ -320,13 +335,14 @@
             <div id="massBalanceList" class="p-3 space-y-1 text-[11px] font-mono tabular-nums"></div>
           </div>
 
-          <!-- Energy & Shaft Work Balance Card -->
+          <!-- Energy, Shaft Work & External HRS Card -->
           <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800">Live Energy &amp; Work (MW)</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800">Live Energy, Work &amp; HRS (MW)</span>
               <span id="effBadge" class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 font-mono text-[10px] font-bold">Eff: --</span>
             </div>
             <div id="energyBalanceList" class="p-3 space-y-1 text-[11px] font-mono tabular-nums"></div>
+            <div id="hrsBreakdownBox" class="px-3 py-2.5 bg-sky-50/75 border-t border-sky-200 space-y-1 text-[11px] font-mono tabular-nums"></div>
           </div>
 
           <!-- Active Stage & Valve Status -->
@@ -343,14 +359,14 @@
   </main>
 
   <!-- ==================== ADMIN-ONLY FLOATING DOUBLE-CLICK QUICK EDITOR ==================== -->
-  <div id="quickEditPopover" class="hidden fixed z-50 w-[310px] max-w-[92vw] bg-white rounded-xl shadow-2xl border border-blue-300 overflow-hidden">
+  <div id="quickEditPopover" class="hidden fixed z-50 w-[328px] max-w-[92vw] bg-white rounded-xl shadow-2xl border border-blue-300 overflow-hidden">
     <div class="px-3 py-2 bg-slate-900 text-white flex items-center justify-between gap-2">
       <span id="quickEditTitle" class="text-[11px] font-bold truncate">Quick Edit Box</span>
       <button id="btnCloseQuickEdit" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold cursor-pointer">&times;</button>
     </div>
-    <div id="quickEditBody" class="p-3 space-y-2 text-xs"></div>
+    <div id="quickEditBody" class="p-3 space-y-2.5 text-xs"></div>
     <div class="px-3 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px]">
-      <span class="text-slate-500">Changes apply live</span>
+      <span id="qeScopeHint" class="text-slate-500">Live preview</span>
       <button id="btnDoneQuickEdit" type="button" class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer">Done</button>
     </div>
   </div>
@@ -364,175 +380,18 @@
       'use strict';
 
       const UI = window.ALLAM_UI;
-      const SESSION_DRAFT_KEY = 'allam_hmb08_admin_draft_v1';
+      const HMB = window.ALLAM_HMB08;
+      const SESSION_DRAFT_KEY = 'allam_hmb08_admin_draft_v2';
       const SESSION_ADMIN_KEY = 'allam_suite_admin_session_v1';
-      const DEFAULT_Q_ASU = 123;
       const deepClone = o => JSON.parse(JSON.stringify(o));
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
       const suiteObj = (UI && typeof UI.getSuiteData === 'function' ? UI.getSuiteData() : null) || window.ALLAM_SUITE;
       let PHASES = (suiteObj && Array.isArray(suiteObj.phases)) ? suiteObj.phases : [];
       let publishedConfig = null;
-      let lastBoxMap = {};
-      let layoutCache = null;
-
-      const THEMES = {
-        web:     { bg: '#ffffff', text: '#0f172a', sub: '#475569', boxFill: '#ffffff', boxStroke: '#334155', recupFill: '#f8fafc', zoneHot: '#fef2f2', zoneCold: '#f0f9ff', zoneInt: '#fff7ed', idleFill: '#f8fafc', idleStroke: '#cbd5e1', idleText: '#94a3b8', pillBg: '#ffffff', hot: '#dc2626', warm: '#d97706', diffuser: '#7c3aed', cold: '#0284c7', dense: '#0f766e', fuel: '#b45309', o2: '#0d9488', heat: '#ea580c', bleed: '#be123c', shaft: '#334155' },
-        viva:    { bg: '#ffffff', text: '#0f172a', sub: '#334155', boxFill: '#ffffff', boxStroke: '#0f172a', recupFill: '#f1f5f9', zoneHot: '#fee2e2', zoneCold: '#e0f2fe', zoneInt: '#ffedd5', idleFill: '#f1f5f9', idleStroke: '#94a3b8', idleText: '#64748b', pillBg: '#ffffff', hot: '#b91c1c', warm: '#b45309', diffuser: '#6d28d9', cold: '#0369a1', dense: '#0f766e', fuel: '#92400e', o2: '#0d9488', heat: '#c2410c', bleed: '#9f1239', shaft: '#0f172a' },
-        journal: { bg: '#ffffff', text: '#000000', sub: '#262626', boxFill: '#ffffff', boxStroke: '#000000', recupFill: '#fafafa', zoneHot: '#fff7ed', zoneCold: '#f0f7fc', zoneInt: '#fefce8', idleFill: '#fafafa', idleStroke: '#a3a3a3', idleText: '#737373', pillBg: '#ffffff', hot: '#D55E00', warm: '#E69F00', diffuser: '#332288', cold: '#0072B2', dense: '#009E73', fuel: '#E69F00', o2: '#009E73', heat: '#D55E00', bleed: '#CC79A7', shaft: '#000000' },
-        bw:      { bg: '#ffffff', text: '#000000', sub: '#262626', boxFill: '#ffffff', boxStroke: '#000000', recupFill: '#fafafa', zoneHot: '#f5f5f5', zoneCold: '#ffffff', zoneInt: '#f5f5f5', idleFill: '#ffffff', idleStroke: '#a3a3a3', idleText: '#737373', pillBg: '#ffffff', hot: '#000000', warm: '#262626', diffuser: '#000000', cold: '#404040', dense: '#171717', fuel: '#262626', o2: '#404040', heat: '#000000', bleed: '#000000', shaft: '#000000' }
-      };
-
-      // Center-locked base geometry for every equipment box on the 1240 x 672 canvas
-      const DEFAULT_BOXES = {
-        eq_comb:    { cx: 267.5, cy: 212, w: 145, h: 100 },
-        eq_turb:    { cx: 501,   cy: 210, w: 166, h: 112 },
-        eq_diff:    { cx: 697.5, cy: 210, w: 95,  h: 76  },
-        eq_gen:     { cx: 500,   cy: 91,  w: 132, h: 46  },
-        eq_recup:   { cx: 962.5, cy: 274, w: 205, h: 240 },
-        eq_cooler:  { cx: 970,   cy: 530, w: 156, h: 72  },
-        eq_comp:    { cx: 718.5, cy: 530, w: 167, h: 72  },
-        eq_pump:    { cx: 462.5, cy: 530, w: 165, h: 72  },
-        eq_fuel:    { cx: 81.5,  cy: 148, w: 127, h: 56  },
-        eq_lox:     { cx: 81.5,  cy: 214, w: 127, h: 56  },
-        eq_preheat: { cx: 81.5,  cy: 280, w: 127, h: 56  },
-        eq_asu:     { cx: 962.5, cy: 50,  w: 220, h: 68  },
-        eq_bleed:   { cx: 1160,  cy: 530, w: 124, h: 68  }
-      };
-
-      // Catalog of every box, recuperator zone, stream pill, and footer bar
-      const LABEL_CATALOG = [
-        { id: 'eq_asu',       group: 'Utilities & Feeds', label: 'Integrated ASU Title',         def: 'Integrated ASU + Heat Rec.' },
-        { id: 'eq_asu_sub',   group: 'Utilities & Feeds', label: 'Integrated ASU Subtitle',      def: '', isSub: true },
-        { id: 'eq_pump',      group: 'Equipment Boxes',   label: 'sCO₂ Pump Title',              def: 'sCO₂ Pump' },
-        { id: 'eq_pump_sub',  group: 'Equipment Boxes',   label: 'sCO₂ Pump Subtitle',           def: '', isSub: true },
-        { id: 'eq_comp',      group: 'Equipment Boxes',   label: 'Main CO₂ Compressor Title',    def: 'Main CO₂ Compressor' },
-        { id: 'eq_comp_sub',  group: 'Equipment Boxes',   label: 'Main CO₂ Compressor Subtitle', def: '', isSub: true },
-        { id: 'eq_comb',      group: 'Equipment Boxes',   label: 'Combustor Title',              def: 'Oxy-Fuel Combustor' },
-        { id: 'eq_comb_top',  group: 'Equipment Boxes',   label: 'Combustor Duty Line (Line 1)', def: '', isSub: true },
-        { id: 'eq_comb_sub',  group: 'Equipment Boxes',   label: 'Combustor Subtitle (Line 2)',  def: '100% CO₂ Lumped Basis', isSub: true },
-        { id: 'eq_turb',      group: 'Equipment Boxes',   label: 'Turbine Title',                def: '6-Stage sCO₂ Turbine' },
-        { id: 'eq_turb_sub',  group: 'Equipment Boxes',   label: 'Turbine Subtitle',             def: '', isSub: true },
-        { id: 'eq_diff',      group: 'Equipment Boxes',   label: 'Diffuser Title',               def: 'Diffuser' },
-        { id: 'eq_diff_sub',  group: 'Equipment Boxes',   label: 'Diffuser Subtitle',            def: '', isSub: true },
-        { id: 'eq_gen',       group: 'Equipment Boxes',   label: 'Generator Title',              def: 'Generator (η=98%)' },
-        { id: 'eq_gen_sub',   group: 'Equipment Boxes',   label: 'Generator Subtitle',           def: '', isSub: true },
-        { id: 'eq_cooler',    group: 'Equipment Boxes',   label: 'CO₂ Cooler Title',             def: 'CO₂ Cooler & Knockout' },
-        { id: 'eq_cooler_sub',group: 'Equipment Boxes',   label: 'CO₂ Cooler Subtitle',          def: 'H₂O Separation · 15 °C', isSub: true },
-        { id: 'eq_recup',     group: 'Recuperator Zones', label: 'Recuperator Title',            def: 'Multi-Stream Recuperator' },
-        { id: 'rz_hot',       group: 'Recuperator Zones', label: 'Zone 1 Title (Hot Exhaust)',   def: 'Hot Exhaust Pass (LP CO₂)' },
-        { id: 'rz_hot_sub',   group: 'Recuperator Zones', label: 'Zone 1 Subtitle',              def: '', isSub: true },
-        { id: 'rz_cold',      group: 'Recuperator Zones', label: 'Zone 2 Title (HP Recycle)',    def: 'HP Recycle & Diluent Pass' },
-        { id: 'rz_cold_sub',  group: 'Recuperator Zones', label: 'Zone 2 Subtitle',              def: '', isSub: true },
-        { id: 'rz_cool',      group: 'Recuperator Zones', label: 'Zone 3 Title (Coolant/Heat)',  def: 'Blade Coolant + Heat Int.' },
-        { id: 'rz_cool_sub',  group: 'Recuperator Zones', label: 'Zone 3 Subtitle',              def: '', isSub: true },
-        { id: 'eq_fuel',      group: 'Utilities & Feeds', label: 'Fuel Compressor Title',        def: 'CH₄ Fuel Comp.' },
-        { id: 'eq_fuel_sub',  group: 'Utilities & Feeds', label: 'Fuel Compressor Subtitle',     def: '', isSub: true },
-        { id: 'eq_lox',       group: 'Utilities & Feeds', label: 'Stored LOX Title',             def: 'Stored LOX Supply' },
-        { id: 'eq_lox_sub',   group: 'Utilities & Feeds', label: 'Stored LOX Subtitle',          def: '', isSub: true },
-        { id: 'eq_preheat',   group: 'Utilities & Feeds', label: 'External Preheat Title',       def: 'External Preheat' },
-        { id: 'eq_preheat_sub',group:'Utilities & Feeds', label: 'External Preheat Subtitle',    def: '', isSub: true },
-        { id: 'eq_bleed',     group: 'Utilities & Feeds', label: 'Loop Bleed (V-CUS) Title',     def: 'CO₂ Bleed (V-CUS)' },
-        { id: 'eq_bleed_sub', group: 'Utilities & Feeds', label: 'Loop Bleed Subtitle',          def: '', isSub: true },
-        { id: 'st_tit',       group: 'Stream Pills',      label: 'Pill 1: Turbine Inlet',        def: '' },
-        { id: 'st_tit_sub',   group: 'Stream Pills',      label: 'Pill 1: Turbine Inlet (Line 2)', def: '', isSub: true },
-        { id: 'st_s6',        group: 'Stream Pills',      label: 'Pill 2: S6 Exit',              def: '' },
-        { id: 'st_s6_sub',    group: 'Stream Pills',      label: 'Pill 2: S6 Exit (Line 2)',     def: '', isSub: true },
-        { id: 'st_exh',       group: 'Stream Pills',      label: 'Pill 3: Diffuser Exit',        def: '' },
-        { id: 'st_exh_sub',   group: 'Stream Pills',      label: 'Pill 3: Diffuser Exit (Line 2)', def: '', isSub: true },
-        { id: 'st_qasu',      group: 'Stream Pills',      label: 'Pill 4: ASU Heat (Q_ASU)',     def: '' },
-        { id: 'st_qasu_sub',  group: 'Stream Pills',      label: 'Pill 4: ASU Heat (Line 2)',    def: '', isSub: true },
-        { id: 'st_80bar',     group: 'Stream Pills',      label: 'Pill 5: 80 bar Suction',       def: '' },
-        { id: 'st_80bar_sub', group: 'Stream Pills',      label: 'Pill 5: 80 bar Suction (Line 2)', def: '', isSub: true },
-        { id: 'st_hp_cold',   group: 'Stream Pills',      label: 'Pill 6: Pump Discharge',       def: '' },
-        { id: 'st_hp_cold_sub',group:'Stream Pills',      label: 'Pill 6: Pump Discharge (Line 2)', def: '', isSub: true },
-        { id: 'st_dil',       group: 'Stream Pills',      label: 'Pill 7: Diluent CO₂',          def: '' },
-        { id: 'st_dil_sub',   group: 'Stream Pills',      label: 'Pill 7: Diluent CO₂ (Line 2)', def: '', isSub: true },
-        { id: 'st_blade',     group: 'Stream Pills',      label: 'Pill 8: Blade Coolant',        def: '' },
-        { id: 'st_blade_sub', group: 'Stream Pills',      label: 'Pill 8: Blade Coolant (Line 2)', def: '', isSub: true },
-        { id: 'st_qint',      group: 'Stream Pills',      label: 'Pill 9: Comp Heat (Q_rej)',    def: '' },
-        { id: 'st_qint_sub',  group: 'Stream Pills',      label: 'Pill 9: Comp Heat (Line 2)',   def: '', isSub: true },
-        { id: 'st_bleed',     group: 'Stream Pills',      label: 'Pill 10: Bleed Flow',          def: '' },
-        { id: 'st_bleed_sub', group: 'Stream Pills',      label: 'Pill 10: Bleed Flow (Line 2)', def: '', isSub: true },
-        { id: 'basis_bar',    group: 'Footer',            label: 'Bottom Model Basis Text',      def: '' }
-      ];
-
-      const DEFAULT_LABELS = Object.fromEntries(LABEL_CATALOG.map(x => [x.id, x.def]));
-
-      const SUBTITLE_PAIRS = {
-        eq_pump:    ['eq_pump_sub'],
-        eq_comp:    ['eq_comp_sub'],
-        eq_comb:    ['eq_comb_top', 'eq_comb_sub'],
-        eq_turb:    ['eq_turb_sub'],
-        eq_diff:    ['eq_diff_sub'],
-        eq_gen:     ['eq_gen_sub'],
-        eq_cooler:  ['eq_cooler_sub'],
-        rz_hot:     ['rz_hot_sub'],
-        rz_cold:    ['rz_cold_sub'],
-        rz_cool:    ['rz_cool_sub'],
-        eq_fuel:    ['eq_fuel_sub'],
-        eq_lox:     ['eq_lox_sub'],
-        eq_preheat: ['eq_preheat_sub'],
-        eq_asu:     ['eq_asu_sub'],
-        eq_bleed:   ['eq_bleed_sub'],
-        st_tit:     ['st_tit_sub'],
-        st_s6:      ['st_s6_sub'],
-        st_exh:     ['st_exh_sub'],
-        st_qasu:    ['st_qasu_sub'],
-        st_80bar:   ['st_80bar_sub'],
-        st_hp_cold: ['st_hp_cold_sub'],
-        st_dil:     ['st_dil_sub'],
-        st_blade:   ['st_blade_sub'],
-        st_qint:    ['st_qint_sub'],
-        st_bleed:   ['st_bleed_sub']
-      };
-
-      const STREAMS = [
-        { id: 'comb_turb', pts: [[340, 210], [416, 210]], r: 4.5, count: 4 },
-        { id: 'turb_diff', pts: [[584, 210], [648, 210]], r: 4.5, count: 3 },
-        { id: 'diff_rec',  pts: [[745, 210], [858, 210]], r: 4.5, count: 4 },
-        { id: 'fuel_line', pts: [[145, 148], [172, 148], [172, 184], [193, 184]], r: 3.4, count: 3 },
-        { id: 'lox_line',  pts: [[145, 214], [193, 214]], r: 3.6, count: 3 },
-        { id: 'pre_line',  pts: [[145, 280], [172, 280], [172, 242], [193, 242]], r: 3.6, count: 3 },
-        { id: 'asu_o2',    pts: [[852, 50], [268, 50], [268, 160]], r: 3.8, count: 8 },
-        { id: 'asu_heat',  pts: [[962.5, 84], [962.5, 152]], r: 3.6, count: 3 },
-        { id: 'comp_heat', pts: [[718.5, 494], [718.5, 444], [902, 444], [902, 396]], r: 3.3, count: 5 },
-        { id: 'rec_cool',  pts: [[995, 394], [995, 492]], r: 4.2, count: 4 },
-        { id: 'bleed_out', pts: [[1048, 530], [1096, 530]], r: 3.8, count: 3 },
-        { id: 'cool_comp', pts: [[892, 530], [802, 530]], r: 4.2, count: 3 },
-        { id: 'comp_pump', pts: [[635, 530], [547, 530]], r: 4.2, count: 3 },
-        { id: 'pump_rec',  pts: [[380, 530], [210, 530], [210, 396], [818, 396], [818, 366], [858, 366]], r: 4.2, count: 12 },
-        { id: 'dil_comb',  pts: [[860, 336], [268, 336], [268, 264]], r: 4.2, count: 9 },
-        { id: 'blade_cool',pts: [[860, 298], [501, 298], [501, 268]], r: 3.5, count: 6 }
-      ];
-
-      function rebuildStreamSegments(st, pts) {
-        st.pts = pts;
-        st.segs = [];
-        st.totalLen = 0;
-        for (let i = 1; i < pts.length; i++) {
-          const [x1, y1] = pts[i - 1], [x2, y2] = pts[i];
-          const len = Math.hypot(x2 - x1, y2 - y1);
-          st.segs.push({ x1, y1, x2, y2, len, start: st.totalLen });
-          st.totalLen += len;
-        }
-      }
-
-      function ptsToPathD(pts) {
-        return pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${f1(p[0])} ${f1(p[1])}`).join(' ');
-      }
-
-      function pointOnStream(st, dist) {
-        if (!st.totalLen || !st.segs || !st.segs.length) return st.pts[0];
-        const d = ((dist % st.totalLen) + st.totalLen) % st.totalLen;
-        for (let i = 0; i < st.segs.length; i++) {
-          const s = st.segs[i];
-          if (d <= s.start + s.len || i === st.segs.length - 1) {
-            const t = s.len > 0 ? (d - s.start) / s.len : 0;
-            return [s.x1 + (s.x2 - s.x1) * t, s.y1 + (s.y2 - s.y1) * t];
-          }
-        }
-        return st.pts[0];
-      }
+      let renderer = null;
+      let lastLedgerKey = '';
 
       function detectInitialAdmin() {
         try {
@@ -555,11 +414,14 @@
         thermalColor: true,
         syncParent: true,
         fontScale: 100,
+        subFontScale: 100,
         cornerRadius: 8,
-        qAsuMW: DEFAULT_Q_ASU,
+        qAsuMW: HMB ? HMB.DEFAULT_Q_ASU_MW : 123,
         selectedId: null,
+        editScope: 'global',
         boxSizes: {},
-        labels: { ...DEFAULT_LABELS },
+        labels: HMB ? { ...HMB.DEFAULT_LABELS } : {},
+        phaseLabels: {},
         customTakeaway: null,
         deltaMode: 'step',
         hiddenSubs: new Set(),
@@ -568,59 +430,13 @@
         lastFrameMs: performance.now()
       };
 
-      const lerp = (a, b, f) => a + (b - a) * f;
-      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      const clampNum = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v)) ? Math.max(lo, Math.min(hi, v)) : null;
-      const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      const f1 = n => Number(n.toFixed(1));
-      const smoothstep = x => x * x * (3 - 2 * x);
-
-      function fmtQ(val) {
-        const num = Number(val);
-        if (!Number.isFinite(num)) return String(DEFAULT_Q_ASU);
-        return Math.abs(num - Math.round(num)) < 0.05 ? String(Math.round(num)) : num.toFixed(1);
-      }
-
-      function getLbl(id, autoVal) {
-        const custom = state.labels[id];
-        if (custom !== undefined && custom !== '') return custom;
-        return autoVal !== undefined ? autoVal : (DEFAULT_LABELS[id] || '');
-      }
-
-      function getSizeOverride(id) {
-        const c = state.boxSizes && state.boxSizes[id];
-        if (!c || typeof c !== 'object') return { w: null, h: null, fsMul: 1 };
-        const w = (c.w !== null && c.w !== undefined && c.w !== '') ? clampNum(Number(c.w), 60, 420) : null;
-        const h = (c.h !== null && c.h !== undefined && c.h !== '') ? clampNum(Number(c.h), 18, 340) : null;
-        const fPct = (c.fontScale !== null && c.fontScale !== undefined && c.fontScale !== '') ? clampNum(Number(c.fontScale), 65, 155) : null;
-        return { w, h, fsMul: fPct ? (fPct / 100) : 1 };
-      }
-
-      function resolveBox(id) {
-        const base = DEFAULT_BOXES[id];
-        const ov = getSizeOverride(id);
-        const w = ov.w || base.w;
-        const h = ov.h || base.h;
-        const x = base.cx - w / 2;
-        const y = base.cy - h / 2;
-        return {
-          id, cx: base.cx, cy: base.cy, w, h,
-          autoW: base.w, autoH: base.h,
-          x, y, left: x, right: x + w, top: y, bot: y + h,
-          fsMul: ov.fsMul
-        };
-      }
-
       // =========================================================================
       // PUBLISHED CONFIG LOADING & GLOBAL SAVING (08_hmb_config.js)
       // =========================================================================
       async function loadPublishedHmbConfig() {
         const fallback = (window.ALLAM_HMB08_CONFIG && typeof window.ALLAM_HMB08_CONFIG === 'object')
-          ? window.ALLAM_HMB08_CONFIG
-          : {};
-        if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') {
-          return fallback;
-        }
+          ? window.ALLAM_HMB08_CONFIG : {};
+        if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return fallback;
         try {
           const resp = await fetch(`./08_hmb_config.js?t=${Date.now()}`, { cache: 'no-store' });
           if (resp.ok) {
@@ -638,28 +454,39 @@
 
       function applyHmbConfig(rawCfg) {
         const cfg = (rawCfg && typeof rawCfg === 'object') ? rawCfg : {};
-        state.theme = THEMES[cfg.theme] ? cfg.theme : 'web';
+        state.theme = HMB.THEMES[cfg.theme] ? cfg.theme : 'web';
         state.speed = [0.5, 1, 2].includes(Number(cfg.defaultSpeed)) ? Number(cfg.defaultSpeed) : 0.5;
         state.loop = typeof cfg.defaultLoop === 'boolean' ? cfg.defaultLoop : true;
         state.thermalColor = typeof cfg.thermalColor === 'boolean' ? cfg.thermalColor : true;
         state.fontScale = typeof cfg.fontScale === 'number' ? clamp(cfg.fontScale, 80, 125) : 100;
+        state.subFontScale = typeof cfg.subFontScale === 'number' ? clamp(cfg.subFontScale, 65, 135) : 100;
         state.cornerRadius = typeof cfg.cornerRadius === 'number' ? clamp(cfg.cornerRadius, 0, 14) : 8;
-        state.qAsuMW = (typeof cfg.qAsuMW === 'number' && Number.isFinite(cfg.qAsuMW) && cfg.qAsuMW >= 0) ? cfg.qAsuMW : DEFAULT_Q_ASU;
+        state.qAsuMW = (typeof cfg.qAsuMW === 'number' && Number.isFinite(cfg.qAsuMW) && cfg.qAsuMW >= 0) ? cfg.qAsuMW : HMB.DEFAULT_Q_ASU_MW;
         state.boxSizes = (cfg.boxSizes && typeof cfg.boxSizes === 'object') ? deepClone(cfg.boxSizes) : {};
-        state.labels = { ...DEFAULT_LABELS };
+        state.labels = { ...HMB.DEFAULT_LABELS };
         if (cfg.labels && typeof cfg.labels === 'object') {
-          Object.keys(DEFAULT_LABELS).forEach(k => {
+          Object.keys(HMB.DEFAULT_LABELS).forEach(k => {
             if (typeof cfg.labels[k] === 'string') state.labels[k] = cfg.labels[k];
           });
         }
+        state.phaseLabels = (cfg.phaseLabels && typeof cfg.phaseLabels === 'object') ? deepClone(cfg.phaseLabels) : {};
         state.customTakeaway = (typeof cfg.customTakeaway === 'string' && cfg.customTakeaway.trim().length) ? cfg.customTakeaway : null;
         syncControlsFromState();
       }
 
       function buildPublishHmbConfig() {
         const diffLabels = {};
-        Object.keys(DEFAULT_LABELS).forEach(k => {
-          if (state.labels[k] !== DEFAULT_LABELS[k]) diffLabels[k] = state.labels[k];
+        Object.keys(HMB.DEFAULT_LABELS).forEach(k => {
+          if (state.labels[k] !== HMB.DEFAULT_LABELS[k]) diffLabels[k] = state.labels[k];
+        });
+        const cleanPhaseLabels = {};
+        Object.entries(state.phaseLabels || {}).forEach(([pKey, map]) => {
+          if (!map || typeof map !== 'object') return;
+          const cleaned = {};
+          Object.entries(map).forEach(([k, v]) => {
+            if (typeof v === 'string' && v !== '') cleaned[k] = v;
+          });
+          if (Object.keys(cleaned).length) cleanPhaseLabels[pKey] = cleaned;
         });
         const cleanSizes = {};
         Object.entries(state.boxSizes || {}).forEach(([id, sz]) => {
@@ -668,21 +495,26 @@
           if (sz.w !== null && sz.w !== undefined && sz.w !== '') entry.w = Number(sz.w);
           if (sz.h !== null && sz.h !== undefined && sz.h !== '') entry.h = Number(sz.h);
           if (sz.fontScale !== null && sz.fontScale !== undefined && sz.fontScale !== '' && Number(sz.fontScale) !== 100) entry.fontScale = Number(sz.fontScale);
+          if (sz.subFontScale !== null && sz.subFontScale !== undefined && sz.subFontScale !== '' && Number(sz.subFontScale) !== 100) entry.subFontScale = Number(sz.subFontScale);
+          if (sz.hideSub === true) entry.hideSub = true;
           if (Object.keys(entry).length) cleanSizes[id] = entry;
         });
-        return {
+        const out = {
           configVersion: new Date().toISOString(),
           theme: state.theme,
           defaultSpeed: state.speed,
           defaultLoop: state.loop,
           thermalColor: state.thermalColor,
           fontScale: state.fontScale,
+          subFontScale: state.subFontScale,
           cornerRadius: state.cornerRadius,
           qAsuMW: state.qAsuMW,
           boxSizes: cleanSizes,
           labels: diffLabels,
           customTakeaway: state.customTakeaway
         };
+        if (Object.keys(cleanPhaseLabels).length) out.phaseLabels = cleanPhaseLabels;
+        return out;
       }
 
       function saveAdminDraft() {
@@ -697,7 +529,7 @@
         const content = [
           '/**',
           ' * Allam Cycle Suite — Studio 08 Published Moving HMB Configuration',
-          ' * Upload this file alongside index.html on GitHub Pages to apply your edited labels, box sizes, Q_ASU value, and playback defaults across all browsers.',
+          ' * Upload this file alongside index.html on GitHub Pages to apply your edited labels, fine print, box sizes, Q_ASU value, and playback defaults across all browsers.',
           ' */',
           `window.ALLAM_HMB08_CONFIG = ${S_MARK}${JSON.stringify(cfg, null, 2)}${E_MARK};`,
           ''
@@ -705,6 +537,15 @@
         UI.downloadFile(content, '08_hmb_config.js', 'application/javascript;charset=utf-8');
         saveAdminDraft();
         UI.showToast('Saved 08_hmb_config.js — upload to GitHub to publish globally');
+      }
+
+      function syncScopeButtons() {
+        const pNearest = Math.round(state.t);
+        const pb = document.getElementById('btnScopePhase');
+        if (pb) pb.textContent = `P${pNearest} Only`;
+        UI.syncPillGroup('.scope-btn', 'scope', state.editScope,
+          'scope-btn px-2 py-0.5 rounded font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition',
+          'scope-btn px-2 py-0.5 rounded font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
       }
 
       function syncControlsFromState() {
@@ -722,14 +563,14 @@
         document.getElementById('chkThermalColor').checked = state.thermalColor;
         document.getElementById('rangeFontScale').value = String(state.fontScale);
         document.getElementById('lblFontScale').textContent = `${state.fontScale}%`;
+        document.getElementById('rangeSubFontScale').value = String(state.subFontScale);
+        document.getElementById('lblSubFontScale').textContent = `${state.subFontScale}%`;
         document.getElementById('rangeCornerRadius').value = String(state.cornerRadius);
         document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`;
         document.getElementById('inputQAsuMW').value = String(state.qAsuMW);
+        syncScopeButtons();
       }
 
-      // =========================================================================
-      // ADMIN LOCK & OPTION B SUBSECTION VISIBILITY (delta_readout, hmb_ledger)
-      // =========================================================================
       function applyLayoutAndVisibility() {
         const isAdm = Boolean(state.adminMode);
         const hideDelta = state.hiddenSubs.has('delta_readout');
@@ -752,22 +593,20 @@
         const rightAside = document.getElementById('rightSidebarAside');
         rightAside.classList.toggle('hidden', !showSidebar);
         if (showSidebar) {
-          mainCard.classList.remove('xl:col-span-12');
-          mainCard.classList.add('xl:col-span-9');
+          mainCard.classList.remove('xl:col-span-12'); mainCard.classList.add('xl:col-span-9');
         } else {
-          mainCard.classList.remove('xl:col-span-9');
-          mainCard.classList.add('xl:col-span-12');
+          mainCard.classList.remove('xl:col-span-9'); mainCard.classList.add('xl:col-span-12');
         }
 
         document.getElementById('takeawayAdminHdr').classList.toggle('hidden', !isAdm);
         document.getElementById('takeawayInput').classList.toggle('hidden', !isAdm);
         document.getElementById('takeawayReadonly').classList.toggle('hidden', isAdm);
         document.getElementById('stageHintText').textContent = isAdm
-          ? 'Click or double-click any box, zone, or pill to edit text & size · Particle speed ∝ mass flow (ṁ)'
+          ? 'Click or double-click any box, zone, or pill to edit text, fine print & size · Particle speed ∝ mass flow (ṁ)'
           : 'Particle speed ∝ mass flow (ṁ)';
 
         if (isAdm) {
-          if (!state.selectedId) state.selectedId = 'eq_asu';
+          if (!state.selectedId) state.selectedId = 'eq_hrs';
         } else {
           state.selectedId = null;
           closeQuickEdit();
@@ -780,553 +619,37 @@
           : UI.getHiddenSubsections('08', hiddenSetOrMap);
         applyLayoutAndVisibility();
         renderEditorFields();
-        renderScene();
+        renderUIAndFrame(true);
       }
 
       // =========================================================================
-      // CONTINUOUS INTERPOLATION & REGIME NARRATION (WITH Q_ASU = 123 MWth)
+      // UI PANELS + 60 FPS FRAME RENDER
       // =========================================================================
-      function getRegimeStory(t) {
-        const qStr = fmtQ(state.qAsuMW);
-        const stories = [
-          { min: 0,    max: 0.45, badge: 'P0 · Zero-Fuel Motoring',       story: 'External heat source (3.18 MW) warms loop to 223.4 °C while motored compressor circulates 224.4 kg/s sCO₂ (η_is = 0, pump idle below 80 bar).' },
-          { min: 0.45, max: 1.55, badge: 'P1 · FSNL Ignition',            story: 'Combustor ignites CH₄ + stored LOX at min TIT (131.9 °C); sCO₂ pump engages above 80.0 bar suction; turbine balances compressor at 0.0 MW net.' },
-          { min: 1.55, max: 5.5,  badge: 'P2–P5 · Pump-Led Lift',         story: 'Fuel ramps 35% → 65% with CO₂ bleed CLOSED; pump lifts pressure (179 → 266 bar) while diffuser exit holds a steady 61.2 bar plateau.' },
-          { min: 5.5,  max: 8.45, badge: 'P6–P8 · Backpressure Step-Down',story: 'Multi-stage CO₂ compressor steps up (3 → 6 stages), lowering diffuser exit pressure (56.0 → 40.0 bar) and peaking part-load efficiency at 68.7% (P6).' },
-          { min: 8.45, max: 9.45, badge: 'P9 · Base Load (ASU Decoupled)',story: 'TIT reaches 1,150 °C ceiling (530.4 MW); V-CUS loop bleed valve OPENS (81.18 kg/s) to export net CO₂ + H₂O and close loop mass balance.' },
-          { min: 9.45, max: 10.1, badge: 'P10 · Design Point (ASU ON)',   story: `Integrated ASU takes over O₂ supply and injects Q_ASU = ${qStr} MWth into the recuperator, lifting T_dil +40.5 °C (to 720 °C) and boosting output to 583.2 MW (76.0% eff.).` }
-        ];
-        return stories.find(r => t >= r.min && t <= r.max) || stories[stories.length - 1];
-      }
+      function renderUIAndFrame(forceLedger = false) {
+        if (!PHASES.length || !renderer) return;
+        const s = HMB.getInterpolatedState(PHASES, state.t, state.qAsuMW);
+        renderer.renderFrame(s, state, state.flowPhase);
 
-      function getInterpolatedState(t) {
-        const tc = clamp(t, 0, 10);
-        const i0 = Math.floor(tc);
-        const i1 = Math.min(10, i0 + 1);
-        const rawF = tc - i0;
-        const isKeyTransition = (i0 === 0 && i1 === 1) || (i0 === 9 && i1 === 10);
-        const f = isKeyTransition ? smoothstep(rawF) : lerp(rawF, smoothstep(rawF), 0.35);
-        const a = PHASES[i0], b = PHASES[i1];
+        const ledgerKey = `${s.t.toFixed(2)}|${state.qAsuMW}|${state.deltaMode}|${state.customTakeaway || ''}|${state.hiddenSubs.size}`;
+        if (!forceLedger && ledgerKey === lastLedgerKey) return;
+        lastLedgerKey = ledgerKey;
 
-        const numFields = [
-          'fuelRatio', 'fuel', 'o2', 'qInMW', 'tin', 'pin', 'pMax',
-          's6OutT', 's6OutP', 'texh', 'pexh', 'turbMechMW', 'compMW',
-          'grossMW', 'pumpShaftMW', 'pumpMW', 'wFuelCompMW',
-          'exhFlow', 'hpFlow', 'coolFlow', 'dilFlow', 'tDil', 'tCoolSupply',
-          'qPreheatMW', 'asuAirFlow', 'extraction', 'compQRejTotalMW', 'totalCompMW'
-        ];
-        const out = { t: tc, pNearest: Math.round(tc), i0, i1, frac: f };
-        numFields.forEach(k => { out[k] = lerp(a[k] || 0, b[k] || 0, f); });
-
-        const effA = a.eff === null ? 0 : a.eff;
-        const effB = b.eff === null ? 0 : b.eff;
-        out.eff = tc < 0.25 ? null : lerp(effA, effB, f);
-
-        const bwrA = a.bwrPct === null ? 0 : a.bwrPct;
-        const bwrB = b.bwrPct === null ? 0 : b.bwrPct;
-        out.bwrPct = tc < 1.5 ? null : lerp(bwrA, bwrB, f);
-
-        out.etaTurb = tc < 0.35 ? 0.00 : 0.92;
-        out.activeCompStages = f < 0.5 ? a.activeCompStages : b.activeCompStages;
-        out.activePumpStages = f < 0.5 ? a.activePumpStages : b.activePumpStages;
-
-        out.wPreheat = smoothstep(clamp(1 - tc / 0.95, 0, 1));
-        out.wFired   = smoothstep(clamp((tc - 0.08) / 0.82, 0, 1));
-        out.wAsu     = smoothstep(clamp((tc - 8.95) / 1.0, 0, 1));
-        out.wLox     = out.wFired * (1 - out.wAsu);
-        out.wBleed   = smoothstep(clamp(out.extraction / 76.76, 0, 1));
-        out.wPump    = smoothstep(clamp(out.pumpMW / 10.0, 0, 1));
-
-        out.qAsuLiveMW = state.qAsuMW * out.wAsu;
-        out.modeLabel = f < 0.5 ? a.mode : b.mode;
-        out.condLabel = `${(out.fuelRatio * 100).toFixed(1)}%`;
-        return out;
-      }
-
-      function tempToColor(tempC, fallbackCol) {
-        if (!state.thermalColor || state.theme === 'bw') return fallbackCol;
-        const stops = [
-          { t: 15,   c: [2, 132, 199] },
-          { t: 120,  c: [13, 148, 136] },
-          { t: 380,  c: [217, 119, 6] },
-          { t: 750,  c: [234, 88, 12] },
-          { t: 1150, c: [220, 38, 38] }
-        ];
-        const tc = clamp(tempC, 15, 1150);
-        for (let i = 1; i < stops.length; i++) {
-          if (tc <= stops[i].t) {
-            const u = (tc - stops[i - 1].t) / (stops[i].t - stops[i - 1].t);
-            const r = Math.round(lerp(stops[i - 1].c[0], stops[i].c[0], u));
-            const g = Math.round(lerp(stops[i - 1].c[1], stops[i].c[1], u));
-            const b = Math.round(lerp(stops[i - 1].c[2], stops[i].c[2], u));
-            return `rgb(${r}, ${g}, ${b})`;
-          }
-        }
-        return fallbackCol;
-      }
-
-      // =========================================================================
-      // BASE SVG BUILD + DYNAMIC GEOMETRY & PARTICLE PATH RECALCULATION
-      // =========================================================================
-      function buildBaseSVG() {
-        const W = 1240, H = 672;
-        const host = document.getElementById('movieStageHost');
-        host.innerHTML = `
-          <svg id="hmbMovieSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-            <defs>
-              <marker id="arrDyn" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
-                <path d="M 0 1.4 L 9.2 5 L 0 8.6 z" fill="context-stroke"/>
-              </marker>
-            </defs>
-            <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
-
-            <!-- Top State HUD Banner -->
-            <rect id="hudBanner" x="18" y="12" width="400" height="32" rx="7" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>
-            <text id="hudTitle" x="30" y="32" font-family="'Inter', sans-serif" font-size="11.2" font-weight="800" fill="#0f172a">P0.00 · Zero Fuel flow</text>
-            <text id="hudMetrics" x="430" y="32" font-family="'JetBrains Mono', monospace" font-size="9.6" font-weight="600" fill="#475569"></text>
-
-            <!-- Generator Mechanical Shaft -->
-            <line id="shaftBase" x1="500" y1="154" x2="500" y2="114" stroke="#334155" stroke-width="5"/>
-            <line id="shaftSpin" x1="500" y1="154" x2="500" y2="114" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="4 4"/>
-
-            <!-- Process Pipes (dynamically updated by applyGeometryLayout) -->
-            <g id="pipesLayer" fill="none" stroke-linejoin="round">
-              <path id="pipe_comb_turb" stroke-width="3.2" marker-end="url(#arrDyn)"/>
-              <path id="pipe_turb_diff" stroke-width="3.0" marker-end="url(#arrDyn)"/>
-              <path id="pipe_diff_rec"  stroke-width="3.0" marker-end="url(#arrDyn)"/>
-              <path id="pipe_fuel_line" stroke-width="2.3" marker-end="url(#arrDyn)"/>
-              <path id="pipe_lox_line"  stroke-width="2.4" marker-end="url(#arrDyn)"/>
-              <path id="pipe_pre_line"  stroke-width="2.4" marker-end="url(#arrDyn)"/>
-              <path id="pipe_asu_o2"    stroke-width="2.5" marker-end="url(#arrDyn)"/>
-              <path id="pipe_asu_heat"  stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
-              <path id="pipe_comp_heat" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
-              <path id="pipe_rec_cool"  stroke-width="2.7" marker-end="url(#arrDyn)"/>
-              <path id="pipe_bleed_out" stroke-width="2.5" marker-end="url(#arrDyn)"/>
-              <path id="pipe_cool_comp" stroke-width="2.7" marker-end="url(#arrDyn)"/>
-              <path id="pipe_comp_pump" stroke-width="2.8" marker-end="url(#arrDyn)"/>
-              <path id="pipe_pump_rec"  stroke-width="2.8" marker-end="url(#arrDyn)"/>
-              <path id="pipe_dil_comb"  stroke-width="2.7" marker-end="url(#arrDyn)"/>
-              <path id="pipe_blade_cool"stroke-width="2.3" stroke-dasharray="5 3" marker-end="url(#arrDyn)"/>
-            </g>
-
-            <!-- Moving Fluid Particles Layer -->
-            <g id="particlesLayer"></g>
-
-            <!-- Equipment Boxes (All Individually Resizable & Admin Editable) -->
-            <g id="equipLayer">
-              <!-- Combustor -->
-              <g class="pfd-editable" data-edit-id="eq_comb">
-                <rect id="box_comb" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
-                <text id="txt_comb" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#0f172a">Oxy-Fuel Combustor</text>
-                <text id="sub_comb" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-weight="600" fill="#475569"></text>
-                <text id="sub_comb2" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#64748b"></text>
-                <rect id="hov_eq_comb" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_comb" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <!-- 6-Stage Turbine -->
-              <g class="pfd-editable" data-edit-id="eq_turb">
-                <polygon id="box_turb" fill="#eef2ff" stroke="#334155" stroke-width="2.2"/>
-                <text id="txt_turb" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#0f172a">6-Stage sCO₂ Turbine</text>
-                <text id="sub_turb" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-weight="600" fill="#475569"></text>
-                <rect id="hov_eq_turb" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_turb" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <!-- Diffuser -->
-              <g class="pfd-editable" data-edit-id="eq_diff">
-                <polygon id="box_diff" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2"/>
-                <text id="txt_diff" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#7c3aed">Diffuser</text>
-                <text id="sub_diff" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#475569"></text>
-                <rect id="hov_eq_diff" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_diff" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <!-- Generator -->
-              <g class="pfd-editable" data-edit-id="eq_gen">
-                <rect id="box_gen" fill="#eff6ff" stroke="#0284c7" stroke-width="2.2"/>
-                <text id="txt_gen" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#0f172a">Generator (η=98%)</text>
-                <text id="sub_gen" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-weight="700" fill="#0284c7"></text>
-                <rect id="hov_eq_gen" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_gen" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <!-- Multi-Stream Recuperator + 3 Editable & Resizable Zones -->
-              <g class="pfd-editable" data-edit-id="eq_recup">
-                <rect id="box_recup" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
-                <text id="txt_recup" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#0f172a">Multi-Stream Recuperator</text>
-                <rect id="hov_eq_recup" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_recup" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <g class="pfd-editable" data-edit-id="rz_hot">
-                <rect id="box_rz_hot" fill="#fef2f2" stroke="#d97706" stroke-width="1.1"/>
-                <text id="txt_rz_hot" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="700" fill="#0f172a"></text>
-                <text id="sub_rz_hot" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#475569"></text>
-                <rect id="hov_rz_hot" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_rz_hot" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <g class="pfd-editable" data-edit-id="rz_cold">
-                <rect id="box_rz_cold" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.1"/>
-                <text id="txt_rz_cold" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="700" fill="#0f172a"></text>
-                <text id="sub_rz_cold" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#475569"></text>
-                <rect id="hov_rz_cold" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_rz_cold" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <g class="pfd-editable" data-edit-id="rz_cool">
-                <rect id="box_rz_cool" fill="#fff7ed" stroke="#ea580c" stroke-width="1.1" stroke-dasharray="4 2"/>
-                <text id="txt_rz_cool" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="700" fill="#0f172a"></text>
-                <text id="sub_rz_cool" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#475569"></text>
-                <rect id="hov_rz_cool" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_rz_cool" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <!-- Cooler & Knockout -->
-              <g class="pfd-editable" data-edit-id="eq_cooler">
-                <rect id="box_cooler" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2"/>
-                <text id="txt_cooler" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#0f172a"></text>
-                <text id="sub_cooler" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#475569"></text>
-                <rect id="hov_eq_cooler" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_cooler" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <!-- Main CO2 Compressor -->
-              <g class="pfd-editable" data-edit-id="eq_comp">
-                <rect id="box_comp" fill="#eef2ff" stroke="#334155" stroke-width="2.2"/>
-                <text id="txt_comp" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#0f172a"></text>
-                <text id="sub_comp" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#475569"></text>
-                <rect id="hov_eq_comp" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_comp" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <!-- sCO2 Pump -->
-              <g class="pfd-editable" data-edit-id="eq_pump">
-                <rect id="box_pump" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="5 3"/>
-                <text id="txt_pump" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#94a3b8"></text>
-                <text id="sub_pump" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#94a3b8"></text>
-                <rect id="hov_eq_pump" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_pump" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <!-- Utilities: Fuel, LOX, Preheat, ASU, Bleed -->
-              <g class="pfd-editable" data-edit-id="eq_fuel">
-                <rect id="box_fuel" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
-                <text id="txt_fuel" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="700" fill="#94a3b8"></text>
-                <text id="sub_fuel" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#94a3b8"></text>
-                <rect id="hov_eq_fuel" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_fuel" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <g class="pfd-editable" data-edit-id="eq_lox">
-                <rect id="box_lox" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
-                <text id="txt_lox" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="700" fill="#94a3b8"></text>
-                <text id="sub_lox" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#94a3b8"></text>
-                <rect id="hov_eq_lox" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_lox" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <g class="pfd-editable" data-edit-id="eq_preheat">
-                <rect id="box_preheat" fill="#fff7ed" stroke="#ea580c" stroke-width="2.0"/>
-                <text id="txt_preheat" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="700" fill="#0f172a"></text>
-                <text id="sub_preheat" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#ea580c"></text>
-                <rect id="hov_eq_preheat" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_preheat" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <g class="pfd-editable" data-edit-id="eq_asu">
-                <rect id="box_asu" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
-                <text id="txt_asu" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#94a3b8"></text>
-                <text id="sub_asu" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#94a3b8"></text>
-                <rect id="hov_eq_asu" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_asu" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-
-              <g class="pfd-editable" data-edit-id="eq_bleed">
-                <rect id="box_bleed" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
-                <text id="txt_bleed" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="800" fill="#94a3b8"></text>
-                <text id="sub_bleed" text-anchor="middle" font-family="'JetBrains Mono', monospace" fill="#94a3b8"></text>
-                <rect id="hov_eq_bleed" class="pfd-hover" fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-                <rect id="sel_eq_bleed" class="pfd-sel-ring" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-              </g>
-            </g>
-
-            <!-- Live Telemetry Pills Layer -->
-            <g id="pillsLayer"></g>
-
-            <!-- Bottom Model Basis Bar -->
-            <g class="pfd-editable" data-edit-id="basis_bar">
-              <rect id="box_basis_bar" x="18" y="622" width="${W - 36}" height="36" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
-              <text id="txt_basis_bar" x="${W / 2}" y="644" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.6" font-weight="600" fill="#475569"></text>
-              <rect id="hov_basis_bar" class="pfd-hover" x="15" y="619" width="${W - 30}" height="42" rx="9" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-              <rect id="sel_basis_bar" class="pfd-sel-ring" x="15" y="619" width="${W - 30}" height="42" rx="9" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" opacity="0" pointer-events="none"/>
-            </g>
-          </svg>
-        `;
-
-        const pLayer = document.getElementById('particlesLayer');
-        STREAMS.forEach(st => {
-          st.domDots = [];
-          for (let i = 0; i < st.count; i++) {
-            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            c.setAttribute('r', st.r);
-            c.setAttribute('stroke', '#ffffff');
-            c.setAttribute('stroke-width', '1.1');
-            pLayer.appendChild(c);
-            st.domDots.push(c);
-          }
-        });
-      }
-
-      function setRectAttrs(id, x, y, w, h, rx) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.setAttribute('x', f1(x));
-        el.setAttribute('y', f1(y));
-        el.setAttribute('width', f1(w));
-        el.setAttribute('height', f1(h));
-        if (rx !== undefined) el.setAttribute('rx', f1(rx));
-      }
-
-      function setTextPos(id, x, y, fontSize) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.setAttribute('x', f1(x));
-        el.setAttribute('y', f1(y));
-        if (fontSize !== undefined) el.setAttribute('font-size', f1(fontSize));
-      }
-
-      function setRingBox(id, x, y, w, h, rx) {
-        setRectAttrs(`hov_${id}`, x - 3, y - 3, w + 6, h + 6, rx + 2);
-        setRectAttrs(`sel_${id}`, x - 3, y - 3, w + 6, h + 6, rx + 2);
-      }
-
-      // Recompute all box geometries, zones, pipes, and 60 FPS particle paths ONLY when sizes change
-      function applyGeometryLayout() {
-        const gFs = state.fontScale / 100;
-        const rBox = state.cornerRadius;
-        const B = {};
-        const bMap = {};
-
-        Object.keys(DEFAULT_BOXES).forEach(id => {
-          B[id] = resolveBox(id);
-          bMap[id] = { x: B[id].x, y: B[id].y, w: Math.round(B[id].w), h: Math.round(B[id].h), autoW: B[id].autoW, autoH: B[id].autoH };
-        });
-
-        const comb = B.eq_comb, turb = B.eq_turb, diff = B.eq_diff, gen = B.eq_gen, rec = B.eq_recup;
-        const cooler = B.eq_cooler, comp = B.eq_comp, pump = B.eq_pump;
-        const fuel = B.eq_fuel, lox = B.eq_lox, preheat = B.eq_preheat, asu = B.eq_asu, bleed = B.eq_bleed;
-
-        // 1. Position rectangular equipment boxes + text + selection rings
-        const placeRectBox = (id, box, tBase, sBase, hasLine2 = false) => {
-          const shortKey = id.replace(/^eq_/, '');
-          setRectAttrs(`box_${shortKey}`, box.x, box.y, box.w, box.h, rBox);
-          setRingBox(id, box.x, box.y, box.w, box.h, rBox);
-          const fT = tBase * gFs * box.fsMul, fS = sBase * gFs * box.fsMul;
-          if (hasLine2) {
-            setTextPos(`txt_${shortKey}`, box.cx, box.y + box.h * 0.38, fT);
-            setTextPos(`sub_${shortKey}`, box.cx, box.y + box.h * 0.60, fS);
-            setTextPos(`sub_${shortKey}2`, box.cx, box.y + box.h * 0.78, fS * 0.93);
-          } else {
-            setTextPos(`txt_${shortKey}`, box.cx, box.y + box.h * 0.43, fT);
-            setTextPos(`sub_${shortKey}`, box.cx, box.y + box.h * 0.72, fS);
-          }
-        };
-
-        placeRectBox('eq_comb', comb, 11, 9.0, true);
-        placeRectBox('eq_gen', gen, 10.6, 9.0, false);
-        placeRectBox('eq_cooler', cooler, 10.6, 8.9, false);
-        placeRectBox('eq_comp', comp, 10.6, 8.9, false);
-        placeRectBox('eq_pump', pump, 10.6, 8.9, false);
-        placeRectBox('eq_fuel', fuel, 10.2, 8.6, false);
-        placeRectBox('eq_lox', lox, 10.2, 8.6, false);
-        placeRectBox('eq_preheat', preheat, 10.2, 8.6, false);
-        placeRectBox('eq_asu', asu, 10.6, 8.6, false);
-        placeRectBox('eq_bleed', bleed, 10.2, 8.6, false);
-
-        // 2. Trapezoid boxes: Turbine & Diffuser
-        const tInset = Math.round(turb.h * 0.20);
-        const turbPoly = document.getElementById('box_turb');
-        if (turbPoly) turbPoly.setAttribute('points', `${f1(turb.left)},${f1(turb.top + tInset)} ${f1(turb.right)},${f1(turb.top)} ${f1(turb.right)},${f1(turb.bot)} ${f1(turb.left)},${f1(turb.bot - tInset)}`);
-        setTextPos('txt_turb', turb.cx, turb.cy - 6, 11 * gFs * turb.fsMul);
-        setTextPos('sub_turb', turb.cx, turb.cy + 13, 9.0 * gFs * turb.fsMul);
-        setRingBox('eq_turb', turb.x, turb.y, turb.w, turb.h, rBox);
-
-        const dInset = Math.round(diff.h * 0.16);
-        const diffPoly = document.getElementById('box_diff');
-        if (diffPoly) diffPoly.setAttribute('points', `${f1(diff.left)},${f1(diff.top + dInset)} ${f1(diff.right)},${f1(diff.top)} ${f1(diff.right)},${f1(diff.bot)} ${f1(diff.left)},${f1(diff.bot - dInset)}`);
-        setTextPos('txt_diff', diff.cx, diff.cy - 4, 10.5 * gFs * diff.fsMul);
-        setTextPos('sub_diff', diff.cx, diff.cy + 12, 8.4 * gFs * diff.fsMul);
-        setRingBox('eq_diff', diff.x, diff.y, diff.w, diff.h, rBox);
-
-        // 3. Multi-Stream Recuperator + 3 Internal Zones
-        setRectAttrs('box_recup', rec.x, rec.y, rec.w, rec.h, Math.min(14, rBox + 2));
-        setTextPos('txt_recup', rec.cx, rec.top + 21, 11 * gFs * rec.fsMul);
-        setRingBox('eq_recup', rec.x, rec.y, rec.w, rec.h, Math.min(14, rBox + 2));
-
-        const zGap = 8, zHdr = 32;
-        const zAvailH = Math.max(108, rec.h - zHdr - 12);
-        const zAutoW = Math.max(100, Math.round(rec.w - 24));
-        const zAutoH1 = Math.round((zAvailH - zGap * 2) * 0.31);
-        const zAutoH2 = Math.round((zAvailH - zGap * 2) * 0.31);
-        const zAutoH3 = Math.max(36, Math.round(zAvailH - zGap * 2 - zAutoH1 - zAutoH2));
-
-        const placeZone = (id, autoH, yStart) => {
-          const ov = getSizeOverride(id);
-          const w = ov.w || zAutoW, h = ov.h || autoH, x = rec.cx - w / 2;
-          setRectAttrs(`box_${id}`, x, yStart, w, h, Math.max(4, rBox - 2));
-          setTextPos(`txt_${id}`, rec.cx, yStart + h * 0.42, 9.4 * gFs * ov.fsMul);
-          setTextPos(`sub_${id}`, rec.cx, yStart + h * 0.74, 8.5 * gFs * ov.fsMul);
-          setRingBox(id, x, yStart, w, h, Math.max(4, rBox - 2));
-          bMap[id] = { x, y: yStart, w: Math.round(w), h: Math.round(h), autoW: zAutoW, autoH };
-          return { x, y: yStart, w, h };
-        };
-        const z1 = placeZone('rz_hot', zAutoH1, rec.top + zHdr);
-        const z2 = placeZone('rz_cold', zAutoH2, z1.y + z1.h + zGap);
-        placeZone('rz_cool', zAutoH3, z2.y + z2.h + zGap);
-
-        // 4. Generator Shaft
-        const shaftY1 = Math.max(gen.bot, turb.top);
-        ['shaftBase', 'shaftSpin'].forEach(sid => {
-          const el = document.getElementById(sid);
-          if (!el) return;
-          el.setAttribute('x1', f1(turb.cx)); el.setAttribute('y1', f1(shaftY1));
-          el.setAttribute('x2', f1(gen.cx));  el.setAttribute('y2', f1(gen.bot));
-        });
-
-        // 5. Compute Dynamic Zero-Crossing Pipe & Particle Polylines
-        const feedMidX = Math.round((Math.max(fuel.right, lox.right, preheat.right) + comb.left) / 2);
-        const o2LaneY = Math.max(46, Math.min(asu.cy, gen.top - 14));
-        const lane1Y = Math.max(Math.round(turb.bot + 30), 298);
-        const lane2Y = Math.max(lane1Y + 36, 336);
-        const lane3Y = Math.max(lane2Y + 52, Math.round(rec.bot + 2));
-        const qIntY = Math.max(lane3Y + 46, Math.round((rec.bot + comp.top) / 2));
-        const recHeatX = Math.round(rec.left + rec.w * 0.22);
-        const recCoolerX = Math.max(rec.left + rec.w * 0.52, Math.min(rec.right - 16, cooler.cx));
-        const hpTurnX = Math.min(210, Math.round(comb.left + 12));
-        const recColdInY = Math.min(rec.bot - 18, Math.max(lane2Y + 26, Math.round(rec.top + rec.h * 0.88)));
-
-        const streamPaths = {
-          comb_turb:  [[comb.right, turb.cy], [turb.left - 2, turb.cy]],
-          turb_diff:  [[turb.right, turb.cy], [diff.left - 2, turb.cy]],
-          diff_rec:   [[diff.right, turb.cy], [rec.left - 2, turb.cy]],
-          fuel_line:  [[fuel.right, fuel.cy], [feedMidX, fuel.cy], [feedMidX, comb.top + comb.h * 0.22], [comb.left - 2, comb.top + comb.h * 0.22]],
-          lox_line:   [[lox.right, lox.cy], [comb.left - 2, lox.cy]],
-          pre_line:   [[preheat.right, preheat.cy], [feedMidX, preheat.cy], [feedMidX, comb.bot - comb.h * 0.20], [comb.left - 2, comb.bot - comb.h * 0.20]],
-          asu_o2:     [[asu.left, o2LaneY], [comb.cx, o2LaneY], [comb.cx, comb.top - 2]],
-          asu_heat:   [[asu.cx, asu.bot], [rec.cx, rec.top - 2]],
-          comp_heat:  [[comp.cx, comp.top], [comp.cx, qIntY], [recHeatX, qIntY], [recHeatX, rec.bot + 2]],
-          rec_cool:   [[recCoolerX, rec.bot], [recCoolerX, cooler.top - 2]],
-          bleed_out:  [[cooler.right, cooler.cy], [bleed.left - 2, bleed.cy]],
-          cool_comp:  [[cooler.left, cooler.cy], [comp.right + 2, comp.cy]],
-          comp_pump:  [[comp.left, comp.cy], [pump.right + 2, pump.cy]],
-          pump_rec:   [[pump.left, pump.cy], [hpTurnX, pump.cy], [hpTurnX, lane3Y], [rec.left - 40, lane3Y], [rec.left - 40, recColdInY], [rec.left - 2, recColdInY]],
-          dil_comb:   [[rec.left, lane2Y], [comb.cx, lane2Y], [comb.cx, comb.bot + 2]],
-          blade_cool: [[rec.left, lane1Y], [turb.cx, lane1Y], [turb.cx, turb.bot + 2]]
-        };
-
-        STREAMS.forEach(st => {
-          const pts = streamPaths[st.id];
-          if (!pts) return;
-          rebuildStreamSegments(st, pts);
-          const pEl = document.getElementById(`pipe_${st.id}`);
-          if (pEl) pEl.setAttribute('d', ptsToPathD(pts));
-        });
-
-        // 6. Bottom Basis Bar
-        const bOv = getSizeOverride('basis_bar');
-        const bW = bOv.w ? Math.min(1224, Math.max(240, bOv.w * 3)) : 1204;
-        const bH = bOv.h || 36;
-        const bX = (1240 - bW) / 2, bY = 622;
-        setRectAttrs('box_basis_bar', bX, bY, bW, bH, Math.min(8, rBox));
-        setTextPos('txt_basis_bar', 620, bY + bH * 0.61, 9.6 * gFs * bOv.fsMul);
-        setRingBox('basis_bar', bX, bY, bW, bH, Math.min(8, rBox));
-        bMap.basis_bar = { x: bX, y: bY, w: Math.round(bW), h: Math.round(bH), autoW: 1204, autoH: 36 };
-
-        layoutCache = { B, lane1Y, lane2Y, lane3Y, qIntY };
-        lastBoxMap = { ...lastBoxMap, ...bMap };
-      }
-
-      function makePillMarkup(id, cx, cy, line1, line2, col, th) {
-        const gFs = state.fontScale / 100;
-        const ov = getSizeOverride(id);
-        const fs = gFs * ov.fsMul;
-        const fT = 9.0 * fs, fS = 8.2 * fs;
-        const autoW = Math.round(Math.max(88, Math.max((line1 || '').length, (line2 || '').length) * (6.2 * fs) + 16));
-        const autoH = Math.round(Math.max(28, fT + fS + 11));
-        const w = ov.w || autoW, h = ov.h || autoH;
-        const x = cx - w / 2, y = cy - h / 2;
-        lastBoxMap[id] = { x, y, w: Math.round(w), h: Math.round(h), autoW, autoH };
-        const isSel = state.adminMode && state.selectedId === id;
-        return `
-          <g class="pfd-editable" data-edit-id="${id}">
-            <rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="5" fill="${th.pillBg}" fill-opacity="0.96" stroke="${col}" stroke-width="1.2"/>
-            <text x="${f1(cx)}" y="${f1(y + h * 0.41)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="${f1(fT)}" font-weight="700" fill="${col}">${esc(line1)}</text>
-            <text x="${f1(cx)}" y="${f1(y + h * 0.80)}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="${f1(fS)}" font-weight="500" fill="${th.sub}">${esc(line2)}</text>
-            <rect class="pfd-hover" x="${f1(x - 3)}" y="${f1(y - 3)}" width="${f1(w + 6)}" height="${f1(h + 6)}" rx="7" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="4 3" opacity="0" pointer-events="none"/>
-            ${isSel ? `<rect class="pfd-sel-ring" x="${f1(x - 3)}" y="${f1(y - 3)}" width="${f1(w + 6)}" height="${f1(h + 6)}" rx="7" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>` : ''}
-          </g>
-        `;
-      }
-
-      function setBoxState(boxId, txtId, subId, active, fill, stroke, subColor, titleText, subText) {
-        const th = THEMES[state.theme] || THEMES.web;
-        const box = document.getElementById(boxId);
-        const txt = txtId ? document.getElementById(txtId) : null;
-        const sub = subId ? document.getElementById(subId) : null;
-        if (box) {
-          box.setAttribute('fill', active ? fill : th.idleFill);
-          box.setAttribute('stroke', active ? stroke : th.idleStroke);
-          box.setAttribute('stroke-width', active ? '2.2' : '1.5');
-          if (active) box.removeAttribute('stroke-dasharray');
-          else box.setAttribute('stroke-dasharray', '5 3');
-        }
-        if (txt) {
-          txt.setAttribute('fill', active ? th.text : th.idleText);
-          if (titleText !== undefined) txt.textContent = titleText;
-        }
-        if (sub) {
-          sub.setAttribute('fill', active ? subColor : th.idleText);
-          if (subText !== undefined) sub.textContent = subText;
-        }
-      }
-
-      function updateSelectionRings() {
-        LABEL_CATALOG.forEach(item => {
-          const el = document.getElementById(`sel_${item.id}`);
-          if (el) el.setAttribute('opacity', (state.adminMode && state.selectedId === item.id) ? '1' : '0');
-        });
-      }
-
-      // =========================================================================
-      // 60 FPS FRAME RENDER
-      // =========================================================================
-      function renderScene() {
-        if (!PHASES.length || !layoutCache) return;
-        const th = THEMES[state.theme] || THEMES.web;
-        const s = getInterpolatedState(state.t);
-        const qAsuStr = fmtQ(state.qAsuMW);
-        const qLiveStr = fmtQ(s.qAsuLiveMW);
-        const { B, lane1Y, lane2Y, lane3Y, qIntY } = layoutCache;
-        const comb = B.eq_comb, turb = B.eq_turb, diff = B.eq_diff, rec = B.eq_recup;
-        const comp = B.eq_comp, pump = B.eq_pump, asu = B.eq_asu, bleed = B.eq_bleed;
-
-        // 1. Top HUD & Story Narration
+        const qLiveStr = HMB.fmtQ(s.qAsuLiveMW);
         const pBadge = Math.abs(s.t - Math.round(s.t)) < 0.01 ? `P${Math.round(s.t)}` : `P${s.t.toFixed(2)}`;
-        document.getElementById('timeReadout').textContent = `${pBadge} · ${s.condLabel} Fuel`;
-        document.getElementById('hudTitle').textContent = `${pBadge} · ${s.modeLabel}`;
-        const qHudTag = s.wAsu > 0.03 ? ` · Q_ASU: ${qLiveStr} MWth` : '';
-        document.getElementById('hudMetrics').textContent =
-          `W_elec: ${s.grossMW.toFixed(1)} MW · Eff: ${s.eff === null ? 'N/A' : s.eff.toFixed(1) + '%'} · Comp: ${s.compMW.toFixed(1)} · Pump: ${s.pumpMW.toFixed(1)} MW${qHudTag}`;
+        const isP0Mode = s.wPreheat > 0.5;
 
-        const storyObj = getRegimeStory(s.t);
+        document.getElementById('timeReadout').textContent = `${pBadge} · ${s.condLabel} Fuel`;
+        const storyObj = HMB.getRegimeStory(s.t, state.qAsuMW);
         document.getElementById('regimeBadge').textContent = storyObj.badge;
         document.getElementById('narrationText').textContent = storyObj.story;
         document.getElementById('transitionDelta').textContent =
-          `TIT ${s.tin.toFixed(0)} °C · Pin ${s.pin.toFixed(1)} bar · Pexh ${s.pexh.toFixed(1)} bar${s.wAsu > 0.03 ? ` · Q_ASU ${qLiveStr} MWth` : ''}`;
+          `TIT ${s.tin.toFixed(0)} °C · Pin ${s.pin.toFixed(1)} bar · Q_HRS ${s.qHrsTotalMW.toFixed(1)} MWth${s.wAsu > 0.03 ? ` · Q_ASU ${qLiveStr}` : ''}`;
 
-        // Live Phase Delta (only compute DOM if delta_readout subsection is visible)
+        // Update Phase Scope button label if nearest phase changed
+        const pb = document.getElementById('btnScopePhase');
+        if (pb) pb.textContent = `P${s.pNearest} Only`;
+
+        // Live Phase Delta Readout
         if (!state.hiddenSubs.has('delta_readout')) {
           const refBase = state.deltaMode === 'fromp0' ? PHASES[0] : PHASES[s.i0];
           const refNext = state.deltaMode === 'fromp0' ? s : PHASES[s.i1];
@@ -1340,13 +663,13 @@
 
           const dTit = refNext.tin - refBase.tin;
           const dPin = refNext.pin - refBase.pin;
-          const dExh = refNext.exhFlow - refBase.exhFlow;
+          const dHrs = (refNext.qHrsTotalMW || 0) - (refBase.qHrsTotalMW || 0);
           const dPow = refNext.grossMW - refBase.grossMW;
 
           const deltaCards = [
             { lbl: `Temp TIT (${baseTag}→${nextTag})`, val: fmtSigned(dTit, 1, '°C'), sub: `T_dil ${fmtSigned(refNext.tDil - refBase.tDil, 1, '°C')}`, col: deltaColor(dTit) },
             { lbl: `Press Pin (${baseTag}→${nextTag})`, val: fmtSigned(dPin, 1, 'bar'), sub: `P_exh ${fmtSigned(refNext.pexh - refBase.pexh, 1, 'bar')}`, col: deltaColor(dPin) },
-            { lbl: `Flow Exh (${baseTag}→${nextTag})`, val: fmtSigned(dExh, 1, 'kg/s'), sub: `HP ${fmtSigned(refNext.hpFlow - refBase.hpFlow, 1, 'kg/s')}`, col: deltaColor(dExh) },
+            { lbl: `External HRS (${baseTag}→${nextTag})`, val: fmtSigned(dHrs, 1, 'MWth'), sub: `Exh ${fmtSigned(refNext.exhFlow - refBase.exhFlow, 1, 'kg/s')}`, col: deltaColor(dHrs) },
             { lbl: `Power W_elec (${baseTag}→${nextTag})`, val: fmtSigned(dPow, 1, 'MW'), sub: s.wAsu > 0.03 ? `Q_ASU +${qLiveStr} MWth` : `Turb ${fmtSigned(refNext.turbMechMW - refBase.turbMechMW, 1, 'MW')}`, col: deltaColor(dPow) }
           ];
           document.getElementById('liveDeltaGrid').innerHTML = deltaCards.map(dc => `
@@ -1358,7 +681,7 @@
           `).join('');
         }
 
-        // Caption display (read-only for visitors; auto-narrated unless Admin customized)
+        // Caption display
         const captionText = state.customTakeaway || `${storyObj.badge}: ${storyObj.story}`;
         const roEl = document.getElementById('takeawayReadonly');
         if (roEl && roEl.textContent !== captionText) roEl.textContent = captionText;
@@ -1370,6 +693,7 @@
           }
         }
 
+        // Chapter Bar Highlight
         document.querySelectorAll('#chapterBar button').forEach(btn => {
           const p = Number(btn.dataset.p);
           const isCur = p === s.pNearest;
@@ -1380,164 +704,25 @@
               : 'py-1 rounded-md text-[11px] font-mono font-medium bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white cursor-pointer transition');
         });
 
-        // 2. Pipe Colors & Moving Particles
-        const cTit  = tempToColor(s.tin, th.hot);
-        const cS6   = tempToColor(s.s6OutT, th.diffuser);
-        const cExh  = tempToColor(s.texh, th.warm);
-        const cDil  = tempToColor(s.tDil, th.warm);
-        const cCool = tempToColor(s.tCoolSupply, th.cold);
-        const cCold = tempToColor(25, th.cold);
-        const cDense= tempToColor(18, th.dense);
-
-        const pipeSpecs = {
-          comb_turb: { col: cTit,   active: true, flow: s.exhFlow },
-          turb_diff: { col: cS6,    active: true, flow: s.exhFlow },
-          diff_rec:  { col: cExh,   active: true, flow: s.exhFlow },
-          fuel_line: { col: s.wFired > 0.05 ? th.fuel : th.idleStroke, active: s.wFired > 0.05, flow: s.fuel * 35 },
-          lox_line:  { col: s.wLox > 0.05 ? th.o2 : th.idleStroke,     active: s.wLox > 0.05,   flow: s.o2 * 10 * s.wLox },
-          pre_line:  { col: s.wPreheat > 0.05 ? th.heat : th.idleStroke, active: s.wPreheat > 0.05, flow: s.qPreheatMW * 140 * s.wPreheat },
-          asu_o2:    { col: s.wAsu > 0.05 ? th.o2 : th.idleStroke,     active: s.wAsu > 0.05,   flow: s.o2 * 10 * s.wAsu },
-          asu_heat:  { col: s.wAsu > 0.05 ? th.heat : th.idleStroke,   active: s.wAsu > 0.05,   flow: Math.max(120, s.qAsuLiveMW * 6) },
-          comp_heat: { col: th.heat, active: s.compQRejTotalMW > 0.1, flow: s.compQRejTotalMW * 20 },
-          rec_cool:  { col: cCold,  active: true, flow: s.exhFlow },
-          bleed_out: { col: s.wBleed > 0.03 ? th.bleed : th.idleStroke, active: s.wBleed > 0.03, flow: s.extraction * 8 },
-          cool_comp: { col: cCold,  active: true, flow: s.hpFlow },
-          comp_pump: { col: cDense, active: true, flow: s.hpFlow },
-          pump_rec:  { col: s.wPump > 0.05 ? cDense : cCold, active: true, flow: s.hpFlow },
-          dil_comb:  { col: cDil,   active: true, flow: s.dilFlow },
-          blade_cool:{ col: cCool,  active: true, flow: s.coolFlow * 3.5 }
-        };
-
-        STREAMS.forEach(st => {
-          const sp = pipeSpecs[st.id];
-          const pathEl = document.getElementById(`pipe_${st.id}`);
-          if (pathEl) {
-            pathEl.setAttribute('stroke', sp.col);
-            pathEl.setAttribute('stroke-opacity', sp.active ? '1' : '0.45');
-          }
-          const speedPxPerSec = sp.active ? clamp(22 + (sp.flow / 1350) * 145, 24, 175) : 0;
-          st.domDots.forEach((dot, idx) => {
-            if (!sp.active || speedPxPerSec <= 0) {
-              dot.setAttribute('opacity', '0');
-            } else {
-              const offset = (st.totalLen / st.count) * idx + state.flowPhase * speedPxPerSec;
-              const [px, py] = pointOnStream(st, offset);
-              dot.setAttribute('cx', f1(px));
-              dot.setAttribute('cy', f1(py));
-              dot.setAttribute('fill', sp.col);
-              dot.setAttribute('opacity', '0.95');
-            }
-          });
-        });
-
-        // 3. Equipment Boxes & Subtitles (Reconciled with Q_ASU = 123 MWth)
-        const autoCombTop = s.wFired > 0.05 ? `Q_in: ${s.qInMW.toFixed(1)} MW (${s.condLabel})` : `Preheat: ${s.qPreheatMW.toFixed(2)} MW (0% Fuel)`;
-        setBoxState('box_comb', 'txt_comb', 'sub_comb', true,
-          s.wFired > 0.1 ? '#fef2f2' : '#f8fafc',
-          s.wFired > 0.1 ? cTit : th.boxStroke,
-          s.wFired > 0.1 ? cTit : th.sub,
-          getLbl('eq_comb'),
-          getLbl('eq_comb_top', autoCombTop));
-        document.getElementById('sub_comb2').textContent = getLbl('eq_comb_sub');
-
-        document.getElementById('txt_turb').textContent = getLbl('eq_turb');
-        document.getElementById('sub_turb').textContent = getLbl('eq_turb_sub', `η_is=${s.etaTurb.toFixed(2)} · ΣW=${s.turbMechMW.toFixed(1)} MW`);
-
-        document.getElementById('txt_diff').textContent = getLbl('eq_diff');
-        document.getElementById('sub_diff').textContent = getLbl('eq_diff_sub', `+${(s.pexh - s.s6OutP).toFixed(1)} bar Recov.`);
-
-        document.getElementById('txt_gen').textContent = getLbl('eq_gen');
-        document.getElementById('sub_gen').textContent = getLbl('eq_gen_sub', `${s.grossMW.toFixed(1)} MW Elec.`);
-
-        document.getElementById('txt_recup').textContent = getLbl('eq_recup');
-        document.getElementById('txt_rz_hot').textContent = getLbl('rz_hot');
-        document.getElementById('sub_rz_hot').textContent = getLbl('rz_hot_sub', `In: ${s.texh.toFixed(1)} °C · ${s.pexh.toFixed(1)} bar`);
-        document.getElementById('txt_rz_cold').textContent = getLbl('rz_cold');
-        document.getElementById('sub_rz_cold').textContent = getLbl('rz_cold_sub', `T_dil Out: ${s.tDil.toFixed(1)} °C`);
-        document.getElementById('txt_rz_cool').textContent = getLbl('rz_cool');
-        document.getElementById('sub_rz_cool').textContent = getLbl('rz_cool_sub', s.wAsu > 0.05 ? `Cool ${s.tCoolSupply.toFixed(0)} °C · Q_ASU ${qLiveStr} MWth` : `Cool ${s.tCoolSupply.toFixed(0)} °C · Comp Q_rej`);
-
-        document.getElementById('txt_cooler').textContent = getLbl('eq_cooler');
-        document.getElementById('sub_cooler').textContent = getLbl('eq_cooler_sub');
-
-        document.getElementById('txt_comp').textContent = getLbl('eq_comp');
-        const autoCompSub = `${s.activeCompStages} Stg · ${s.compMW.toFixed(1)} MW (Q ${s.compQRejTotalMW.toFixed(1)})`;
-        document.getElementById('sub_comp').textContent = getLbl('eq_comp_sub', autoCompSub);
-
-        const autoPumpSub = s.wPump > 0.05 ? `${s.activePumpStages} Stg · ${s.pumpMW.toFixed(1)} MW (${s.pMax.toFixed(0)} bar)` : 'IDLE (P_in < 80 bar)';
-        setBoxState('box_pump', 'txt_pump', 'sub_pump', s.wPump > 0.05, '#f0fdfa', th.dense, th.dense,
-          getLbl('eq_pump'),
-          getLbl('eq_pump_sub', autoPumpSub));
-
-        const autoFuelSub = s.wFired > 0.05 ? `${s.fuel.toFixed(2)} kg/s · ${s.wFuelCompMW.toFixed(1)} MW` : 'OFF (0.00 kg/s)';
-        setBoxState('box_fuel', 'txt_fuel', 'sub_fuel', s.wFired > 0.05, '#fffbeb', th.fuel, th.fuel,
-          getLbl('eq_fuel'),
-          getLbl('eq_fuel_sub', autoFuelSub));
-
-        const autoLoxSub = s.wLox > 0.05 ? `${s.o2.toFixed(2)} kg/s LOX` : (s.wAsu > 0.5 ? 'STANDBY (ASU ON)' : 'OFF');
-        setBoxState('box_lox', 'txt_lox', 'sub_lox', s.wLox > 0.05, '#f0fdfa', th.o2, th.o2,
-          getLbl('eq_lox'),
-          getLbl('eq_lox_sub', autoLoxSub));
-
-        const autoPreSub = s.wPreheat > 0.05 ? `ACTIVE · ${s.qPreheatMW.toFixed(2)} MW` : 'OFF (Fired)';
-        setBoxState('box_preheat', 'txt_preheat', 'sub_preheat', s.wPreheat > 0.05, '#fff7ed', th.heat, th.heat,
-          getLbl('eq_preheat'),
-          getLbl('eq_preheat_sub', autoPreSub));
-
-        const autoAsuSub = s.wAsu > 0.05 ? `ONLINE · O₂ ${s.o2.toFixed(1)} kg/s · Q_ASU ${qLiveStr} MWth` : 'DECOUPLED / STANDBY';
-        setBoxState('box_asu', 'txt_asu', 'sub_asu', s.wAsu > 0.05, '#f0f9ff', th.cold, th.cold,
-          getLbl('eq_asu'),
-          getLbl('eq_asu_sub', autoAsuSub));
-
-        const autoBleedSub = s.wBleed > 0.03 ? `OPEN · ${s.extraction.toFixed(1)} kg/s` : 'CLOSED (0.0 kg/s)';
-        setBoxState('box_bleed', 'txt_bleed', 'sub_bleed', s.wBleed > 0.03, '#fff1f2', th.bleed, th.bleed,
-          getLbl('eq_bleed'),
-          getLbl('eq_bleed_sub', autoBleedSub));
-
-        const autoBasis = `Model Basis: 100% CO₂ Lumped Working Fluid · Exclusive ASU (Q_ASU = ${qAsuStr} MWth @ P10) & Compressor Thermal Integration · 80.0 bar / 15 °C Pump Boundary · Diffuser Recovery`;
-        document.getElementById('txt_basis_bar').textContent = getLbl('basis_bar', autoBasis);
-
-        // 4. Live Stream Telemetry Pills (Dynamically anchored to box edges + Q_ASU pill)
-        const pills = [
-          makePillMarkup('st_tit', (comb.right + turb.left) / 2, turb.cy - 28, getLbl('st_tit', `${s.tin.toFixed(1)} °C`), getLbl('st_tit_sub', `${s.pin.toFixed(1)} bar`), cTit, th),
-          makePillMarkup('st_s6', (turb.right + diff.left) / 2, turb.cy - 28, getLbl('st_s6', `S6: ${s.s6OutT.toFixed(0)} °C`), getLbl('st_s6_sub', `${s.s6OutP.toFixed(1)} bar`), cS6, th),
-          makePillMarkup('st_exh', (diff.right + rec.left) / 2, turb.cy - 28, getLbl('st_exh', `Diff: ${s.texh.toFixed(0)} °C`), getLbl('st_exh_sub', `${s.pexh.toFixed(1)} bar · ${s.exhFlow.toFixed(0)} kg/s`), cExh, th),
-          makePillMarkup('st_80bar', (comp.left + pump.right) / 2, comp.cy + 36, getLbl('st_80bar', '80.0 bar / 15 °C'), getLbl('st_80bar_sub', 'Pump Suction Split'), th.dense, th),
-          makePillMarkup('st_hp_cold', 515, lane3Y, getLbl('st_hp_cold', `HP CO₂: ${s.hpFlow.toFixed(0)} kg/s`), getLbl('st_hp_cold_sub', `${s.pMax.toFixed(1)} bar`), th.dense, th),
-          makePillMarkup('st_dil', 430, lane2Y, getLbl('st_dil', `Diluent: ${s.tDil.toFixed(1)} °C`), getLbl('st_dil_sub', `${s.dilFlow.toFixed(0)} kg/s CO₂`), cDil, th),
-          makePillMarkup('st_blade', 690, lane1Y, getLbl('st_blade', `Coolant: ${s.tCoolSupply.toFixed(0)} °C`), getLbl('st_blade_sub', `${s.coolFlow.toFixed(1)} kg/s`), cCool, th),
-          makePillMarkup('st_qint', 805, qIntY, getLbl('st_qint', `Comp Q_rej: ${s.compQRejTotalMW.toFixed(1)} MW`), getLbl('st_qint_sub', 'Exclusive Heat Integration'), th.heat, th)
-        ];
-        if (s.wAsu > 0.03) {
-          const asuGap = rec.top - asu.bot;
-          const qAsuCy = (asu.bot + rec.top) / 2;
-          const qAsuCx = asuGap >= 46 ? rec.cx : (rec.cx + 96);
-          pills.push(makePillMarkup('st_qasu', qAsuCx, qAsuCy, getLbl('st_qasu', `Q_ASU: ${qLiveStr} MWth`), getLbl('st_qasu_sub', 'ASU Heat Integration'), th.heat, th));
-        }
-        if (s.wBleed > 0.03) {
-          pills.push(makePillMarkup('st_bleed', bleed.cx, bleed.top - 26, getLbl('st_bleed', `Bleed = ${s.extraction.toFixed(2)} kg/s`), getLbl('st_bleed_sub', 'Matches Fuel + O₂'), th.bleed, th));
-        }
-        document.getElementById('pillsLayer').innerHTML = pills.join('');
-
-        updateSelectionRings();
-
-        // 5. Right-hand Live Mass & Energy Ledger (only update when hmb_ledger is visible)
+        // Right-hand Live Mass, Energy & External HRS Ledger
         if (!state.hiddenSubs.has('hmb_ledger')) {
           const mIn = s.fuel + s.o2;
           const mBalanceErr = mIn - s.extraction;
-          document.getElementById('massClosureBadge').textContent = Math.abs(mBalanceErr) < 0.05 ? 'CLOSED (Δ=0)' : `ACCUM +${mBalanceErr.toFixed(1)}`;
-          document.getElementById('massClosureBadge').className = Math.abs(mBalanceErr) < 0.05
+          const cb = document.getElementById('massClosureBadge');
+          cb.textContent = Math.abs(mBalanceErr) < 0.05 ? 'CLOSED (Δ=0)' : `ACCUM +${mBalanceErr.toFixed(1)}`;
+          cb.className = Math.abs(mBalanceErr) < 0.05
             ? 'px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[10px] font-bold'
             : 'px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-mono text-[10px] font-bold';
 
           const massRows = [
-            ['CH₄ Fuel In', `${s.fuel.toFixed(2)} kg/s`, 'text-amber-700'],
-            ['O₂ Oxidizer In', `${s.o2.toFixed(2)} kg/s`, 'text-teal-700'],
-            ['Combustor Diluent', `${s.dilFlow.toFixed(1)} kg/s`, 'text-slate-800'],
-            ['Turbine Cooling', `${s.coolFlow.toFixed(1)} kg/s`, 'text-sky-700'],
-            ['Turbine Exhaust', `${s.exhFlow.toFixed(1)} kg/s`, 'text-slate-900 font-bold'],
-            ['HP Recycle CO₂', `${s.hpFlow.toFixed(1)} kg/s`, 'text-indigo-700'],
-            ['V-CUS Loop Bleed', `${s.extraction.toFixed(2)} kg/s`, s.wBleed > 0.03 ? 'text-rose-700 font-bold' : 'text-slate-400']
+            ['① Ambient Air (ASU)', `${s.airFlow.toFixed(1)} kg/s`, s.wAsu > 0.03 ? 'text-blue-700 font-bold' : 'text-slate-400'],
+            ['③④ CH₄ Fuel In', `${s.fuel.toFixed(2)} kg/s`, 'text-amber-700'],
+            ['⑤ O₂ Oxidizer In', `${s.o2.toFixed(2)} kg/s`, 'text-teal-700'],
+            ['⑥ Combustor Diluent', `${s.dilFlow.toFixed(1)} kg/s`, 'text-slate-800'],
+            ['⑧ Turbine Cooling', `${s.coolFlow.toFixed(1)} kg/s`, 'text-sky-700'],
+            ['⑩ Turbine Exhaust', `${s.exhFlow.toFixed(1)} kg/s`, 'text-slate-900 font-bold'],
+            ['⑭⑰ HP Recycle CO₂', `${s.hpFlow.toFixed(1)} kg/s`, 'text-indigo-700'],
+            ['⑬ V-CUS Separation', `${s.extraction.toFixed(2)} kg/s`, s.wBleed > 0.03 ? 'text-rose-700 font-bold' : 'text-slate-400']
           ];
           document.getElementById('massBalanceList').innerHTML = massRows.map(([k, v, cls]) => `
             <div class="flex items-center justify-between py-0.5 border-b border-slate-100 last:border-0">
@@ -1551,12 +736,12 @@
           const energyRows = [
             ['Fuel Heat Input (Q_in)', `${s.qInMW.toFixed(1)} MW`, 'text-amber-700 font-bold'],
             ['External Preheat', `${s.qPreheatMW.toFixed(2)} MW`, s.wPreheat > 0.05 ? 'text-orange-700 font-bold' : 'text-slate-400'],
-            ['ASU Thermal Input (Q_ASU)', s.wAsu > 0.03 ? `+${qLiveStr} MWth` : '0.0 MWth', s.wAsu > 0.03 ? 'text-orange-700 font-extrabold' : 'text-slate-400'],
-            ['Comp. Intercooler Q_rej', `${s.compQRejTotalMW.toFixed(1)} MW`, 'text-orange-600'],
+            ['ASU Thermal In (Q_ASU)', s.wAsu > 0.03 ? `+${qLiveStr} MWth` : '0.0 MWth', s.wAsu > 0.03 ? 'text-orange-700 font-extrabold' : 'text-slate-400'],
+            ['Comp. Q_rej → Recup.', `${s.compQRejTotalMW.toFixed(1)} MWth`, 'text-orange-600'],
             ['Total Recup. Heat In', `${totalRecupExtHeat.toFixed(1)} MWth`, s.wAsu > 0.03 ? 'text-orange-800 font-bold' : 'text-slate-700'],
             ['6-Stage Turbine Shaft', `+${s.turbMechMW.toFixed(1)} MW`, 'text-emerald-700 font-bold'],
             ['Main CO₂ Compressor', `−${s.compMW.toFixed(1)} MW`, 'text-indigo-700'],
-            ['Gross Elec. Output', `${s.grossMW.toFixed(1)} MW`, 'text-blue-700 font-extrabold'],
+            ['Generator Output', isP0Mode ? 'OFF (Motor 0.9)' : `${s.grossMW.toFixed(1)} MW`, isP0Mode ? 'text-slate-500 font-bold' : 'text-blue-700 font-extrabold'],
             ['sCO₂ Pump Power', `−${s.pumpMW.toFixed(1)} MW`, 'text-teal-700'],
             ['CH₄ Fuel Compressor', `−${s.wFuelCompMW.toFixed(2)} MW`, 'text-slate-700']
           ];
@@ -1567,34 +752,55 @@
             </div>
           `).join('');
 
+          // Dedicated External Heat Rejection System (Q_HRS) Breakdown (Strictly Excludes Comp Q_rej & Q_ASU)
+          const hrsRows = [
+            ['Pass 1 · Pre-Cool (N184)', `${s.qCoolerKnockoutMW.toFixed(1)} MWth`, s.qCoolerKnockoutMW > 0.1 ? 'text-sky-800 font-bold' : 'text-slate-400'],
+            ['Pass 2 · 80-bar Liq. (N191)', `${s.qCoolerLiquefyMW.toFixed(1)} MWth`, 'text-sky-900 font-bold'],
+            ['Pass 3 · Pump IC (1→2/2→3)', `${s.qPumpICTotalMW.toFixed(1)} MWth`, s.qPumpICTotalMW > 0.1 ? 'text-teal-800 font-bold' : 'text-slate-400']
+          ];
+          document.getElementById('hrsBreakdownBox').innerHTML = `
+            <div class="flex items-center justify-between pb-1 border-b border-sky-200/80">
+              <span class="font-sans text-[10px] font-extrabold uppercase tracking-wider text-sky-900">External Heat Rejection (Q_HRS)</span>
+              <span class="text-xs font-extrabold text-sky-950">${s.qHrsTotalMW.toFixed(1)} MWth</span>
+            </div>
+            ${hrsRows.map(([k, v, cls]) => `
+              <div class="flex items-center justify-between py-0.5">
+                <span class="font-sans text-[10.5px] text-slate-600">${k}</span>
+                <span class="${cls}">${v}</span>
+              </div>
+            `).join('')}
+          `;
+
           const equipItems = [
             ['Turbine η_is', s.etaTurb.toFixed(2)],
+            ['Startup Motor', isP0Mode ? 'ACTIVE (P0)' : 'OFF (Standby)'],
             ['Comp. Stages', `${s.activeCompStages} active`],
-            ['sCO₂ Pump', s.wPump > 0.05 ? `${s.pumpMW.toFixed(1)} MW` : 'IDLE'],
+            ['sCO₂ Pump', s.wPump > 0.05 ? `${s.activePumpStages}P · ${s.activePumpICCount} IC` : 'IDLE (0P)'],
             ['O₂ Source', s.wAsu > 0.5 ? 'Online ASU' : (s.wFired > 0.05 ? 'Stored LOX' : 'OFF')],
             ['V-CUS Valve', s.wBleed > 0.03 ? 'OPEN' : 'CLOSED'],
-            ['ASU Heat (Q_ASU)', s.wAsu > 0.03 ? `${qLiveStr} MWth` : 'DECOUPLED']
+            ['Recup. Q_ASU', s.wAsu > 0.03 ? `${qLiveStr} MWth` : 'DECOUPLED'],
+            ['External HRS', `${s.qHrsTotalMW.toFixed(1)} MWth`]
           ];
           document.getElementById('equipStatusList').innerHTML = equipItems.map(([k, v]) => `
             <div class="rounded-lg bg-slate-50 border border-slate-200/80 px-2 py-1">
               <div class="text-[9.5px] font-sans font-bold uppercase text-slate-400">${k}</div>
-              <div class="font-bold text-slate-800 mt-0.5">${v}</div>
+              <div class="font-bold text-slate-800 mt-0.5 truncate">${v}</div>
             </div>
           `).join('');
         }
       }
 
       // =========================================================================
-      // ADMIN-ONLY TEXT, PER-BOX SIZE & DOUBLE-CLICK QUICK EDITOR
+      // ADMIN-ONLY TEXT, FINE PRINT, PER-PHASE OVERRIDE, BOX SIZE & QUICK EDITOR
       // =========================================================================
       function populateLabelDropdown() {
         const groups = {};
-        LABEL_CATALOG.filter(it => !it.isSub).forEach(it => { (groups[it.group] = groups[it.group] || []).push(it); });
+        HMB.LABEL_CATALOG.filter(it => !it.isSub).forEach(it => { (groups[it.group] = groups[it.group] || []).push(it); });
         const sel = document.getElementById('selectEditLabel');
         sel.innerHTML = Object.entries(groups).map(([g, items]) =>
           `<optgroup label="${esc(g)}">${items.map(i => `<option value="${i.id}">${esc(i.label)}</option>`).join('')}</optgroup>`
         ).join('');
-        sel.value = state.selectedId || 'eq_asu';
+        sel.value = state.selectedId || 'eq_hrs';
       }
 
       function selectLabel(id) {
@@ -1603,42 +809,83 @@
         const sel = document.getElementById('selectEditLabel');
         if (sel && id) sel.value = id;
         renderEditorFields();
-        renderScene();
+        renderUIAndFrame(true);
+      }
+
+      function getCurrentScopeValue(lid) {
+        if (state.editScope === 'phase') {
+          const pMap = state.phaseLabels[String(Math.round(state.t))];
+          return (pMap && typeof pMap[lid] === 'string') ? pMap[lid] : '';
+        }
+        return state.labels[lid] || '';
+      }
+
+      function setCurrentScopeValue(lid, val) {
+        if (state.editScope === 'phase') {
+          const pKey = String(Math.round(state.t));
+          if (!state.phaseLabels[pKey]) state.phaseLabels[pKey] = {};
+          if (val === '') {
+            delete state.phaseLabels[pKey][lid];
+            if (Object.keys(state.phaseLabels[pKey]).length === 0) delete state.phaseLabels[pKey];
+          } else {
+            state.phaseLabels[pKey][lid] = val;
+          }
+        } else {
+          state.labels[lid] = val;
+        }
+      }
+
+      function hasPhaseOverride(lid) {
+        const pMap = state.phaseLabels[String(Math.round(state.t))];
+        return Boolean(pMap && typeof pMap[lid] === 'string' && pMap[lid] !== '');
       }
 
       function buildLabelFieldsHtml(id) {
-        const meta = LABEL_CATALOG.find(x => x.id === id);
+        const meta = HMB.LABEL_CATALOG.find(x => x.id === id);
         if (!meta) return '';
-        const subIds = SUBTITLE_PAIRS[id] || [];
-        const isAuto = id.startsWith('st_') || id === 'basis_bar' || meta.def === '';
+        const subId = HMB.SUBTITLE_PAIRS[id];
+        const pCur = Math.round(state.t);
+        const isPhase = state.editScope === 'phase';
+        const isAutoMain = meta.def === '' || id.startsWith('st_') || id.startsWith('hud_') || id === 'basis_bar';
+        const mainVal = getCurrentScopeValue(id);
+        const mainHint = isPhase
+          ? `Override P${pCur} only (blank = global/live)`
+          : (isAutoMain ? 'Blank = live phase telemetry' : 'Enter custom title...');
+
         let html = `
           <div>
-            <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">${esc(meta.label)}</label>
-            <input type="text" data-lid="${id}" value="${esc(state.labels[id] || '')}" placeholder="${isAuto ? 'Blank = live phase telemetry' : 'Enter custom text...'}"
-              class="lbl-inp w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs ${isAuto ? 'font-mono' : ''} focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+            <div class="flex items-center justify-between mb-0.5">
+              <label class="text-[10.5px] font-semibold text-slate-600">${esc(meta.label)}</label>
+              ${!isPhase && hasPhaseOverride(id) ? `<span class="text-[9.5px] font-mono px-1.5 rounded bg-amber-100 text-amber-900 font-bold">P${pCur} override</span>` : ''}
+            </div>
+            <input type="text" data-lid="${id}" value="${esc(mainVal)}" placeholder="${esc(mainHint)}"
+              class="lbl-inp w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs ${isAutoMain ? 'font-mono' : ''} focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
           </div>
         `;
-        subIds.forEach(subId => {
-          const subMeta = LABEL_CATALOG.find(x => x.id === subId);
-          if (!subMeta) return;
-          const subAuto = subMeta.def === '';
+        if (subId) {
+          const subMeta = HMB.LABEL_CATALOG.find(x => x.id === subId);
+          const subVal = getCurrentScopeValue(subId);
+          const subHint = isPhase ? `Override P${pCur} fine print (blank = live/global)` : 'Blank = live calculated fine print';
           html += `
             <div>
-              <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">${esc(subMeta.label)}</label>
-              <input type="text" data-lid="${subId}" value="${esc(state.labels[subId] || '')}" placeholder="${subAuto ? 'Blank = live phase telemetry' : 'Enter subtitle...'}"
-                class="lbl-inp w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+              <div class="flex items-center justify-between mb-0.5">
+                <label class="text-[10.5px] font-semibold text-cyan-800">${esc(subMeta ? subMeta.label : 'Fine Print')}</label>
+                ${!isPhase && hasPhaseOverride(subId) ? `<span class="text-[9.5px] font-mono px-1.5 rounded bg-amber-100 text-amber-900 font-bold">P${pCur} override</span>` : ''}
+              </div>
+              <input type="text" data-lid="${subId}" value="${esc(subVal)}" placeholder="${esc(subHint)}"
+                class="lbl-inp w-full px-2.5 py-1.5 rounded-lg border border-cyan-300 bg-cyan-50/30 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/30" />
             </div>
           `;
-        });
+        }
         return html;
       }
 
       function wireLabelInputs(containerEl, syncOtherFn) {
         containerEl.querySelectorAll('.lbl-inp').forEach(inp => {
           inp.addEventListener('input', () => {
-            state.labels[inp.dataset.lid] = inp.value;
+            setCurrentScopeValue(inp.dataset.lid, inp.value);
             saveAdminDraft();
-            renderScene();
+            renderUIAndFrame(true);
             if (typeof syncOtherFn === 'function') syncOtherFn();
           });
         });
@@ -1648,18 +895,27 @@
         return (state.boxSizes && state.boxSizes[id]) ? state.boxSizes[id] : {};
       }
 
+      function getMaxDimsForId(id) {
+        const maxW = id === 'eq_hrs' ? 920 : (id === 'basis_bar' ? 1300 : (id === 'hud_metrics' ? 660 : 440));
+        const maxH = id === 'eq_legend' ? 460 : 360;
+        return { maxW, maxH };
+      }
+
       function setBoxSizeField(id, field, val) {
         if (!id || !state.adminMode) return;
         if (!state.boxSizes[id]) state.boxSizes[id] = {};
-        if (val === null || val === undefined || val === '' || Number.isNaN(Number(val))) {
+        if (field === 'hideSub') {
+          if (val) state.boxSizes[id].hideSub = true;
+          else delete state.boxSizes[id].hideSub;
+        } else if (val === null || val === undefined || val === '' || Number.isNaN(Number(val))) {
           delete state.boxSizes[id][field];
         } else {
           state.boxSizes[id][field] = Number(val);
         }
         if (Object.keys(state.boxSizes[id]).length === 0) delete state.boxSizes[id];
         saveAdminDraft();
-        applyGeometryLayout();
-        renderScene();
+        if (renderer) renderer.applyGeometry(state);
+        renderUIAndFrame(true);
         syncBoxSizeInputs();
       }
 
@@ -1671,30 +927,37 @@
           return;
         }
         sizeWrap.classList.remove('hidden');
-        const fallbackBox = DEFAULT_BOXES[id] || { w: 120, h: 32 };
-        const bm = lastBoxMap[id] || { w: fallbackBox.w, h: fallbackBox.h, autoW: fallbackBox.w, autoH: fallbackBox.h };
+        const fallbackBox = HMB.DEFAULT_BOXES[id] || { w: 120, h: 32 };
+        const boxMap = renderer ? renderer.getBoxMap() : {};
+        const bm = boxMap[id] || { w: fallbackBox.w, h: fallbackBox.h, autoW: fallbackBox.w, autoH: fallbackBox.h };
         const sz = getBoxSizeEntry(id);
         const curW = sz.w || bm.w;
         const curH = sz.h || bm.h;
         const curF = sz.fontScale || 100;
+        const curSubF = sz.subFontScale || 100;
+        const { maxW, maxH } = getMaxDimsForId(id);
 
-        const rW = document.getElementById('rangeBoxW');
-        const nW = document.getElementById('numBoxW');
-        const rH = document.getElementById('rangeBoxH');
-        const nH = document.getElementById('numBoxH');
+        const rW = document.getElementById('rangeBoxW'), nW = document.getElementById('numBoxW');
+        const rH = document.getElementById('rangeBoxH'), nH = document.getElementById('numBoxH');
 
-        rW.max = String(Math.max(380, curW + 80));
-        rW.value = String(curW);
-        nW.value = String(curW);
+        rW.max = String(Math.max(maxW, curW)); nW.max = String(Math.max(maxW, curW));
+        rW.value = String(curW); nW.value = String(curW);
         document.getElementById('tagBoxWAuto').textContent = sz.w ? 'Custom' : 'Auto';
 
-        rH.max = String(Math.max(320, curH + 60));
-        rH.value = String(curH);
-        nH.value = String(curH);
+        rH.max = String(Math.max(maxH, curH)); nH.max = String(Math.max(maxH, curH));
+        rH.value = String(curH); nH.value = String(curH);
         document.getElementById('tagBoxHAuto').textContent = sz.h ? 'Custom' : 'Auto';
 
         document.getElementById('rangeBoxFont').value = String(curF);
         document.getElementById('lblBoxFont').textContent = `${curF}%`;
+
+        const hasSub = Boolean(HMB.SUBTITLE_PAIRS[id]);
+        document.getElementById('finePrintStyleWrap').classList.toggle('hidden', !hasSub);
+        if (hasSub) {
+          document.getElementById('rangeBoxSubFont').value = String(curSubF);
+          document.getElementById('lblBoxSubFont').textContent = `${curSubF}%`;
+          document.getElementById('chkHideSub').checked = Boolean(sz.hideSub);
+        }
       }
 
       function renderEditorFields() {
@@ -1703,7 +966,7 @@
         if (!state.adminMode) { host.innerHTML = ''; return; }
         const html = buildLabelFieldsHtml(state.selectedId);
         if (!html) {
-          host.innerHTML = '<p class="text-[11px] text-slate-500 italic">Click any box, recuperator zone, or stream pill on the diagram to edit its text and size.</p>';
+          host.innerHTML = '<p class="text-[11px] text-slate-500 italic">Click any box, recuperator zone, HRS pass, or stream pill to edit its text, fine print &amp; size.</p>';
           sizeWrap.classList.add('hidden');
           return;
         }
@@ -1715,32 +978,59 @@
 
       function openQuickEdit(id, clientX, clientY) {
         if (!state.adminMode) return;
-        const meta = LABEL_CATALOG.find(x => x.id === id);
+        const meta = HMB.LABEL_CATALOG.find(x => x.id === id);
         if (!meta) return;
         const pop = document.getElementById('quickEditPopover');
         document.getElementById('quickEditTitle').textContent = `Edit: ${meta.label}`;
-        const fallbackBox = DEFAULT_BOXES[id] || { w: 120, h: 32 };
-        const bm = lastBoxMap[id] || { w: fallbackBox.w, h: fallbackBox.h };
+        document.getElementById('qeScopeHint').textContent = state.editScope === 'phase' ? `Editing P${Math.round(state.t)} only` : 'Editing all phases';
+
+        const fallbackBox = HMB.DEFAULT_BOXES[id] || { w: 120, h: 32 };
+        const boxMap = renderer ? renderer.getBoxMap() : {};
+        const bm = boxMap[id] || { w: fallbackBox.w, h: fallbackBox.h };
         const sz = getBoxSizeEntry(id);
+        const { maxW, maxH } = getMaxDimsForId(id);
+        const hasSub = Boolean(HMB.SUBTITLE_PAIRS[id]);
+
         const body = document.getElementById('quickEditBody');
         body.innerHTML = buildLabelFieldsHtml(id) + `
           <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Width (px)</label>
-              <input id="qeBoxW" type="number" min="60" max="420" step="2" value="${sz.w || bm.w}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono text-xs" />
+              <input id="qeBoxW" type="number" min="60" max="${maxW}" step="2" value="${sz.w || bm.w}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono text-xs" />
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Height (px)</label>
-              <input id="qeBoxH" type="number" min="18" max="340" step="2" value="${sz.h || bm.h}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono text-xs" />
+              <input id="qeBoxH" type="number" min="18" max="${maxH}" step="2" value="${sz.h || bm.h}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono text-xs" />
             </div>
           </div>
+          ${hasSub ? `
+            <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-medium text-slate-700">
+                <input id="qeHideSub" type="checkbox" ${sz.hideSub ? 'checked' : ''} class="w-3.5 h-3.5 rounded text-cyan-600 cursor-pointer" />
+                <span>Hide fine print</span>
+              </label>
+              <div class="flex items-center gap-1 text-[10.5px]">
+                <span class="text-slate-500">Size:</span>
+                <input id="qeSubFont" type="number" min="55" max="155" step="5" value="${sz.subFontScale || 100}" class="w-14 px-1.5 py-0.5 rounded border border-slate-300 font-mono text-right" />
+                <span class="text-slate-500">%</span>
+              </div>
+            </div>
+          ` : ''}
         `;
         wireLabelInputs(body, () => renderEditorFields());
         document.getElementById('qeBoxW').addEventListener('input', e => setBoxSizeField(id, 'w', e.target.value));
         document.getElementById('qeBoxH').addEventListener('input', e => setBoxSizeField(id, 'h', e.target.value));
+        if (hasSub) {
+          document.getElementById('qeHideSub').addEventListener('change', e => { setBoxSizeField(id, 'hideSub', e.target.checked); syncBoxSizeInputs(); });
+          document.getElementById('qeSubFont').addEventListener('input', e => {
+            const v = Number(e.target.value);
+            setBoxSizeField(id, 'subFontScale', v === 100 ? null : v);
+            syncBoxSizeInputs();
+          });
+        }
 
         pop.classList.remove('hidden');
-        const pw = 310, ph = Math.min(340, pop.offsetHeight || 220);
+        const pw = 328, ph = Math.min(390, pop.offsetHeight || 260);
         const left = Math.max(12, Math.min(window.innerWidth - pw - 12, (clientX || 200) - pw / 2));
         const top = Math.max(12, Math.min(window.innerHeight - ph - 12, (clientY || 160) + 12));
         pop.style.left = `${left}px`;
@@ -1759,10 +1049,7 @@
       function tick(nowMs) {
         const dt = Math.min(0.1, (nowMs - state.lastFrameMs) / 1000);
         state.lastFrameMs = nowMs;
-
         state.flowPhase += dt;
-        const shaftEl = document.getElementById('shaftSpin');
-        if (shaftEl) shaftEl.setAttribute('stroke-dashoffset', (-state.flowPhase * 28).toFixed(1));
 
         if (state.playing) {
           state.t += dt * 0.45 * state.speed;
@@ -1771,7 +1058,6 @@
             else { state.t = 10; setPlaying(false); }
           }
           document.getElementById('timelineSlider').value = state.t.toFixed(2);
-
           const nearest = Math.round(state.t);
           if (nearest !== state.lastAnnouncedP) {
             state.lastAnnouncedP = nearest;
@@ -1779,7 +1065,7 @@
           }
         }
 
-        renderScene();
+        renderUIAndFrame(false);
         requestAnimationFrame(tick);
       }
 
@@ -1796,8 +1082,10 @@
         state.t = clamp(p, 0, 10);
         state.lastAnnouncedP = Math.round(state.t);
         document.getElementById('timelineSlider').value = state.t.toFixed(2);
+        syncScopeButtons();
+        if (state.adminMode) renderEditorFields();
         if (notify && state.syncParent) UI.notifyParentPhase(state.lastAnnouncedP);
-        renderScene();
+        renderUIAndFrame(true);
       }
 
       function buildChapterBar() {
@@ -1817,19 +1105,18 @@
         const prevSel = state.selectedId;
         state.selectedId = null;
         closeQuickEdit();
-        renderScene();
-        const svgEl = document.getElementById('hmbMovieSvg');
+        renderUIAndFrame(true);
+        const svgEl = renderer ? renderer.getSvgElement() : null;
         if (svgEl) {
           const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svgEl);
           const tag = `P${state.t.toFixed(1).replace('.', '_')}`;
           UI.downloadFile(xml, `Allam_HMB_Movie_Frame_${tag}.svg`, 'image/svg+xml;charset=utf-8');
         }
         state.selectedId = prevSel;
-        renderScene();
+        renderUIAndFrame(true);
       }
 
       function bindEvents() {
-        // Click & double-click SVG editing — strictly gated by state.adminMode
         const host = document.getElementById('movieStageHost');
         host.addEventListener('click', e => {
           if (!state.adminMode) return;
@@ -1849,42 +1136,51 @@
           }
         });
 
-        // Admin Editor Events
+        document.querySelectorAll('.scope-btn').forEach(b => b.addEventListener('click', () => {
+          state.editScope = b.dataset.scope;
+          syncScopeButtons();
+          renderEditorFields();
+        }));
+
         document.getElementById('selectEditLabel').addEventListener('change', e => selectLabel(e.target.value));
         document.getElementById('btnClearSelection').addEventListener('click', () => {
-          state.selectedId = null;
-          closeQuickEdit();
-          renderEditorFields();
-          renderScene();
+          state.selectedId = null; closeQuickEdit(); renderEditorFields(); renderUIAndFrame(true);
         });
         document.getElementById('btnResetOneLabel').addEventListener('click', () => {
           const id = state.selectedId;
           if (!id || !state.adminMode) return;
-          state.labels[id] = DEFAULT_LABELS[id];
-          (SUBTITLE_PAIRS[id] || []).forEach(subId => { state.labels[subId] = DEFAULT_LABELS[subId]; });
+          const subId = HMB.SUBTITLE_PAIRS[id];
+          state.labels[id] = HMB.DEFAULT_LABELS[id];
+          if (subId) state.labels[subId] = HMB.DEFAULT_LABELS[subId];
+          const pKey = String(Math.round(state.t));
+          if (state.phaseLabels[pKey]) {
+            delete state.phaseLabels[pKey][id];
+            if (subId) delete state.phaseLabels[pKey][subId];
+            if (Object.keys(state.phaseLabels[pKey]).length === 0) delete state.phaseLabels[pKey];
+          }
           delete state.boxSizes[id];
           saveAdminDraft();
-          applyGeometryLayout();
+          if (renderer) renderer.applyGeometry(state);
           renderEditorFields();
-          renderScene();
-          UI.showToast('Element label and size reset');
+          renderUIAndFrame(true);
+          UI.showToast('Element label, fine print & size reset');
         });
         document.getElementById('btnResetAllLabels').addEventListener('click', () => {
           if (!state.adminMode) return;
-          state.labels = { ...DEFAULT_LABELS };
+          state.labels = { ...HMB.DEFAULT_LABELS };
+          state.phaseLabels = {};
           state.boxSizes = {};
-          state.fontScale = 100; state.cornerRadius = 8;
-          state.qAsuMW = DEFAULT_Q_ASU;
+          state.fontScale = 100; state.subFontScale = 100; state.cornerRadius = 8;
+          state.qAsuMW = HMB.DEFAULT_Q_ASU_MW;
           state.customTakeaway = null;
           saveAdminDraft();
           syncControlsFromState();
-          applyGeometryLayout();
+          if (renderer) renderer.applyGeometry(state);
           renderEditorFields();
-          renderScene();
-          UI.showToast('All labels, box sizes & Q_ASU restored');
+          renderUIAndFrame(true);
+          UI.showToast('All labels, fine print, box sizes & Q_ASU restored');
         });
 
-        // Individual Box Size Controls
         document.getElementById('rangeBoxW').addEventListener('input', e => setBoxSizeField(state.selectedId, 'w', e.target.value));
         document.getElementById('numBoxW').addEventListener('input', e => setBoxSizeField(state.selectedId, 'w', e.target.value));
         document.getElementById('rangeBoxH').addEventListener('input', e => setBoxSizeField(state.selectedId, 'h', e.target.value));
@@ -1893,78 +1189,77 @@
           const v = Number(e.target.value);
           setBoxSizeField(state.selectedId, 'fontScale', v === 100 ? null : v);
         });
+        document.getElementById('rangeBoxSubFont').addEventListener('input', e => {
+          const v = Number(e.target.value);
+          setBoxSizeField(state.selectedId, 'subFontScale', v === 100 ? null : v);
+        });
+        document.getElementById('chkHideSub').addEventListener('change', e => setBoxSizeField(state.selectedId, 'hideSub', e.target.checked));
+
         document.getElementById('btnResetBoxSize').addEventListener('click', () => {
           if (!state.selectedId || !state.adminMode) return;
           delete state.boxSizes[state.selectedId];
           saveAdminDraft();
-          applyGeometryLayout();
-          renderScene();
+          if (renderer) renderer.applyGeometry(state);
+          renderUIAndFrame(true);
           syncBoxSizeInputs();
           UI.showToast('Reset box to Auto size');
         });
         document.getElementById('btnResetAllSizes').addEventListener('click', () => {
           if (!state.adminMode) return;
           state.boxSizes = {};
-          state.fontScale = 100; state.cornerRadius = 8;
+          state.fontScale = 100; state.subFontScale = 100; state.cornerRadius = 8;
           saveAdminDraft();
           syncControlsFromState();
-          applyGeometryLayout();
-          renderScene();
+          if (renderer) renderer.applyGeometry(state);
+          renderUIAndFrame(true);
           syncBoxSizeInputs();
           UI.showToast('Reset all individual box sizes');
         });
 
-        // Global Font Scale & Corner Radius
         document.getElementById('rangeFontScale').addEventListener('input', e => {
           state.fontScale = Number(e.target.value);
           document.getElementById('lblFontScale').textContent = `${state.fontScale}%`;
           saveAdminDraft();
-          applyGeometryLayout();
-          renderScene();
+          if (renderer) renderer.applyGeometry(state);
+          renderUIAndFrame(true);
+        });
+        document.getElementById('rangeSubFontScale').addEventListener('input', e => {
+          state.subFontScale = Number(e.target.value);
+          document.getElementById('lblSubFontScale').textContent = `${state.subFontScale}%`;
+          saveAdminDraft();
+          if (renderer) renderer.applyGeometry(state);
+          renderUIAndFrame(true);
         });
         document.getElementById('rangeCornerRadius').addEventListener('input', e => {
           state.cornerRadius = Number(e.target.value);
           document.getElementById('lblCornerRadius').textContent = `${state.cornerRadius} px`;
           saveAdminDraft();
-          applyGeometryLayout();
-          renderScene();
+          if (renderer) renderer.applyGeometry(state);
+          renderUIAndFrame(true);
         });
 
-        // Q_ASU Live Input (Admin-only)
         document.getElementById('inputQAsuMW').addEventListener('input', e => {
           const v = parseFloat(e.target.value);
           if (!Number.isFinite(v) || v < 0) return;
           state.qAsuMW = v;
           saveAdminDraft();
-          renderScene();
+          renderUIAndFrame(true);
         });
 
-        // Save View (.js) buttons
         document.getElementById('btnTopSaveConfig').addEventListener('click', downloadHmbConfigJS);
         document.getElementById('btnSideSaveConfig').addEventListener('click', downloadHmbConfigJS);
 
-        // Quick Edit Popover
         document.getElementById('btnCloseQuickEdit').addEventListener('click', closeQuickEdit);
         document.getElementById('btnDoneQuickEdit').addEventListener('click', closeQuickEdit);
         document.getElementById('quickEditPopover').addEventListener('click', e => e.stopPropagation());
 
-        // Visitor & Admin Playback Controls
         document.getElementById('btnPlayPause').addEventListener('click', () => {
           if (!state.playing && state.t >= 9.99) state.t = 0;
           setPlaying(!state.playing);
         });
-        document.getElementById('btnRestart').addEventListener('click', () => {
-          jumpToPhase(0, true);
-          setPlaying(true);
-        });
-        document.getElementById('btnStepPrev').addEventListener('click', () => {
-          setPlaying(false);
-          jumpToPhase(Math.max(0, Math.ceil(state.t) - 1), true);
-        });
-        document.getElementById('btnStepNext').addEventListener('click', () => {
-          setPlaying(false);
-          jumpToPhase(Math.min(10, Math.floor(state.t) + 1), true);
-        });
+        document.getElementById('btnRestart').addEventListener('click', () => { jumpToPhase(0, true); setPlaying(true); });
+        document.getElementById('btnStepPrev').addEventListener('click', () => { setPlaying(false); jumpToPhase(Math.max(0, Math.ceil(state.t) - 1), true); });
+        document.getElementById('btnStepNext').addEventListener('click', () => { setPlaying(false); jumpToPhase(Math.min(10, Math.floor(state.t) + 1), true); });
         document.getElementById('btnLoop').addEventListener('click', e => {
           state.loop = !state.loop;
           e.target.textContent = `Loop: ${state.loop ? 'ON' : 'OFF'}`;
@@ -1990,9 +1285,11 @@
           const nearest = Math.round(state.t);
           if (nearest !== state.lastAnnouncedP) {
             state.lastAnnouncedP = nearest;
+            syncScopeButtons();
+            if (state.adminMode) renderEditorFields();
             if (state.syncParent) UI.notifyParentPhase(nearest);
           }
-          renderScene();
+          renderUIAndFrame(true);
         });
 
         document.querySelectorAll('.dmode-btn').forEach(btn => {
@@ -2001,11 +1298,11 @@
             UI.syncPillGroup('.dmode-btn', 'deltamode', state.deltaMode,
               'dmode-btn px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold cursor-pointer',
               'dmode-btn px-2 py-0.5 rounded text-slate-300 hover:text-white cursor-pointer');
-            renderScene();
+            renderUIAndFrame(true);
           });
         });
 
-        document.getElementById('chkThermalColor').addEventListener('change', e => { state.thermalColor = e.target.checked; saveAdminDraft(); renderScene(); });
+        document.getElementById('chkThermalColor').addEventListener('change', e => { state.thermalColor = e.target.checked; saveAdminDraft(); renderUIAndFrame(true); });
         document.getElementById('chkSyncParent').addEventListener('change', e => { state.syncParent = e.target.checked; });
 
         document.querySelectorAll('.theme-pill').forEach(btn => {
@@ -2015,7 +1312,7 @@
               'theme-pill px-2 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-xs cursor-pointer transition',
               'theme-pill px-2 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition');
             saveAdminDraft();
-            renderScene();
+            renderUIAndFrame(true);
           });
         });
 
@@ -2031,7 +1328,7 @@
           if (!state.adminMode) return;
           state.customTakeaway = null;
           saveAdminDraft();
-          renderScene();
+          renderUIAndFrame(true);
           UI.showToast('Restored auto-narrated caption');
         });
 
@@ -2052,19 +1349,18 @@
 
       window.addEventListener('DOMContentLoaded', async () => {
         try {
-          if (!UI || !PHASES.length) {
+          if (!UI || !HMB || !PHASES.length) {
             const b = document.getElementById('diagBanner');
-            b.innerHTML = '<strong>Missing Studio 08 data:</strong> Place <code>allam_data.js</code> and <code>allam_studio_ui.js</code> in the same folder and press Ctrl+F5.';
+            b.innerHTML = '<strong>Missing Studio 08 files:</strong> Ensure <code>allam_data.js</code>, <code>allam_studio_ui.js</code>, and <code>08_hmb_engine.js</code> are uploaded to the same folder, then press <strong>Ctrl+F5</strong>.';
             b.classList.remove('hidden');
             return;
           }
 
-          buildBaseSVG();
+          renderer = HMB.createRenderer(document.getElementById('movieStageHost'));
           populateLabelDropdown();
           buildChapterBar();
           bindEvents();
 
-          // Load published suite_config.js and 08_hmb_config.js before first render
           const [suiteCfg, hmbCfg] = await Promise.all([
             (typeof UI.loadSuiteConfig === 'function') ? UI.loadSuiteConfig() : Promise.resolve(window.ALLAM_SUITE_CONFIG || {}),
             loadPublishedHmbConfig()
@@ -2080,20 +1376,20 @@
 
           applyHmbConfig(initialCfg);
           applyHiddenSubsections(suiteCfg);
-          applyGeometryLayout();
+          renderer.applyGeometry(state);
           renderEditorFields();
-          renderScene();
+          renderUIAndFrame(true);
           requestAnimationFrame(tick);
 
           UI.initSync({
             studioId: '08',
-            onDataUpdate: sd => { if (sd && sd.phases) { PHASES = sd.phases; buildChapterBar(); renderScene(); } },
+            onDataUpdate: sd => { if (sd && sd.phases) { PHASES = sd.phases; buildChapterBar(); renderUIAndFrame(true); } },
             onPhaseSync: p => { if (p !== null && p !== undefined) { setPlaying(false); jumpToPhase(p, false); } },
             onThemeSync: t => {
-              if (THEMES[t] && t !== state.theme) {
+              if (HMB.THEMES[t] && t !== state.theme) {
                 state.theme = t;
                 syncControlsFromState();
-                renderScene();
+                renderUIAndFrame(true);
               }
             },
             onVisibilitySync: (hSet, adminUnlocked) => {
@@ -2103,7 +1399,7 @@
                 if (!nextAdmin) {
                   try { sessionStorage.removeItem(SESSION_DRAFT_KEY); } catch (_) {}
                   applyHmbConfig(publishedConfig || {});
-                  applyGeometryLayout();
+                  renderer.applyGeometry(state);
                 }
               }
               applyHiddenSubsections(hSet);
